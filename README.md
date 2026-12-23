@@ -1,6 +1,6 @@
 # Bataille de dinosaures
 
-Version V0.18. Jeu de stratégie tactique en 3D pixel art : chasseurs contre dinosaures.
+Version V0.19. Jeu de stratégie tactique en 3D pixel art : chasseurs contre dinosaures.
 
 Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 

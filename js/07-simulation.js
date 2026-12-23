@@ -475,6 +475,11 @@ function pose(u, dt) {
   u.phase += dt * (2 + u.speedNow * 2.2);
   const amp = Math.min(0.7, u.speedNow * 0.24);
   for (let i = 0; i < ud.legs.length; i++) ud.legs[i].rotation.x = Math.sin(u.phase) * amp * ((ud.quad ? i === 0 || i === 3 : i === 0) ? 1 : -1);
+  const run = Math.min(1, u.speedNow * 0.4), idle = time * 0.7 + u.phase * 0.02 + u.x;
+  for (let i = 0; i < ud.knees.length; i++) ud.knees[i].rotation.x = Math.max(0, -Math.cos(u.phase) * (i === 0 ? 1 : -1)) * amp * 1.3;
+  if (ud.tail) ud.tail.rotation.y = Math.sin(u.phase * 0.9) * (0.08 + run * 0.14) + Math.sin(idle * 1.3) * 0.08;
+  if (ud.head) { ud.head.rotation.y = (1 - run) * Math.sin(idle) * (t ? 0.08 : 0.35); ud.head.rotation.x = Math.sin(u.phase * 2) * 0.07 * run + (u.awareState === 'dort' ? 0.5 : 0); }
+  if (ud.jaw) ud.jaw.rotation.x = u.anim > 0 ? 0.75 : 0.1 + Math.max(0, Math.sin(idle * 1.7)) * 0.08;
   for (const w of ud.wings) w.g.rotation.z = w.side * Math.sin(u.phase * 2.2) * 0.7;
   ud.segs.forEach((s, i) => { s.position.x = Math.sin(u.phase * 1.2 - i * 0.7) * 0.35 * (i / 4 + 0.3); });
   if (ud.rotor) ud.rotor.rotation.y += dt * (u.landed > 0 ? 4 : 26);

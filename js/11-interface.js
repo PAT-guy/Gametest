@@ -1,15 +1,15 @@
 // ================= Portraits =================
-const icons = {}, iconScene = new THREE.Scene(), iconRT = new THREE.WebGLRenderTarget(48, 48, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), iconCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
+const IC = 64, icons = {}, iconScene = new THREE.Scene(), iconRT = new THREE.WebGLRenderTarget(IC, IC, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), iconCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
 iconScene.add(new THREE.HemisphereLight(0xffffff, 0x6a6a5a, 1.6)); { const l = new THREE.DirectionalLight(0xfff0d0, 2.4); l.position.set(3, 5, 4); iconScene.add(l); }
 function icon(type) {
   if (icons[type]) return icons[type];
-  const m = makeMesh(type); m.rotation.y = 0.9; iconScene.add(m); m.updateMatrixWorld(true);
-  const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), r = Math.max(s.x, s.y, s.z) * 0.52;
+  const m = makeMesh(type); m.rotation.y = 0.75; iconScene.add(m); m.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), r = Math.max(s.x, s.y + s.z * 0.35) * 0.5;
   iconCam.left = iconCam.bottom = -r; iconCam.right = iconCam.top = r; iconCam.position.set(c.x, c.y + 12, c.z + 30); iconCam.lookAt(c); iconCam.updateProjectionMatrix();
   const old = renderer.getClearAlpha(), oc = renderer.getClearColor(new THREE.Color()); renderer.setClearColor(0, 0); renderer.setRenderTarget(iconRT); renderer.clear(); renderer.render(iconScene, iconCam);
-  const px = new Uint8Array(48 * 48 * 4); renderer.readRenderTargetPixels(iconRT, 0, 0, 48, 48, px); renderer.setRenderTarget(null); renderer.setClearColor(oc, old); iconScene.remove(m);
-  const cv = document.createElement('canvas'); cv.width = cv.height = 48; const x = cv.getContext('2d'), im = x.createImageData(48, 48), g = v => Math.pow(v / 255, 1 / 2.2) * 255;
-  for (let i = 0; i < 48; i++) for (let j = 0; j < 48; j++) { const a = ((47 - i) * 48 + j) * 4, o = (i * 48 + j) * 4; if (px[a + 3] < 128) continue; const R = g(px[a]), G = g(px[a + 1]), Bl = g(px[a + 2]); let best = 0, bd = 1e9; paletteRGB.forEach((p, k) => { const d = (p[0] - R) ** 2 + (p[1] - G) ** 2 + (p[2] - Bl) ** 2; if (d < bd) { bd = d; best = k; } }); im.data[o] = paletteRGB[best][0]; im.data[o + 1] = paletteRGB[best][1]; im.data[o + 2] = paletteRGB[best][2]; im.data[o + 3] = 255; }
+  const px = new Uint8Array(IC * IC * 4); renderer.readRenderTargetPixels(iconRT, 0, 0, IC, IC, px); renderer.setRenderTarget(null); renderer.setClearColor(oc, old); iconScene.remove(m);
+  const cv = document.createElement('canvas'); cv.width = cv.height = IC; const x = cv.getContext('2d'), im = x.createImageData(IC, IC), g = v => Math.pow(v / 255, 1 / 2.2) * 255;
+  for (let i = 0; i < IC; i++) for (let j = 0; j < IC; j++) { const a = ((IC - 1 - i) * IC + j) * 4, o = (i * IC + j) * 4; if (px[a + 3] < 128) continue; const R = g(px[a]), G = g(px[a + 1]), Bl = g(px[a + 2]); let best = 0, bd = 1e9; paletteRGB.forEach((p, k) => { const d = (p[0] - R) ** 2 + (p[1] - G) ** 2 + (p[2] - Bl) ** 2; if (d < bd) { bd = d; best = k; } }); im.data[o] = paletteRGB[best][0]; im.data[o + 1] = paletteRGB[best][1]; im.data[o + 2] = paletteRGB[best][2]; im.data[o + 3] = 255; }
   x.putImageData(im, 0, 0); return icons[type] = cv.toDataURL();
 }
 const img = t => `<img src="${icon(t)}" alt="">`;
@@ -89,7 +89,7 @@ function buildCards() {
   for (const t of cardTypes()) {
     const d = DEFS[t], n = units.filter(u => u.owner === 'player' && u.type === t && !u.def.building).length, c = document.createElement('div'), left = B.camp ? reserve(t).length : 0;
     c.className = 'card panel' + (t === selectedType ? ' sel' : '') + (d.cost > budget || (B.camp && !left) ? ' cher' : ''); c.dataset.t = t;
-    c.innerHTML = `<b>${d.label}</b>${img(t)}<span class="c"><i>${d.cost}</i><br>${B.camp ? n + '/' + (n + left) : '×' + n}</span>`;
+    c.innerHTML = `<b${d.label.length > 14 ? ' class="long"' : ''}>${d.label}</b>${img(t)}<span class="c"><i>${d.cost}</i><br>${B.camp ? n + '/' + (n + left) : '×' + n}</span>`;
     c.onclick = () => { selectedType = t; buildCards(); }; c.onpointerenter = () => fiche(t); box.appendChild(c);
   }
   $('btnLaunch').disabled = !units.some(u => u.owner === 'player' && fighter(u)); fiche(selectedType);

@@ -153,7 +153,7 @@ function drawOverlay(dt) {
     if (!u.alive || u.inside || u.tunnel > 0) continue;
     const sel = selection.has(u);
     if (sel) { ox.lineWidth = 2.5; ring2D(u.x, u.z, u.def.radius + 0.35, '#1a1c2c'); ox.lineWidth = 1.5; ring2D(u.x, u.z, u.def.radius + 0.35, '#ffffff'); }
-    const p = toScreen(u.x, u.y + u.ud.chest * (u.def.scale || 1) * 1.45 + 0.7, u.z), hurtd = u.hp < u.maxHp - 0.01;
+    const p = toScreen(u.x, u.y + (u.ud.top ? clamp(u.ud.top + 0.35, u.ud.chest + 0.5, u.ud.chest * 1.6 + 1.2) : u.ud.chest * 1.45 + 0.7) * (u.def.scale || 1), u.z), hurtd = u.hp < u.maxHp - 0.01;
     if (OPT.bars && !u.def.trap && u.type !== 'caisse' && (fighter(u) || hurtd || sel)) { const w = Math.round(clamp(u.def.radius * px * 1.5, 12, 46)), x = Math.round(p.x - w / 2), y = Math.round(p.y); ox.fillStyle = '#1a1c2c'; ox.fillRect(x - 1, y - 1, w + 2, 5); ox.fillStyle = OWN[u.owner]; ox.fillRect(x, y, Math.max(1, Math.round(w * u.hp / u.maxHp)), 3); if (sel) { ox.fillStyle = u.mor > 50 ? '#a8cc62' : '#f2c14e'; ox.fillRect(x, y + 4, Math.round(w * u.mor / 100), 1); } }
     let ic = '', c = '#ffe08a';
     if (u.awareState === 'dort') { ic = 'z'; c = '#8cc5d6'; } else if (unawareU(u) && u.alertLvl > 0.2) { ic = '?'; } else if (u.awareState === 'engaged' && time - (u.wokeT || (u.wokeT = time)) < 1.6) { ic = '!'; c = '#e8743b'; } else if (u.flee) { ic = '⚑'; c = '#ffffff'; } else if (u.leader) ic = '★'; else if (u.lvl) ic = '›'.repeat(u.lvl);
