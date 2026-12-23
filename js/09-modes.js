@@ -29,16 +29,17 @@ function clearAll() {
 function setupBattle(cfg) {
   clearAll(); B = cfg; gameMode = cfg.mode; setPoint(); initRf(); newWind();
   initBrain(cfg.diff || 'normal', cfg.perso);
-  const D = DIFF[brain.diff], money = Math.round((cfg.enemyBudget || BUDGET) * D.mult), adapt = { foes: cfg.foes || null, smart: D.adapt };
+  const D = DIFF[brain.diff], foesIn = campFoes(cfg), money = Math.round((cfg.enemyBudget || BUDGET) * D.mult) - foesIn.reduce((s, f) => s + DEFS[f.type].cost, 0), adapt = { foes: cfg.foes || null, smart: D.adapt };
   if (gameMode === 'ambush') {
     autoArmy(cfg.enemy, 'ai', Math.round(money * AMBUSH_MULT[cfg.enemy]), Object.assign({ cluster: { x: AMBUSH_CAMP.x, z: AMBUSH_CAMP.z, r: 6 } }, adapt));
+    autoArmy(cfg.enemy, 'ai', 0, { forced: foesIn, cluster: { x: AMBUSH_CAMP.x, z: AMBUSH_CAMP.z, r: 6 } });
     const L = units.filter(u => !u.def.passive && !u.def.trap && !u.def.fixed), sleep = WX.id === 'nuit' ? 0.6 : 0.3;
     L.forEach((u, i) => { u.awareState = i < 2 && L.length > 3 ? 'idle' : Math.random() < sleep ? 'dort' : 'idle'; u.sentry = i < 2 && L.length > 3 && !u.def.fly; u.home = { x: u.x, z: u.z }; u.rot = rnd(6.28); });
     units.forEach(u => { if (u.def.fixed && !u.def.trap && !u.def.wall) { u.awareState = 'idle'; u.home = { x: u.x, z: u.z }; } });
   } else if (gameMode === 'camp') {
     const b = cfg.enemy === 'hunters' ? 'tente' : 'nid';
     [[-9, -20], [0, -23], [9, -20]].forEach(([x, z]) => { for (let k = 0; k < 60; k++) { const px = x + rnd(-1, 1) * k * 0.15, pz = z + rnd(-1, 1) * k * 0.12; if (!canPlace(b, px, pz, { x0: -30, x1: 30, z0: -34, z1: -10 })) { addUnit(b, px, pz, 'ai'); break; } } });
-    autoArmy(cfg.enemy, 'ai', Math.round(money * CAMP_MULT[cfg.enemy]), adapt); units.forEach(u => { if (u.owner === 'ai' && !u.def.building) u.zone = campZone(); });
+    autoArmy(cfg.enemy, 'ai', Math.round(money * CAMP_MULT[cfg.enemy]), adapt); autoArmy(cfg.enemy, 'ai', 0, { forced: foesIn }); units.forEach(u => { if (u.owner === 'ai' && !u.def.building) u.zone = campZone(); });
   } else if (gameMode === 'waves') {
     const b = cfg.player === 'hunters' ? 'tente' : 'nid'; for (let k = 0; k < 80 && !base; k++) { const x = rnd(-1, 1) * k * 0.15, z = 19 + rnd(-1, 1) * k * 0.12; if (!canPlace(b, x, z, playerZone())) { base = addUnit(b, x, z, 'player'); base.hp = base.maxHp = 45; } }
     rf.rate = 0.55; rf.cap = 150; waveT = 6;
@@ -46,7 +47,7 @@ function setupBattle(cfg) {
     const t = cfg.enemy === 'hunters' ? 'char' : 'titan', p = { x: 0, z: -18 };
     for (let k = 0; k < 80; k++) { const x = rnd(-1, 1) * k * 0.2, z = -18 + rnd(-1, 1) * k * 0.1; if (!canPlace(t, x, z, ZONES.ai)) { p.x = x; p.z = z; break; } }
     const u = addUnit(t, p.x, p.z, 'ai'); const f = D.mult * (cfg.enemyBudget || 100) / 100; u.hp = u.maxHp = Math.round(u.maxHp * f); autoArmy(cfg.enemy, 'ai', Math.round(16 * f), adapt);
-  } else autoArmy(cfg.enemy, 'ai', money, cfg.enemyArmy ? { forced: cfg.enemyArmy } : adapt);
+  } else { autoArmy(cfg.enemy, 'ai', money, cfg.enemyArmy ? { forced: cfg.enemyArmy } : adapt); autoArmy(cfg.enemy, 'ai', 0, { forced: foesIn }); }
   if (gameMode === 'escort') { const o = cfg.player === 'hunters' || cfg.enemy !== 'hunters' ? 'player' : 'ai'; convoy = addUnit((o === 'player' ? cfg.player : cfg.enemy) === 'hunters' ? 'convoi' : 'matriarche', 0, o === 'player' ? 22 : -22, o); for (let x = 0; nBlock[nav(convoy.x, convoy.z)] && x < 20; x++) convoy.x = x; }
 }
 // Correctifs mesurés par tests/equilibrage.js, selon la faction adverse.
@@ -54,7 +55,7 @@ const AMBUSH_MULT = { hunters: 1.1, dinos: 1.2 }, CAMP_MULT = { hunters: 0.75, d
 function startBattle() { // chefs de meute, dernier réglage avant le combat
   phase = 'battle'; time = 0; brain.t = 0;
   for (const o of ['player', 'ai']) for (const t of PACKERS) { const L = units.filter(u => u.owner === o && u.type === t); if (L.length >= 3) { const u = L[0]; u.leader = true; u.maxHp *= 1.3; u.hp = u.maxHp; if (u.mesh) u.mesh.scale.multiplyScalar(1.15); } }
-  launchBrain();
+  linkVets(); launchBrain();
   if (B.events) planEvent();
 }
 const strength = o => units.filter(u => u.owner === o && fighter(u)).reduce((s, u) => s + u.def.cost * u.hp / u.maxHp, 0);

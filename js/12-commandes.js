@@ -57,7 +57,7 @@ function updateSel() {
   const key = JSON.stringify([Object.entries(by).map(([k, v]) => [k, v.length, Math.round(v.reduce((s, u) => s + u.hp, 0))]), Object.entries(ab).map(([k, v]) => [k, v.filter(t => t <= 0).length, Math.ceil(Math.min(...v))]), aim, L.length === 1 && Math.round(L[0].mor)]);
   if (key === selKey) return; selKey = key;
   let h = '';
-  if (L.length === 1) { const u = L[0]; h = `<b class="or">${u.vet ? esc(u.vet.name) + ', ' : ''}${u.def.label}</b>${u.leader ? ' (chef de meute)' : ''}<br>Vie ${Math.ceil(u.hp)} / ${Math.round(u.maxHp)} · Moral ${Math.round(u.mor)} · ${u.kills} victime(s)${u.cargo ? '<br>À bord : ' + u.cargo.length : ''}`; }
+  if (L.length === 1) { const u = L[0]; h = `<b class="or">${u.vet ? esc(u.vet.name) + ', ' : ''}${u.def.label}</b>${u.leader ? ' (chef de meute)' : ''}<br>Vie ${Math.ceil(u.hp)} / ${Math.round(u.maxHp)} · Moral ${Math.round(u.mor)} · ${u.kills} victime(s)${u.cargo ? '<br>À bord : ' + u.cargo.length : ''}${u.vet && vetMarks(u.vet) ? '<br>' + vetMarks(u.vet) : ''}${u.bro ? '<br>Frère d\'armes : ' + esc(u.bro.vet.name) : ''}`; }
   else h = Object.entries(by).map(([k, v]) => `${v.length} ${DEFS[k].label} <span class="dim">${Math.round(v.reduce((s, u) => s + u.hp / u.maxHp, 0) / v.length * 100)} %</span>`).join(' · ');
   const A = Object.entries(ab); if (A.length) h += '<div class="rang" style="margin-top:6px">' + A.map(([k, v], i) => { const r = v.filter(t => t <= 0).length; return `<button class="pxb mini cap${aim === k ? ' arme' : ''}" data-a="${k}" title="${esc(ABIL[k].desc)}" ${r ? '' : 'disabled'}>${['W', 'X', 'V', 'B', 'N'][i] || ''} ${ABIL[k].label} ${r ? '×' + r : Math.ceil(Math.min(...v)) + ' s'}</button>`; }).join('') + '</div>';
   box.innerHTML = h; box.style.display = 'block'; box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => useAbility(b.dataset.a));
@@ -157,6 +157,7 @@ function drawOverlay(dt) {
     let ic = '', c = '#ffe08a';
     if (u.awareState === 'dort') { ic = 'z'; c = '#8cc5d6'; } else if (unawareU(u) && u.alertLvl > 0.2) { ic = '?'; } else if (u.awareState === 'engaged' && time - (u.wokeT || (u.wokeT = time)) < 1.6) { ic = '!'; c = '#e8743b'; } else if (u.flee) { ic = '⚑'; c = '#ffffff'; } else if (u.leader) ic = '★'; else if (u.lvl) ic = '›'.repeat(u.lvl);
     if (ic) { ox.font = 'bold 11px monospace'; ox.fillStyle = '#1a1c2c'; ox.fillText(ic, p.x + 1, p.y - 2); ox.fillStyle = c; ox.fillText(ic, p.x, p.y - 3); }
+    if (u.vet && (u.vet.foe || (sel && selection.size < 5))) { ox.font = 'bold 8px monospace'; ox.fillStyle = '#1a1c2c'; ox.fillText(u.vet.name, p.x + 1, p.y - (ic ? 12 : 3)); ox.fillStyle = u.vet.foe ? '#e8743b' : '#ffe08a'; ox.fillText(u.vet.name, p.x, p.y - (ic ? 13 : 4)); }
     if (unawareU(u) && u.alertLvl > 0.05) { ox.fillStyle = '#1a1c2c'; ox.fillRect(p.x - 6, p.y + 4, 12, 3); ox.fillStyle = '#c4452e'; ox.fillRect(p.x - 5, p.y + 5, 10 * Math.min(1, u.alertLvl), 1); }
     if (sel && u.ord.pts && u.ord.pts.length) { ox.strokeStyle = 'rgba(168,204,98,.7)'; ox.beginPath(); let q = toScreen(u.x, u.y, u.z); ox.moveTo(q.x, q.y); for (const w of u.ord.pts) { q = toScreen(w.x, floorY(w.x, w.z), w.z); ox.lineTo(q.x, q.y); ox.fillStyle = '#a8cc62'; ox.fillRect(q.x - 1, q.y - 1, 3, 3); } ox.stroke(); }
   }

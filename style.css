@@ -49,3 +49,4 @@ svg text { font: bold 11px monospace; fill: #f4e8c1; }
   .pxb { font-size: 12px; padding: 7px 8px; } #page { padding: 12px; } #page h1 { font-size: 21px; } .menu { grid-template-columns: 1fr; } .menu .large { grid-column: auto; } .duo { grid-template-columns: minmax(0, 1fr); }
   #hud { font-size: 11px; max-width: 58%; } #help { display: none !important; } #deploy { flex-direction: column; align-items: stretch; } #cards { max-height: 118px; } .actions { flex-direction: row; flex-wrap: wrap; } #fiche { width: 190px; font-size: 11px; } #fiche img { width: 48px; height: 48px; } #renforts { width: 132px; } #msg { font-size: 13px; top: 285px; left: 8%; right: 8%; } #tuto { width: 230px; font-size: 12px; } #ruses { bottom: 190px; } #selbox { bottom: 92px; font-size: 11px; right: 12px; }
 }
+[data-v] { cursor: pointer; } tr.on td { background: #3b6d8f; } .vfiche { border: 2px solid #4a4a52; padding: 8px 10px; margin: 8px 0; font: 12px/1.5 monospace; }

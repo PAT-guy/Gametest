@@ -27,16 +27,18 @@ function addUnit(type, x, z, owner, vet) {
   if (def.fly) u.y += def.hover ? 0 : def.fly;
   if (def.waterOnly) u.y = WATER_Y + 0.2;
   if (mesh) { mesh.position.set(x, u.y, z); mesh.rotation.y = u.rot; }
+  if (vet) applyVet(u);
   units.push(u); return u;
 }
 function removeUnit(u) { if (u.mesh) scene.remove(u.mesh); const i = units.indexOf(u); if (i >= 0) units.splice(i, 1); }
 
 // ---- Dégâts, moral, mort ----
 const moraleRes = u => u.def.boss || u.def.passive ? 1 : u.team === 'dinos' ? Math.min(0.7, 0.12 + u.def.radius * 0.27) : 0.25 + u.lvl * 0.12;
-function scare(u, n) { if (u.alive && !u.def.passive && !u.def.trap) u.mor = clamp(u.mor - n * (1 - moraleRes(u)), 0, 100); }
+function scare(u, n) { if (u.alive && !u.def.passive && !u.def.trap) u.mor = clamp(u.mor - n * (1 - moraleRes(u)) * (u.k ? u.k.mor : 1), 0, 100); }
 function hurt(u, dmg, src, o = {}) {
   if (!u.alive || u.inside || u.tunnel > 0) return;
   if (src && src.lvl) dmg *= 1 + src.lvl * 0.1;
+  if (src && src.k) dmg *= vetDamage(src, u);
   if (src && src.owner !== 'neutral' && PREDATORS.has(src.type) && PREY.has(u.type)) dmg *= 1.2;
   if (src && src.leaderNear) dmg *= 1.15;
   if (src && src.strikeT > 0) dmg *= 1.8;
@@ -51,7 +53,7 @@ function hurt(u, dmg, src, o = {}) {
   if (u.hp <= 0) die(u, src);
 }
 function die(u, src) {
-  u.alive = false; u.dead = 0; u.hp = 0;
+  u.alive = false; u.dead = 0; u.hp = 0; u.killer = src || null; if (u.bro) broFell(u);
   if (src) { src.kills++; }
   if (!SIM) {
     snd(u.team === 'hunters' ? (u.def.radius > 1 ? 'explosion' : 'cri') : u.def.radius > 1.5 ? 'roar' : u.def.radius > 0.9 ? 'moyencri' : 'petitcri', u.x, u.z, 0.8);
@@ -102,7 +104,7 @@ function perceive(u, dt) { // une sentinelle ou un dormeur cherche-t-il l'attaqu
     s *= o.speedNow < 0.05 ? (o.ord.k === 'sneak' ? 0.4 : 0.55) : o.ord.k === 'sneak' ? 0.6 : 1.9;
     if (inGrass(o.x, o.z) && !isBig(o)) s *= o.ord.k === 'sneak' || o.speedNow < 0.05 ? 0.5 : 0.8;
     s *= o.def.radius > 1.5 ? 1.2 : o.def.radius < 0.6 ? 0.9 : 1;
-    s *= busy; if (u.sentry) s *= 1.25; if (u.awareState === 'dort') s *= 0.2;
+    if (o.k) s *= o.k.stealth; s *= busy; if (u.sentry) s *= 1.25; if (u.awareState === 'dort') s *= 0.2;
     if (d < s) { gain = Math.max(gain, 0.22 + 1.7 * (1 - d / s)); u.lookAt = o; }
     // odeur : seuls les dinosaures sentent, et seulement sous le vent de la proie
     if (!o.ord.kill && u.team === 'dinos' && o.team === 'hunters' && d < 17 * WX.smell && (-dx * wind.x - dz * wind.z) / (d || 1) > 0.55) { gain = Math.max(gain, u.awareState === 'dort' ? 0.08 : 0.2); if (!u.lookAt) u.lookAt = o; }
@@ -227,7 +229,7 @@ const SHOT = { fusilier: 'tir', elite: 'lourd', pompe: 'pompe', mitrailleur: 'mi
 const effRange = u => Math.min(u.def.range, u.def.ranged ? WX.sight : 99);
 function shoot(u, t, o = {}) {
   const def = u.def, d = hyp(u, t), c = Math.cos(u.rot), s = Math.sin(u.rot), m = u.ud.muzzle;
-  let p = def.accuracy + u.lvl * 0.04 + WX.acc + clamp((u.y - t.y) * 0.04, -0.1, 0.12) - d / def.range * 0.2;
+  let p = def.accuracy + (u.k ? u.k.acc : 0) + u.lvl * 0.04 + WX.acc + clamp((u.y - t.y) * 0.04, -0.1, 0.12) - d / def.range * 0.2;
   if (covered(t.x, t.z)) p -= 0.25; if (t.def.fly) p -= 0.15; if (u.mor < 40) p -= 0.1; if (u.ord.k === 'move') p -= 0.15; if (unawareU(t)) p += 0.25;
   const hit = o.sure || Math.random() < p;
   if (!SIM) {
@@ -318,7 +320,7 @@ function stepUnit(u, dt) {
     }
     if (!unaware && !def.support || def.support) autoAbility(u);
     u.leaderNear = false; u.aura = 1;
-    for (const o of units) if (o.alive && o !== u && o.owner === u.owner) { if (o.leader && o.type === u.type && hyp(o, u) < 9) u.leaderNear = true; if (o.def.aura && hyp(o, u) < o.def.aura.radius) u.aura = Math.max(u.aura, o.def.aura.speed); }
+    for (const o of units) if (o.alive && o !== u && o.owner === u.owner) { if (o.leader && o.type === u.type && hyp(o, u) < 9) u.leaderNear = true; if (o.k && o.k.lead && hyp(o, u) < 8) u.mor = Math.min(100, u.mor + 2); if (o.def.aura && hyp(o, u) < o.def.aura.radius) u.aura = Math.max(u.aura, o.def.aura.speed); }
     if (PREY.has(u.type)) for (const o of units) if (o.alive && hostile(o, u) && PREDATORS.has(o.type) && o.def.radius > 1.5 && hyp(o, u) < 9) scare(u, 3);
   }
   if (u.stunT > 0) { u.speedNow = 0; pose(u, dt); return; }
@@ -357,7 +359,7 @@ function stepUnit(u, dt) {
   if (inWater) mul *= def.swimmer ? 1.1 : 0.4;
   const L = Math.hypot(mv.x, mv.z);
   if (L > 0.01 && !def.fixed && !grounded) {
-    const sp = def.speed * SPEED_MULT * mul * Math.min(1, L), dx = mv.x / L, dz = mv.z / L;
+    const sp = def.speed * (u.k ? u.k.speed : 1) * SPEED_MULT * mul * Math.min(1, L), dx = mv.x / L, dz = mv.z / L;
     let nx = clamp(u.x + dx * sp * dt, -MAP + 3, MAP - 3), nz = clamp(u.z + dz * sp * dt, -MAP + 3, MAP - 3);
     if (!def.fly) {
       const bad = def.waterOnly ? c => nDist[c] !== 0 : c => nBlock[c], c0 = nav(u.x, u.z);

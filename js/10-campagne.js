@@ -27,6 +27,7 @@ const ACH = {
   heros: ['Légende', 'Une de tes unités fait 8 victimes en une bataille.', r => r.best && r.best.kills >= 8 && r.best.owner === 'player'],
   conquete: ['Conquérant', 'Terminer une campagne.', () => SAVE.camp && SAVE.camp.over === 'gagne'],
   veteran: ['Vieux briscard', 'Mener une unité au niveau 3 en campagne.', () => SAVE.camp && SAVE.camp.army.some(v => v.lvl >= 3)],
+  nemesis: ['Affaire classée', 'Abattre un ennemi juré en campagne.', () => SAVE.camp && SAVE.camp.slain > 0],
   defi: ['Ponctuel', 'Réussir un défi du jour.', r => r.won && r.daily],
   carto: ['Cartographe', 'Gagner sur une carte dessinée par toi.', r => r.won && r.map === 'perso'],
 };
@@ -54,11 +55,13 @@ const NAMES = {
 };
 const XP = [0, 4, 10, 20];
 let vetId = Date.now() % 1e9;
-const newVet = type => ({ id: ++vetId, type, name: pick(NAMES[DEFS[type].team]), lvl: 0, xp: 0, kills: 0, n: 0, out: 0 });
+const freeName = team => { const C = SAVE.camp, used = new Set(C ? [...C.army, ...(C.foes || []), ...C.dead.slice(0, 20)].map(v => v.name) : []), L = NAMES[team].filter(n => !used.has(n)); if (L.length) return pick(L); const n = pick(NAMES[team]); for (const s of [' le Jeune', ' le Gris', ' le Balafré', ' le Second']) if (!used.has(n + s)) return n + s; return n; };
+const newVet = type => ({ id: ++vetId, type, name: freeName(DEFS[type].team), traits: [], scars: [], lvl: 0, xp: 0, kills: 0, n: 0, out: 0 });
 const otherTeam = t => t === 'hunters' ? 'dinos' : 'hunters';
 function newCampaign(side, diff) {
-  const C = { side, diff, turn: 1, money: 45, own: REGIONS.map(r => r.id < 3 ? 1 : 0), army: [], dead: [], log: [], over: null, next: null, pend: null };
-  (side === 'hunters' ? ['fusilier', 'fusilier', 'fusilier', 'pompe', 'pompe', 'elite', 'mitrailleur', 'medecin', 'lanceflammes'] : ['raptor', 'raptor', 'raptor', 'triceratops', 'dilophosaurus', 'dilophosaurus', 'iguanodon', 'oviraptor', 'oviraptor']).forEach(t => C.army.push(newVet(t)));
+  const C = { side, diff, turn: 1, money: 45, own: REGIONS.map(r => r.id < 3 ? 1 : 0), army: [], foes: [], slain: 0, dead: [], log: [], over: null, next: null, pend: null };
+  SAVE.camp = C;
+  (side === 'hunters' ? ['fusilier', 'fusilier', 'fusilier', 'pompe', 'pompe', 'elite', 'mitrailleur', 'medecin', 'lanceflammes'] : ['raptor', 'raptor', 'raptor', 'triceratops', 'dilophosaurus', 'dilophosaurus', 'iguanodon', 'oviraptor', 'oviraptor']).forEach((t, i) => { const v = newVet(t); if (i % 3 === 0) giveTrait(v); C.army.push(v); });
   C.log.push('La campagne commence. Trois régions sont à toi.');
   SAVE.camp = C; save();
 }
@@ -79,11 +82,12 @@ function campResult(res) {
     const v = u.vet; v.n++; v.kills += u.kills;
     const lost = !u.alive && !u.fled;
     if (lost && (u.def.trap || u.def.wall)) { C.army = C.army.filter(o => o !== v); continue; }
-    if (lost && Math.random() > (res.won ? 0.45 : 0.25)) { C.army = C.army.filter(o => o !== v); C.dead.unshift({ name: v.name, type: v.type, lvl: v.lvl, kills: v.kills, turn: C.turn, at: REGIONS[i].n }); if (v.lvl) out.push(v.name + ' (' + u.def.label + ', niveau ' + v.lvl + ') est mort'); continue; }
-    if (lost) { v.out = 1; out.push(v.name + ' est grièvement blessé : absent une bataille'); }
+    if (lost && Math.random() > (res.won ? 0.45 : 0.25)) { u.lostForGood = true; C.army = C.army.filter(o => o !== v); C.dead.unshift({ by: u.killer ? (u.killer.vet ? u.killer.vet.name : u.killer.def.label) : '', name: v.name, type: v.type, lvl: v.lvl, kills: v.kills, turn: C.turn, at: REGIONS[i].n }); if (v.lvl) out.push(v.name + ' (' + u.def.label + ', niveau ' + v.lvl + ') est mort'); continue; }
+    if (lost) { v.out = 1; const s = Math.random() < 0.6 && giveScar(v); out.push(v.name + ' est grièvement blessé : absent une bataille' + (s ? ', et gardera une séquelle (' + s + ')' : '')); }
     v.xp += 1 + u.kills + Math.floor(u.dealt / 7) + Math.floor(u.healed / 6);
-    while (v.lvl < 3 && v.xp >= XP[v.lvl + 1]) { v.lvl++; out.push(v.name + ' (' + u.def.label + ') passe niveau ' + v.lvl); }
+    while (v.lvl < 3 && v.xp >= XP[v.lvl + 1]) { v.lvl++; const tr = v.lvl !== 2 && giveTrait(v); out.push(v.name + ' (' + u.def.label + ') passe niveau ' + v.lvl + (tr ? ' : ' + tr : '')); }
   }
+  out.push(...foesAfter(C, REGIONS[i].n), ...bondsAfter(C, L, res.won));
   C.dead.length = Math.min(C.dead.length, 40);
   if (res.won) { if (!d) { C.own[i] = 1; if (C.wear) C.wear[i] = 0; C.log.unshift('Tour ' + C.turn + ' : ' + 'région prise, ' + REGIONS[i].n + '.'); C.money += 35; out.push('Butin : 35'); } else { C.money += 15; C.log.unshift('Tour ' + C.turn + ' : ' + 'défense réussie, ' + REGIONS[i].n + '.'); } }
   else if (d) { C.own[i] = 0; C.log.unshift('Tour ' + C.turn + ' : ' + 'région perdue, ' + REGIONS[i].n + '.'); } else { C.money += 10; C.wear = C.wear || {}; C.wear[i] = Math.min(0.3, wearOf(C, i) + 0.1); C.log.unshift('Tour ' + C.turn + ' : échec devant ' + REGIONS[i].n + ', garnison affaiblie de ' + Math.round(C.wear[i] * 100) + ' %.'); }
@@ -96,7 +100,7 @@ function endTurn() {
   C.log.unshift('Revenus : ' + inc + '.');
   const k = Math.random();
   if (k < 0.12) { C.money += 18; C.log.unshift('Un convoi de marchands rejoint ta cause : 18 de plus.'); }
-  else if (k < 0.22 && C.army.length) { const t = C.side === 'hunters' ? pick(['fusilier', 'pompe', 'tranq']) : pick(['raptor', 'pachycephalosaurus', 'microraptor']), v = newVet(t); v.lvl = 1; v.xp = XP[1]; C.army.push(v); C.log.unshift(v.name + ' (' + DEFS[t].label + '), déjà aguerri, rejoint ton armée.'); }
+  else if (k < 0.22 && C.army.length) { const t = C.side === 'hunters' ? pick(['fusilier', 'pompe', 'tranq']) : pick(['raptor', 'pachycephalosaurus', 'microraptor']), v = newVet(t); v.lvl = 1; v.xp = XP[1]; giveTrait(v); C.army.push(v); C.log.unshift(v.name + ' (' + DEFS[t].label + '), déjà aguerri, rejoint ton armée.'); }
   else if (k < 0.3) { const l = Math.min(C.money, 12); C.money -= l; C.log.unshift('Une épidémie coûte ' + l + ' en soins.'); }
   const front = REGIONS.filter(r => C.own[r.id] && r.l.some(j => !C.own[j]));
   if (front.length && C.turn > 2 && Math.random() < 0.3 + 0.1 * { facile: 0, normal: 1, difficile: 2, expert: 3 }[C.diff]) { C.pend = pick(front).id; C.log.unshift('Alerte : l\'ennemi attaque, ' + REGIONS[C.pend].n + '.'); }
