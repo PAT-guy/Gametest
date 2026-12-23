@@ -49,7 +49,7 @@ function setupBattle(cfg) {
   if (gameMode === 'escort') { const o = cfg.player === 'hunters' || cfg.enemy !== 'hunters' ? 'player' : 'ai'; convoy = addUnit((o === 'player' ? cfg.player : cfg.enemy) === 'hunters' ? 'convoi' : 'matriarche', 0, o === 'player' ? 22 : -22, o); for (let x = 0; nBlock[nav(convoy.x, convoy.z)] && x < 20; x++) convoy.x = x; }
 }
 // Correctifs mesurés par tests/equilibrage.js, selon la faction adverse.
-const AMBUSH_MULT = { hunters: 1.1, dinos: 1.2 }, CAMP_MULT = { hunters: 0.75, dinos: 1.2 }, WAVE_MULT = { hunters: 0.6, dinos: 1.5 };
+const AMBUSH_MULT = { hunters: 1.1, dinos: 1.2 }, CAMP_MULT = { hunters: 0.75, dinos: 1.2 }, WAVE_MULT = { hunters: 0.8, dinos: 1.5 };
 function startBattle() { // chefs de meute, dernier réglage avant le combat
   phase = 'battle'; time = 0; brain.t = 0;
   for (const o of ['player', 'ai']) for (const t of PACKERS) { const L = units.filter(u => u.owner === o && u.type === t); if (L.length >= 3) { const u = L[0]; u.leader = true; u.maxHp *= 1.3; u.hp = u.maxHp; if (u.mesh) u.mesh.scale.multiplyScalar(1.15); } }

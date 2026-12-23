@@ -70,8 +70,8 @@ const typesOf = owner => units.filter(u => u.owner === owner && !u.def.passive).
 const DIFF = {
   facile: { name: 'Facile', mult: 0.8, smart: 0, adapt: 0 },
   normal: { name: 'Normal', mult: 1, smart: 1, adapt: 0.4 },
-  difficile: { name: 'Difficile', mult: 1.12, smart: 2, adapt: 1 },
-  expert: { name: 'Expert', mult: 1.25, smart: 2, adapt: 1.8 },
+  difficile: { name: 'Difficile', mult: 1.07, smart: 2, adapt: 0.8 },
+  expert: { name: 'Expert', mult: 1.17, smart: 2, adapt: 1.8 },
 };
 const PERSO = {
   assaut: { name: 'Fonceur', desc: 'attaque tout droit, sans réserve', flank: 0, wait: 0 },

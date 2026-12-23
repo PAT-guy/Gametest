@@ -352,9 +352,9 @@ const wind = { x: 1, z: 0 };
 function setWeather(id) {
   WX = WEATHER[id] || WEATHER.clair;
   const night = id === 'nuit', dull = id === 'pluie' || id === 'brouillard';
-  sun.intensity = night ? 0.75 : dull ? 1.3 : 2.4; sun.color.setHex(night ? 0x7aa0e0 : 0xfff0d0);
-  hemi.intensity = night ? 0.55 : dull ? 1.05 : 1.1; hemi.color.setHex(night ? 0x6a8ad0 : 0xcfe4ff);
+  sun.intensity = night ? 1.7 : dull ? 1.3 : 2.4; sun.color.setHex(night ? 0x8fb0ff : 0xfff0d0);
+  hemi.intensity = night ? 1.15 : dull ? 1.05 : 1.1; hemi.color.setHex(night ? 0x7f9fe8 : 0xcfe4ff);
   scene.background.setHex(night ? 0x1a1c2c : dull ? 0x6e6e78 : 0x2a4a6b);
-  postMat.uniforms.fog.value = id === 'brouillard' ? 1 : id === 'pluie' ? 0.25 : 0;
+  postMat.uniforms.fog.value = id === 'brouillard' ? 0.75 : 0;
 }
 function newWind() { const a = rnd(6.28); wind.x = Math.cos(a); wind.z = Math.sin(a); }

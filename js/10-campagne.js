@@ -82,8 +82,8 @@ function campResult(res) {
     while (v.lvl < 3 && v.xp >= XP[v.lvl + 1]) { v.lvl++; out.push(v.name + ' (' + u.def.label + ') passe niveau ' + v.lvl); }
   }
   C.dead.length = Math.min(C.dead.length, 40);
-  if (res.won) { if (!d) { C.own[i] = 1; C.log.unshift('Tour ' + C.turn + ' : ' + REGIONS[i].n + ' est prise.'); C.money += 35; out.push('Butin : 35'); } else { C.money += 15; C.log.unshift('Tour ' + C.turn + ' : ' + REGIONS[i].n + ' a tenu.'); } }
-  else if (d) { C.own[i] = 0; C.log.unshift('Tour ' + C.turn + ' : ' + REGIONS[i].n + ' est perdue.'); } else { C.money += 10; C.log.unshift('Tour ' + C.turn + ' : échec devant ' + REGIONS[i].n + '.'); }
+  if (res.won) { if (!d) { C.own[i] = 1; C.log.unshift('Tour ' + C.turn + ' : ' + 'région prise, ' + REGIONS[i].n + '.'); C.money += 35; out.push('Butin : 35'); } else { C.money += 15; C.log.unshift('Tour ' + C.turn + ' : ' + 'défense réussie, ' + REGIONS[i].n + '.'); } }
+  else if (d) { C.own[i] = 0; C.log.unshift('Tour ' + C.turn + ' : ' + 'région perdue, ' + REGIONS[i].n + '.'); } else { C.money += 10; C.log.unshift('Tour ' + C.turn + ' : échec devant ' + REGIONS[i].n + '.'); }
   C.pend = null; if (!d) endTurn(); else C.turn++;
   campOver(); save(); return out;
 }
@@ -96,7 +96,7 @@ function endTurn() {
   else if (k < 0.22 && C.army.length) { const t = C.side === 'hunters' ? pick(['fusilier', 'pompe', 'tranq']) : pick(['raptor', 'pachycephalosaurus', 'microraptor']), v = newVet(t); v.lvl = 1; v.xp = XP[1]; C.army.push(v); C.log.unshift(v.name + ' (' + DEFS[t].label + '), déjà aguerri, rejoint ton armée.'); }
   else if (k < 0.3) { const l = Math.min(C.money, 12); C.money -= l; C.log.unshift('Une épidémie coûte ' + l + ' en soins.'); }
   const front = REGIONS.filter(r => C.own[r.id] && r.l.some(j => !C.own[j]));
-  if (front.length && C.turn > 2 && Math.random() < 0.3 + 0.1 * { facile: 0, normal: 1, difficile: 2, expert: 3 }[C.diff]) { C.pend = pick(front).id; C.log.unshift('Alerte : l\'ennemi marche sur ' + REGIONS[C.pend].n + '.'); }
+  if (front.length && C.turn > 2 && Math.random() < 0.3 + 0.1 * { facile: 0, normal: 1, difficile: 2, expert: 3 }[C.diff]) { C.pend = pick(front).id; C.log.unshift('Alerte : l\'ennemi attaque, ' + REGIONS[C.pend].n + '.'); }
   C.log.length = Math.min(C.log.length, 30);
 }
 

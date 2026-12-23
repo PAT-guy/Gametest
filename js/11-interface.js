@@ -61,7 +61,7 @@ function showSkirmish() {
     <p style="margin-top:14px"><span class="or">${MODES[SK.mode].name}.</span> ${MODES[SK.mode].desc}</p>
     <p class="dim">${m ? m.desc : SK.map === 'alea' ? 'Relief, rivière, ponts et grottes sont tirés du numéro.' : 'Carte dessinée par toi.'}</p>
     <p class="dim">${SK.weather === 'hasard' ? 'La météo sera une surprise.' : WEATHER[SK.weather].desc}</p>
-    <p class="dim">${{ facile: 'L\'ennemi a 20 % de budget en moins et joue naïvement.', normal: 'Budgets égaux. L\'ennemi s\'adapte un peu à tes dernières armées.', difficile: 'L\'ennemi a 12 % de budget en plus et contre tes habitudes.', expert: 'L\'ennemi a 25 % de budget en plus et se construit contre tes dernières armées.' }[SK.diff]}</p></div></div>
+    <p class="dim">${{ facile: 'L\'ennemi a 20 % de budget en moins et joue naïvement.', normal: 'Budgets égaux. L\'ennemi s\'adapte un peu à tes dernières armées.', difficile: 'L\'ennemi a 7 % de budget en plus et contre tes habitudes.', expert: 'L\'ennemi a 17 % de budget en plus et se construit contre tes dernières armées.' }[SK.diff]}</p></div></div>
     <div class="pied"><button class="pxb" id="retour">Retour</button><button class="pxb go" id="go">Préparer la bataille</button></div>`);
   bindOpts(SK, showSkirmish); on('retour', showMenu);
   on('reseed', () => { SK.seed = 1 + Math.floor(rnd(99999)); showSkirmish(); });
@@ -94,7 +94,7 @@ function buildCards() {
   }
   $('btnLaunch').disabled = !units.some(u => u.owner === 'player' && fighter(u)); fiche(selectedType);
 }
-const gauge = (l, v, max, txt) => `<div class="jauge"><span>${l}</span><i style="--v:${Math.round(clamp(v / max, 0, 1) * 100)}%"></i><span>${txt || v}</span></div>`;
+const gauge = (l, v, max, txt) => `<div class="jauge"><span>${l}</span><i style="--v:${Math.round(clamp(v / max, 0, 1) * 100)}%"></i><span>${txt || String(v).replace('.', ',')}</span></div>`;
 function ficheHtml(t) { const d = DEFS[t], a = d.abil && ABIL[d.abil]; return `${img(t)}<b>${d.label}</b><br><span class="dim">${d.tag || (d.ranged ? 'Distance' : 'Mêlée')} · coût ${d.cost}</span><div style="clear:both">${gauge('Vie', d.hp, 45)}${gauge('Dégâts', d.damage, 6)}${gauge('Cadence', d.cooldown > 50 ? 0 : 1 / d.cooldown, 3.5, d.cooldown > 50 ? '0' : (1 / d.cooldown / CD_MULT).toFixed(1).replace('.', ',') + '/s')}${gauge('Portée', d.range, 32)}${gauge('Vitesse', d.speed, 10)}</div><p style="margin:6px 0 0">${d.desc}</p>${a ? `<p style="margin:4px 0 0" class="or">${a.label} : <span style="color:#f4e8c1">${a.desc}</span></p>` : ''}`; }
 function fiche(t) { const f = $('fiche'); if (!t || phase !== 'deploy') { f.style.display = 'none'; return; } f.innerHTML = ficheHtml(t); f.style.display = 'block'; }
 $('btnAuto').onclick = () => {
@@ -128,7 +128,7 @@ function launch() {
   startBattle(); armyOrder = 'attack'; paused = false; gameSpeed = 1; heat = 0.2;
   if (gameMode === 'ambush') { armyOrder = 'sneak'; units.forEach(u => { if (u.owner === 'player') u.ord = { k: 'sneak', stay: false }; }); }
   viewH = 40; camTarget.set(0, 0, gameMode === 'waves' ? 8 : 0); placeCamera(); setBars(); buildRfBar(); syncBar();
-  say(gameMode === 'ambush' ? 'Ton armée approche en silence. Passe en Charge pour frapper.' : 'Général adverse : ' + PERSO[brain.perso].name + ', ' + PERSO[brain.perso].desc + '.', 5);
+  say(gameMode === 'ambush' ? 'Ton armée approche en silence. Passe en Charge pour frapper.' : ['camp', 'boss', 'waves'].includes(gameMode) ? MODES[gameMode].desc : 'Général adverse : ' + PERSO[brain.perso].name + ', ' + PERSO[brain.perso].desc + '.', 5);
 }
 function setBars() {
   const f = (id, v, d = 'flex') => { $(id).style.display = v ? d : 'none'; };
@@ -196,9 +196,9 @@ function showCampaign() {
   const s = campSel, R = s === null ? null : REGIONS[s], cap = C.army.length, up = C.army.slice().sort((a, b) => b.lvl - a.lvl || b.xp - a.xp);
   let act = '<p class="dim">Choisis une région cerclée de jaune pour l\'attaquer.</p>';
   if (C.over) act = `<p class="${C.over === 'gagne' ? 'bon' : 'mal'}">${C.over === 'gagne' ? 'Toutes les régions sont à toi. Campagne gagnée au tour ' + C.turn + '.' : 'Tu n\'as plus de quoi te battre. Campagne perdue.'}</p>`;
-  else if (C.pend !== null) act = `<p class="mal">${REGIONS[C.pend].n} est attaquée !</p><div class="rang"><button class="pxb go" id="cDef">Défendre</button><button class="pxb non" id="cCede">Céder la région</button></div>`;
+  else if (C.pend !== null) act = `<p class="mal">Attaque ennemie : ${REGIONS[C.pend].n}</p><div class="rang"><button class="pxb go" id="cDef">Défendre</button><button class="pxb non" id="cCede">Céder la région</button></div>`;
   else if (R && !C.own[s]) act = `<p><b class="or">${R.n}</b><br>${MODES[R.mode].name}. ${MODES[R.mode].desc}<br>Force ennemie estimée : ${regionBudget(C, s)}. Revenu : ${R.g} par tour.</p>${canAttack(C, s) ? '<button class="pxb go" id="cAtt">Attaquer</button>' : '<p class="dim">Trop loin de tes régions.</p>'}`;
-  else if (R) act = `<p><b class="or">${R.n}</b> est à toi et rapporte ${R.g} par tour.</p>`;
+  else if (R) act = `<p><b class="or">${R.n}</b> : région à toi, ${R.g} de revenu par tour.</p>`;
   show('camp', `<div class="pied" style="margin:0"><h2>Campagne, tour ${C.turn}</h2><b class="or">Trésor : ${C.money}</b></div><div class="duo"><div><svg viewBox="0 0 640 380" style="width:100%;background:#3e6b2f;border:3px solid #1a1c2c;box-sizing:border-box"><path d="M0 0H640V60Q560 20 470 60T300 20T120 60T0 40Z M0 380V330Q90 370 200 345T420 375T640 330V380Z" fill="#3b6d8f"/>${links}${dots}</svg>${act}<h3>Journal</h3><p class="dim">${C.log.slice(0, 5).map(esc).join('<br>')}</p></div>
     <div><h3>Ton armée (${cap}), limite de déploiement ${campCap(C)}</h3><div style="max-height:230px;overflow:auto"><table>${up.map(v => `<tr><td>${esc(v.name)}</td><td>${DEFS[v.type].label}</td><td class="or">${'★'.repeat(v.lvl)}</td><td>${v.out ? '<span class="mal">blessé</span>' : v.kills + ' v.'}</td></tr>`).join('')}</table></div>
     <h3>Recruter</h3><div class="grille" style="grid-template-columns:repeat(auto-fill,minmax(62px,1fr));max-height:200px;overflow:auto">${ROSTER[C.side].map(t => `<div class="unite${DEFS[t].cost > C.money ? ' off' : ''}" data-b="${t}" title="${esc(DEFS[t].label + ' : ' + DEFS[t].desc)}">${img(t).replace('<img', '<img style="width:44px;height:44px"')}<b>${DEFS[t].cost}</b></div>`).join('')}</div></div></div>
@@ -207,7 +207,7 @@ function showCampaign() {
   on('retour', showMenu); document.querySelectorAll('[data-r]').forEach(g => g.onclick = () => { campSel = +g.dataset.r; snd('clic'); showCampaign(); });
   document.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { const t = b.dataset.b; if (DEFS[t].cost > C.money || C.over) return; C.money -= DEFS[t].cost; C.army.push(newVet(t)); snd('renfort'); save(); showCampaign(); });
   on('cAtt', () => prepare(campCfg(s, false))); on('cDef', () => prepare(campCfg(C.pend, true)));
-  on('cCede', () => { C.own[C.pend] = 0; C.log.unshift(REGIONS[C.pend].n + ' est cédée.'); C.pend = null; campOver(); save(); showCampaign(); });
+  on('cCede', () => { C.own[C.pend] = 0; C.log.unshift('Région cédée : ' + REGIONS[C.pend].n + '.'); C.pend = null; campOver(); save(); showCampaign(); });
   on('cPass', () => { C.army.forEach(v => { if (v.out) v.out--; }); endTurn(); campOver(); save(); showCampaign(); });
   on('cNew', () => { const b = $('cNew'); if (b.dataset.ok) { SAVE.camp = null; campSel = null; save(); showCampaign(); } else { b.dataset.ok = 1; b.textContent = 'Confirmer l\'abandon'; } });
 }
