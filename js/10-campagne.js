@@ -62,11 +62,13 @@ function newCampaign(side, diff) {
   SAVE.camp = C; save();
 }
 const canAttack = (C, i) => !C.own[i] && REGIONS[i].l.some(j => C.own[j]);
-const regionBudget = (C, i) => Math.round(66 + REGIONS[i].id * 4 + C.turn * 1.5);
+// La force ennemie monte jusqu'au tour 14, puis se stabilise. Chaque assaut raté use la garnison visée.
+const CAMP_TURNS = 30, campHeat = C => Math.min(C.turn, 14), wearOf = (C, i) => (C.wear && C.wear[i]) || 0;
+const regionBudget = (C, i) => Math.round((66 + REGIONS[i].id * 4 + campHeat(C) * 2.4) * (1 - wearOf(C, i)));
 const campCap = C => 90 + C.own.reduce((a, b) => a + b, 0) * 3;
 function campCfg(i, defend) {
   const C = SAVE.camp, r = REGIONS[i], rg = makeRng(i * 97 + C.turn * 13), w = rg();
-  return { camp: { region: i, defend }, map: r.map || null, seed: r.seed, mode: defend ? (i % 2 ? 'waves' : 'elim') : r.mode, weather: w < 0.5 ? 'clair' : w < 0.67 ? 'nuit' : w < 0.84 ? 'pluie' : 'brouillard', player: C.side, enemy: otherTeam(C.side), diff: C.diff, enemyBudget: defend ? Math.round(56 + C.turn * 1.8) : regionBudget(C, i), budget: campCap(C), events: true };
+  return { camp: { region: i, defend }, map: r.map || null, seed: r.seed, mode: defend ? (i % 2 ? 'waves' : 'elim') : r.mode, weather: w < 0.5 ? 'clair' : w < 0.67 ? 'nuit' : w < 0.84 ? 'pluie' : 'brouillard', player: C.side, enemy: otherTeam(C.side), diff: C.diff, enemyBudget: defend ? Math.round(56 + campHeat(C) * 2.4) : regionBudget(C, i), budget: campCap(C), events: true };
 }
 // Après une bataille : pertes, expérience, territoire, revenus, riposte.
 function campResult(res) {
@@ -82,12 +84,12 @@ function campResult(res) {
     while (v.lvl < 3 && v.xp >= XP[v.lvl + 1]) { v.lvl++; out.push(v.name + ' (' + u.def.label + ') passe niveau ' + v.lvl); }
   }
   C.dead.length = Math.min(C.dead.length, 40);
-  if (res.won) { if (!d) { C.own[i] = 1; C.log.unshift('Tour ' + C.turn + ' : ' + 'région prise, ' + REGIONS[i].n + '.'); C.money += 35; out.push('Butin : 35'); } else { C.money += 15; C.log.unshift('Tour ' + C.turn + ' : ' + 'défense réussie, ' + REGIONS[i].n + '.'); } }
-  else if (d) { C.own[i] = 0; C.log.unshift('Tour ' + C.turn + ' : ' + 'région perdue, ' + REGIONS[i].n + '.'); } else { C.money += 10; C.log.unshift('Tour ' + C.turn + ' : échec devant ' + REGIONS[i].n + '.'); }
+  if (res.won) { if (!d) { C.own[i] = 1; if (C.wear) C.wear[i] = 0; C.log.unshift('Tour ' + C.turn + ' : ' + 'région prise, ' + REGIONS[i].n + '.'); C.money += 35; out.push('Butin : 35'); } else { C.money += 15; C.log.unshift('Tour ' + C.turn + ' : ' + 'défense réussie, ' + REGIONS[i].n + '.'); } }
+  else if (d) { C.own[i] = 0; C.log.unshift('Tour ' + C.turn + ' : ' + 'région perdue, ' + REGIONS[i].n + '.'); } else { C.money += 10; C.wear = C.wear || {}; C.wear[i] = Math.min(0.3, wearOf(C, i) + 0.1); C.log.unshift('Tour ' + C.turn + ' : échec devant ' + REGIONS[i].n + ', garnison affaiblie de ' + Math.round(C.wear[i] * 100) + ' %.'); }
   C.pend = null; if (!d) endTurn(); else C.turn++;
   campOver(); save(); return out;
 }
-function campOver() { const C = SAVE.camp; if (C.own.every(o => o)) C.over = 'gagne'; else if (!C.own.some(o => o) || (!C.army.length && C.money < 6)) C.over = 'perdu'; }
+function campOver() { const C = SAVE.camp; if (C.own.every(o => o)) C.over = 'gagne'; else if (!C.own.some(o => o) || (!C.army.length && C.money < 6)) C.over = 'perdu'; else if (C.turn > CAMP_TURNS) { C.over = 'perdu'; C.late = 1; } }
 function endTurn() {
   const C = SAVE.camp, inc = REGIONS.reduce((s, r) => s + (C.own[r.id] ? r.g : 0), 0); C.money += inc; C.turn++;
   C.log.unshift('Revenus : ' + inc + '.');

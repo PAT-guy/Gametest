@@ -172,7 +172,7 @@ Object.assign(DEFS, {
   },
   titan: {
     team: 'dinos', label: 'Titan', tag: 'Boss', cost: 100, desc: 'Prédateur géant.', scale: 1.55,
-    build: buildTitan, hp: 72, speed: 4.4, range: 5.5, damage: 5, cooldown: 1.3, radius: 3.2, cleave: 4, boss: true,
+    build: buildTitan, hp: 62, speed: 4.4, range: 5.5, damage: 5, cooldown: 1.3, radius: 3.2, cleave: 4, boss: true,
   },
   char: {
     team: 'hunters', label: 'Char lourd', tag: 'Boss', cost: 100, desc: 'Blindage épais, canon à explosion.',

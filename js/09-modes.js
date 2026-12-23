@@ -44,7 +44,7 @@ function setupBattle(cfg) {
   } else if (gameMode === 'boss') {
     const t = cfg.enemy === 'hunters' ? 'char' : 'titan', p = { x: 0, z: -18 };
     for (let k = 0; k < 80; k++) { const x = rnd(-1, 1) * k * 0.2, z = -18 + rnd(-1, 1) * k * 0.1; if (!canPlace(t, x, z, ZONES.ai)) { p.x = x; p.z = z; break; } }
-    const u = addUnit(t, p.x, p.z, 'ai'); u.hp = u.maxHp = u.maxHp * D.mult; autoArmy(cfg.enemy, 'ai', Math.round(16 * D.mult), adapt);
+    const u = addUnit(t, p.x, p.z, 'ai'); const f = D.mult * (cfg.enemyBudget || 100) / 100; u.hp = u.maxHp = Math.round(u.maxHp * f); autoArmy(cfg.enemy, 'ai', Math.round(16 * f), adapt);
   } else autoArmy(cfg.enemy, 'ai', money, cfg.enemyArmy ? { forced: cfg.enemyArmy } : adapt);
   if (gameMode === 'escort') { const o = cfg.player === 'hunters' || cfg.enemy !== 'hunters' ? 'player' : 'ai'; convoy = addUnit((o === 'player' ? cfg.player : cfg.enemy) === 'hunters' ? 'convoi' : 'matriarche', 0, o === 'player' ? 22 : -22, o); for (let x = 0; nBlock[nav(convoy.x, convoy.z)] && x < 20; x++) convoy.x = x; }
 }
