@@ -163,8 +163,8 @@ function covered(x, z) { for (const t of trees) if ((t.x - x) ** 2 + (t.z - z) *
 function backZ(u) { return u.owner === 'player' ? 1 : -1; }
 
 // ---- Transport ----
-function load(u) {
-  u.cargo = units.filter(o => o.alive && o.owner === u.owner && ARMORLESS_FOOT(o) && !o.inside && hyp(o, u) < 7).sort((a, b) => hyp(a, u) - hyp(b, u)).slice(0, u.def.transport);
+function load(u, auto) { // en automatique, on ne prend pas un soldat du joueur qui a reçu un ordre de marche
+  u.cargo = units.filter(o => o.alive && o.owner === u.owner && ARMORLESS_FOOT(o) && !o.inside && !(auto && o.owner === 'player' && o.ord.pts && o.ord.pts.length) && hyp(o, u) < 7).sort((a, b) => hyp(a, u) - hyp(b, u)).slice(0, u.def.transport);
   u.cargo.forEach(o => { o.inside = u; if (o.mesh) o.mesh.visible = false; selection.delete(o); });
   if (!u.cargo.length) u.cargo = null; return !!u.cargo;
 }
@@ -206,7 +206,7 @@ function autoAbility(u) {
   const A = ABIL[id], t = u.target, d = t ? hyp(u, t) : 99;
   const count = (x, z, r) => { let n = 0; for (const o of units) if (o.alive && hostile(u, o) && !o.def.trap && Math.hypot(o.x - x, o.z - z) < r) n += o.def.radius > 1.2 ? 2 : 1; return n; };
   if (id === 'transport') {
-    if (u.cargo) { let n = 99; for (const o of units) if (o.alive && hostile(u, o) && !o.def.trap) n = Math.min(n, hyp(u, o)); if (n < 14 || u.hp < u.maxHp * 0.35) castAbility(u); } else if (time < 3) castAbility(u);
+    if (u.cargo) { let n = 99; for (const o of units) if (o.alive && hostile(u, o) && !o.def.trap) n = Math.min(n, hyp(u, o)); if (n < 14 || u.hp < u.maxHp * 0.35) castAbility(u); } else if (time < 3 && u.stunT <= 0 && !u.inside && !unawareU(u) && load(u, true)) u.abT = ABIL.transport.cd;
     return;
   }
   if (id === 'trousse') { if (units.filter(o => o.alive && o.owner === u.owner && hyp(o, u) < A.r && o.hp < o.maxHp - 1.5 && !o.def.passive).length >= 2) castAbility(u); return; }
