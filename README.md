@@ -1,6 +1,6 @@
 # Bataille de dinosaures
 
-Version V0.15. Jeu de stratégie tactique en 3D pixel art : chasseurs contre dinosaures.
+Version V0.16. Jeu de stratégie tactique en 3D pixel art : chasseurs contre dinosaures.
 
 Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 
@@ -12,7 +12,8 @@ Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 | `js/05-sons.js`, `06-effets.js` | sons synthétisés, musique, particules |
 | `js/07-simulation.js` | déplacements, tirs, moral, embuscade |
 | `js/08-ia.js`, `09-modes.js` | général adverse, renforts, modes, événements |
+| `js/09b-ruses.js` | ruses d'embuscade, champs de vision |
 | `js/10-campagne.js` | sauvegarde, succès, campagne, défi du jour |
 | `js/11` à `14` | interface, commandes, éditeur, boucle |
 
-Tests (Node et Playwright) : `node tests/parcours.js ordres` (aussi `modes`, `capacites`, `terrain`, `ecrans`, `editeur`, `campagne`, `tutoriel`, `mobile`), `node tests/robustesse.js`, `node tests/equilibrage.js elim 60`, `node tests/valeur.js 600`, `node tests/embuscade.js 80`, `node tests/campagne_auto.js hunters normal 5`.
+Tests (Node et Playwright) : `node tests/parcours.js ordres` (aussi `modes`, `capacites`, `terrain`, `ruses`, `ecrans`, `editeur`, `campagne`, `tutoriel`, `mobile`), `node tests/robustesse.js`, `node tests/equilibrage.js elim 60`, `node tests/valeur.js 600`, `node tests/embuscade.js 80`, `node tests/ruse_bot.js 80`, `node tests/campagne_auto.js hunters normal 5`.

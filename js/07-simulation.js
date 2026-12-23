@@ -77,34 +77,35 @@ function blast(x, z, r, dmg, src, o = {}) {
 }
 
 // ---- Embuscade : vue, bruit, odeur, alerte transmise ----
-const AMBUSH_CAMP = { x: 0, z: -16 }, AMBUSH_NOPLACE = 18;
+const AMBUSH_CAMP = { x: 0, z: -16 }, AMBUSH_NOPLACE = 22;
 let ambushAlerted = false;
 const unawareU = u => u.awareState && u.awareState !== 'engaged';
 function wake(u, delay = 0) {
   if (!unawareU(u)) return;
-  u.awareState = 'engaged'; u.cool = Math.max(u.cool, 0) + delay; u.alertLvl = 1; u.retarget = delay;
+  u.awareState = 'engaged'; u.cool = Math.max(u.cool, 0) + delay; u.alertLvl = 1; u.retarget = delay; if (u.drug) { u.drug = false; u.stunT = Math.max(u.stunT, 9); }
   if (!ambushAlerted) { ambushAlerted = true; if (!SIM) { say('Repéré ! Le camp donne l\'alerte.'); snd('alerte'); } }
   // le cri d'alerte met une à deux secondes à se propager aux voisins
   later(rnd(1.5, 3), () => { if (u.alive) for (const o of units) if (o.owner === u.owner && unawareU(o) && hyp(o, u) < 8) wake(o, 1); });
 }
 function noiseAt(x, z, r) {
   if (gameMode !== 'ambush') return;
-  for (const u of units) if (unawareU(u)) { const d = Math.hypot(u.x - x, u.z - z), R = r * WX.hear * (u.awareState === 'dort' ? 0.6 : 1); if (d < R) { u.alertLvl += d < R * 0.4 ? 1 : 0.3; if (u.awareState === 'dort' && u.alertLvl > 0.4) u.awareState = 'idle'; u.lookAt = { x, z }; } }
+  for (const u of units) if (unawareU(u) && !u.drug) { const d = Math.hypot(u.x - x, u.z - z), R = r * WX.hear * (u.awareState === 'dort' ? 0.6 : 1); if (d < R) { u.alertLvl += d < R * 0.4 ? 1 : 0.3; if (u.awareState === 'dort' && u.alertLvl > 0.4) u.awareState = 'idle'; u.lookAt = { x, z }; } }
 }
 function perceive(u, dt) { // une sentinelle ou un dormeur cherche-t-il l'attaquant ?
-  let gain = 0;
+  if (u.drug) return;
+  let gain = seeBody(u); const busy = u.lure && u.lure.eat && u.lure.on ? 0.5 : 1;
   for (const o of units) {
     if (!o.alive || !hostile(o, u) || o.inside || o.tunnel > 0 || o.def.trap) continue;
     const dx = o.x - u.x, dz = o.z - u.z, d = Math.hypot(dx, dz); if (d > 30) continue;
     const front = (dx * Math.sin(u.rot) + dz * Math.cos(u.rot)) / (d || 1);
     let s = 14 * (front > 0.45 ? 1 : front > -0.35 ? 0.62 : 0.25) * WX.stealth;
-    s *= o.speedNow < 0.05 ? 0.55 : o.ord.k === 'sneak' ? 0.6 : 1.9;
+    s *= o.speedNow < 0.05 ? (o.ord.k === 'sneak' ? 0.4 : 0.55) : o.ord.k === 'sneak' ? 0.6 : 1.9;
     if (inGrass(o.x, o.z) && !isBig(o)) s *= o.ord.k === 'sneak' || o.speedNow < 0.05 ? 0.5 : 0.8;
     s *= o.def.radius > 1.5 ? 1.2 : o.def.radius < 0.6 ? 0.9 : 1;
-    if (u.sentry) s *= 1.25; if (u.awareState === 'dort') s *= 0.2;
-    if (d < s) { gain = Math.max(gain, (1.7 - d / s) * 1.1); u.lookAt = o; }
+    s *= busy; if (u.sentry) s *= 1.25; if (u.awareState === 'dort') s *= 0.2;
+    if (d < s) { gain = Math.max(gain, 0.22 + 1.7 * (1 - d / s)); u.lookAt = o; }
     // odeur : seuls les dinosaures sentent, et seulement sous le vent de la proie
-    if (u.team === 'dinos' && o.team === 'hunters' && d < 17 * WX.smell && (-dx * wind.x - dz * wind.z) / (d || 1) > 0.55) { gain = Math.max(gain, u.awareState === 'dort' ? 0.12 : 0.3); if (!u.lookAt) u.lookAt = o; }
+    if (!o.ord.kill && u.team === 'dinos' && o.team === 'hunters' && d < 17 * WX.smell && (-dx * wind.x - dz * wind.z) / (d || 1) > 0.55) { gain = Math.max(gain, u.awareState === 'dort' ? 0.08 : 0.2); if (!u.lookAt) u.lookAt = o; }
     if (isBig(o) && o.speedNow > 0.3 && o.ord.k !== 'sneak' && d < 13) gain = Math.max(gain, 0.35);
   }
   if (gain) u.alertLvl += gain * dt; else u.alertLvl = Math.max(0, u.alertLvl - dt * 0.12);
@@ -392,6 +393,7 @@ function stepDash(u, dt) {
 function wander(u, dt) {
   if (u.awareState === 'dort') return;
   if (u.lookAt && u.alertLvl > 0.25) { turn(u, u.lookAt.x - u.x, u.lookAt.z - u.z, dt); return; } // il s'arrête et regarde
+  if (followLure(u, dt)) return;
   u.wT = (u.wT || 0) - dt;
   if (!u.wP || u.wT <= 0) {
     if (u.sentry) { u.sA = (u.sA || rnd(6.28)) + 0.8; u.wP = { x: AMBUSH_CAMP.x + Math.cos(u.sA) * 9, z: AMBUSH_CAMP.z + Math.sin(u.sA) * 8 }; u.wT = 7; }
@@ -420,6 +422,7 @@ function combatMove(u, t, ord, dt, inWater) { // renvoie un multiplicateur de vi
   }
   if (ord.k === 'sneak') { // approche discrète : on se place sans attaquer tant que l'alerte n'est pas donnée
     if (ambushAlerted || gameMode !== 'ambush') { u.wasSneak = false; u.ord = { k: 'attack', tgt: ord.tgt }; return 1; }
+    if (ord.kill) return knifeMove(u, ord);
     if (t && !ord.stay) { const d = hyp(u, t), stop = def.ranged ? rng * 0.92 : 5; if (d > stop) steer(u, t.x, t.z); } return 0.5;
   }
   if (!t) {

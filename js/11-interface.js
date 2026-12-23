@@ -128,11 +128,11 @@ function launch() {
   startBattle(); armyOrder = 'attack'; paused = false; gameSpeed = 1; heat = 0.2;
   if (gameMode === 'ambush') { armyOrder = 'sneak'; units.forEach(u => { if (u.owner === 'player') u.ord = { k: 'sneak', stay: false }; }); }
   viewH = 40; camTarget.set(0, 0, gameMode === 'waves' ? 8 : 0); placeCamera(); setBars(); buildRfBar(); syncBar();
-  say(gameMode === 'ambush' ? 'Ton armée approche en silence. Passe en Charge pour frapper.' : ['camp', 'boss', 'waves'].includes(gameMode) ? MODES[gameMode].desc : 'Général adverse : ' + PERSO[brain.perso].name + ', ' + PERSO[brain.perso].desc + '.', 5);
+  say(gameMode === 'ambush' ? 'Les zones jaunes montrent ce que voient les gardes. Ruse en bas de l\'écran, puis passe en Charge pour frapper.' : ['camp', 'boss', 'waves'].includes(gameMode) ? MODES[gameMode].desc : 'Général adverse : ' + PERSO[brain.perso].name + ', ' + PERSO[brain.perso].desc + '.', 5);
 }
 function setBars() {
   const f = (id, v, d = 'flex') => { $(id).style.display = v ? d : 'none'; };
-  f('deploy', phase === 'deploy'); f('battlebar', phase === 'battle'); f('renforts', phase === 'battle' && rfOn(), 'block'); f('editbar', phase === 'edit'); if (phase !== 'deploy') $('fiche').style.display = 'none'; if (phase !== 'battle') $('selbox').style.display = 'none';
+  f('deploy', phase === 'deploy'); f('battlebar', phase === 'battle'); f('renforts', phase === 'battle' && rfOn(), 'block'); f('editbar', phase === 'edit'); if (phase !== 'deploy') $('fiche').style.display = 'none'; if (phase !== 'battle') { $('selbox').style.display = $('ruses').style.display = 'none'; ruseKey = ''; }
   const touch = matchMedia('(pointer: coarse)').matches;
   $('help').innerHTML = phase === 'deploy' ? 'Clic : placer · Clic droit : retirer<br>Glisser : caméra · Molette : zoom<br>A / E : tourner' : phase === 'battle' ? (touch ? '' : 'Clic ou cadre : choisir · Clic droit : aller, attaquer<br>Maj + clic droit : ajouter une étape · Alt : sans combattre<br>Clic droit glissé ou ZQSD : caméra · A / E : tourner<br>Maj + 1 à 5 : créer un groupe · 1 à 5 : le rappeler') : '';
   $('help').style.bottom = phase === 'deploy' ? '215px' : '62px';
@@ -157,7 +157,7 @@ function updateHud() {
   h += `<br><span style="color:#8cc5d6">${WX.name}${gameMode === 'ambush' || fireCount ? ' · vent ' + windArrow() : ''}</span>`;
   if (OPT.fps) h += `<br>${Math.round(fps)} images/s · ${units.length} unités · ${renderer.info.render.calls} dessins`;
   $('hud').innerHTML = h;
-  if (phase === 'battle') { updateRf(); updateSel(); }
+  if (phase === 'battle') { updateRf(); updateSel(); updateRuses(); }
 }
 function buildRfBar() { const box = $('renforts'); if (!rfOn()) return; const L = roster(playerTeam).filter(t => !DEFS[t].fixed && t !== 'camion' && (!B.allow || B.allow.includes(t))); box.innerHTML = '<div class="px" id="rfT"></div><div class="l">' + L.map(t => `<button class="rfb" data-t="${t}" title="${esc(DEFS[t].label)}">${img(t)}${DEFS[t].cost}</button>`).join('') + '</div>'; box.querySelectorAll('.rfb').forEach(b => b.onclick = () => { if (buyRf('player', b.dataset.t)) say(DEFS[b.dataset.t].label + ' en route.'); }); }
 function updateRf() { if (!rfOn() || !$('rfT')) return; const r = rf.player; $('rfT').textContent = `RENFORTS ${Math.floor(r.pts)} pts · reste ${rf.cap - r.spent}`; document.querySelectorAll('.rfb').forEach(b => { const c = DEFS[b.dataset.t].cost; b.disabled = c > r.pts || r.spent + c > rf.cap; }); }
@@ -166,7 +166,7 @@ function updateRf() { if (!rfOn() || !$('rfT')) return; const r = rf.player; $('
 let overT = 0, overRes = null;
 function endBattle(w) {
   const all = units.filter(u => (u.owner === 'player' || u.owner === 'ai') && !u.def.passive && !u.def.trap), mine = all.filter(u => u.owner === 'player'), best = all.slice().sort((a, b) => b.kills * 6 + b.dealt + b.healed - a.kills * 6 - a.dealt - a.healed)[0];
-  const r = { w, won: w === 'player', mode: gameMode, map: currentMap, diff: brain.diff, time, total: mine.length, lost: mine.filter(u => !u.alive && !u.fled).length, fled: mine.filter(u => u.fled).length, killed: all.filter(u => u.owner === 'ai' && !u.alive).length, best, types: mine.map(u => u.type), daily: B.daily, camp: !!B.camp };
+  const r = { w, won: w === 'player', mode: gameMode, map: currentMap, diff: brain.diff, time, total: mine.length, lost: mine.filter(u => !u.alive && !u.fled).length, fled: mine.filter(u => u.fled).length, killed: all.filter(u => u.owner === 'ai' && !u.alive).length, best, types: mine.map(u => u.type), daily: B.daily, camp: !!B.camp, silent: ruse.kills };
   phase = 'over'; overT = 2.2; overRes = r; setBars(); setPointVisible(false); setEscortLine(false); selection.clear(); aim = null;
   snd(r.won ? 'victoire' : 'defaite'); say(r.won ? 'VICTOIRE' : w === 'draw' ? 'ÉGALITÉ' : 'DÉFAITE', 2.2);
   const S = SAVE.stats; S.games++; S.kills += r.killed; S.lost += r.lost; S.time += Math.round(time);

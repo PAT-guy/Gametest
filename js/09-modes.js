@@ -2,7 +2,7 @@
 const MODES = {
   point: { name: 'Tenir le point', desc: 'Garde plus d\'unités que l\'ennemi dans le cercle pendant 35 s cumulées.' },
   escort: { name: 'Escorter', desc: 'Un convoi doit atteindre la ligne verte sur l\'autre rive en 150 s.' },
-  ambush: { name: 'Embuscade', desc: 'Le camp adverse, plus fort que toi, t\'ignore. Approche sous le vent, dans les hautes herbes, et lance la charge avant l\'alerte : dégâts presque doublés pendant 8 s.' },
+  ambush: { name: 'Embuscade', desc: 'Le camp adverse, plus fort que toi, t\'ignore. Attire les gardes, élimine-les sans bruit, cache les corps dans les hautes herbes, puis charge avant l\'alerte : dégâts presque doublés pendant 8 s.' },
   elim: { name: 'Élimination', desc: 'Plus aucun ennemi debout. À 240 s, l\'armée la plus solide l\'emporte.' },
   camp: { name: 'Détruire le camp', desc: 'Rase les trois bâtiments adverses en 200 s. Une garnison les défend.' },
   waves: { name: 'Tenir les vagues', desc: 'Six vagues de plus en plus fortes. Ton bâtiment doit rester debout.' },
@@ -19,6 +19,7 @@ function stepPoint(dt) { const c = pointCount(); holder = c.player > c.ai ? 'pla
 const escortGoalZ = () => convoy && convoy.owner === 'player' ? -21 : 21;
 
 function clearAll() {
+  resetRuses();
   convoy = base = null; ambushAlerted = false; selection.clear(); timers.length = 0; clearFx();
   units.forEach(u => u.mesh && scene.remove(u.mesh)); units = [];
   zoneLines.forEach(l => scene.remove(l)); zoneLines = [];
@@ -75,6 +76,7 @@ function stepBattle(dt) {
   if (gameMode === 'point') stepPoint(dt);
   if (gameMode === 'waves') stepWaves(dt);
   if (event1) stepEvent(dt);
+  if (gameMode === 'ambush') stepRuses(dt);
   // un camp réduit à des nageurs hors de portée a perdu le terrain
   for (const o of ['player', 'ai']) { const L = fighters(o); aqua[o] = L.length && L.every(u => u.def.waterOnly && !u.target) ? aqua[o] + dt : 0; }
 }
@@ -128,7 +130,7 @@ function simulate(n, player, enemy, mode, o = {}) {
       if (o.sneak) units.forEach(u => { if (u.owner === 'player') u.ord = { k: 'sneak' }; });
       startBattle(); let w = null;
       if (o.onStart) o.onStart();
-      while (!(w = outcome()) && time < 420) { if (o.sneak && o.sneak !== true && time > o.sneak && !o._d) { units.forEach(u => { if (u.owner === 'player' && u.ord.k === 'sneak') u.ord = { k: 'attack' }; }); } stepBattle(0.05); }
+      while (!(w = outcome()) && time < 420) { if (o.tick) o.tick(); if (o.sneak && o.sneak !== true && time > o.sneak && !o._d) { units.forEach(u => { if (u.owner === 'player' && u.ord.k === 'sneak') u.ord = { k: 'attack' }; }); } stepBattle(0.05); }
       if (w) r[w]++; else r.timeout++; r.time += time;
     }
   } finally { SIM = false; }

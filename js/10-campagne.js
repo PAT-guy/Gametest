@@ -17,6 +17,7 @@ const ACH = {
   modes: ['Touche à tout', 'Gagner dans les sept modes.', () => Object.keys(MODES).every(m => SAVE.stats.modes[m])],
   cartes: ['Géographe', 'Gagner sur les cinq cartes écrites.', () => Object.keys(MAPS).every(m => SAVE.stats.maps[m])],
   fantome: ['Fantôme', 'Gagner une embuscade avec moins de 20 % de pertes.', r => r.won && r.mode === 'ambush' && r.lost <= r.total * 0.2],
+  silence: ['Pas un bruit', 'Éliminer ou neutraliser trois gardes en silence et gagner l\'embuscade.', r => r.won && r.silent >= 3],
   intact: ['Sans une égratignure', 'Gagner sans perdre une unité.', r => r.won && r.lost === 0 && r.total >= 3],
   eclair: ['Guerre éclair', 'Gagner en moins de 30 s.', r => r.won && r.time < 30],
   geant: ['Tueur de géants', 'Abattre un boss.', r => r.won && r.mode === 'boss'],

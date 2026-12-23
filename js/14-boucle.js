@@ -19,5 +19,5 @@ window.__battle = {
   simulate, DEFS, MAPS, MODES, ROSTER, SAVE: () => SAVE, OPT, units: () => units, phase: () => phase, time: () => time, prepare, launch, setMap: m => { buildMap(MAPS[m]); currentMap = m; }, setWeather,
   tuneAmbush: (a, b) => { AMBUSH_MULT.hunters = a; AMBUSH_MULT.dinos = b; }, setOpt: (k, v) => { OPT[k] = v; }, select, selection, giveOrder, orderMove, orderAttack, castAbility, planEvent, outcome, strength, newCampaign, showCampaign, endTurn,
   screenOf: u => { const p = toScreen(u.x, u.y + u.ud.chest * 0.8, u.z); return { x: p.x * OVS, y: p.y * OVS }; }, screenAt: (x, z) => { const p = toScreen(x, floorY(x, z), z); return { x: p.x * OVS, y: p.y * OVS }; },
-  setView: (h, yaw, x, z, p) => { viewH = h; camYaw = yaw; if (p) camPitch = p; camTarget.set(x, 0, z); placeCamera(); }, fps: () => fps, calls: () => renderer.info.render.calls, addUnit, findPath, placeAt, brain: () => brain, rf: () => rf,
+  setView: (h, yaw, x, z, p) => { viewH = h; camYaw = yaw; if (p) camPitch = p; camTarget.set(x, 0, z); placeCamera(); }, fps: () => fps, calls: () => renderer.info.render.calls, addUnit, findPath, placeAt, brain: () => brain, rf: () => rf, castRuse, ruse: () => ruse,
 };
