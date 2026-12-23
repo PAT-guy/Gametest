@@ -21,7 +21,7 @@ const TEMPER = { gallimimus: 'fuit', parasaurolophus: 'fuit', iguanodon: 'fuit',
 
 // ---- Personnage ----
 const LOOK0 = { nom: 'Chasseur', skin: 0xe0b07a, hair: 0x3b2a22, coupe: 'court', face: 'rien', hatK: 'stetson', hat: 0xb8814e, vest: 0x6b5a3e, shirt: 0xf4e8c1, pants: 0x4a4a52, carrure: 'moyenne', sac: 0x8e2c25 };
-const REG0 = { contrat: 'repas', arme: 'fusil', carte: 'vallee', meteo: 'clair', diff: 'normal', vue: '1' };
+const REG0 = { contrat: 'repas', arme: 'fusil', carte: 'vallee', meteo: 'clair', diff: 'normal', vue: '1', taille: 'vaste' };
 let LOOK = Object.assign({}, LOOK0, SAVE.chasse.look), REG = Object.assign({}, REG0, SAVE.chasse.reg);
 function heroModel() {
   const A = ARMES[REG.arme] || ARMES.fusil;
@@ -35,13 +35,13 @@ const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // ---- Mise en place ----
 function terrainLibre(x, z, r) {
-  if (Math.abs(x) > 41 || Math.abs(z) > 41 || nBlock[nav(x, z)] || bridgeAt(x, z)) return false;
+  if (Math.abs(x) > MAP - 5 || Math.abs(z) > MAP - 5 || nBlock[nav(x, z)] || bridgeAt(x, z)) return false;
   for (let a = 0; a < 6.28; a += 0.8) if (groundY(x + Math.cos(a) * r, z + Math.sin(a) * r) < WATER_Y + 0.15) return false;
   if (Math.abs(groundY(x + r, z) - groundY(x - r, z)) + Math.abs(groundY(x, z + r) - groundY(x, z - r)) > r) return false;
   return !trees.some(t => Math.hypot(t.x - x, t.z - z) < r + 0.9) && !rocks.some(t => Math.hypot(t.x - x, t.z - z) < r + t.r);
 }
 function placeLibre(f, r, n = 300) { let p = null; for (let i = 0; i < n; i++) { p = f(i); if (terrainLibre(p[0], p[1], r)) return p; } return null; }
-function campPos() { return placeLibre(i => [rnd(-1, 1) * (4 + i * 0.12), clamp(34 + rnd(-1, 1) * i * 0.05, 20, 40)], 3) || placeLibre(() => [rnd(-38, 38), rnd(-38, 38)], 2) || [0, 34]; }
+function campPos() { return MAP > 60 ? placeLibre(() => [rnd(-45, 45), rnd(MAP - 26, MAP - 12)], 3, 900) || placeLibre(() => [rnd(-MAP + 8, MAP - 8), rnd(-MAP + 8, MAP - 8)], 2) || [0, MAP - 16] : placeLibre(i => [rnd(-1, 1) * (4 + i * 0.12), clamp(34 + rnd(-1, 1) * i * 0.05, 20, 40)], 3) || placeLibre(() => [rnd(-MAP + 8, MAP - 8), rnd(-MAP + 8, MAP - 8)], 2) || [0, 34]; }
 function ajouteBete(type, x, z, troupe) {
   const u = addUnit(type, x, z, 'wild'); u.rot = rnd(6.28); if (u.mesh) u.mesh.userData.mat.userData.tag.value = 1;
   u.hp = u.maxHp = u.maxHp * (type === 'trex' ? 2.5 : u.def.radius >= 1.6 ? 2.2 : 1.3); // un seul fusil, mais bien plus précis qu'une armée
@@ -49,7 +49,7 @@ function ajouteBete(type, x, z, troupe) {
   return u;
 }
 function ajouteTroupe(type, n, bord) {
-  const C = CH.camp, P = placeLibre(i => { if (bord) { const a = rnd(6.28), m = 40 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return [Math.cos(a) * m, Math.sin(a) * m]; } const p = [rnd(-38, 38), rnd(-38, 38)]; return Math.hypot(p[0] - C.x, p[1] - C.z) > (i < 200 ? 34 : 24) ? p : [99, 0]; }, DEFS[type].radius) || [-C.x, -C.z];
+  const C = CH.camp, P = placeLibre(i => { if (bord) { const a = rnd(6.28), m = (MAP - 6) / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return [Math.cos(a) * m, Math.sin(a) * m]; } const p = [rnd(-MAP + 8, MAP - 8), rnd(-MAP + 8, MAP - 8)]; return Math.hypot(p[0] - C.x, p[1] - C.z) > (i < 200 ? MAP > 60 ? 48 : 34 : 24) ? p : [99, 0]; }, DEFS[type].radius) || [-C.x, -C.z];
   const id = type + (CH.nTroupe = (CH.nTroupe || 0) + 1);
   for (let k = 0; k < n; k++) { const q = placeLibre(i => [P[0] + rnd(-1, 1) * (3 + i * 0.06), P[1] + rnd(-1, 1) * (3 + i * 0.06)], DEFS[type].radius * 0.8, 120) || P; ajouteBete(type, q[0], q[1], id); }
 }
@@ -63,6 +63,8 @@ function lanceChasse(reg) {
   const h = CH.h = addUnit('chasseur', s[0], s[1], 'player'); if (h.mesh) h.mesh.userData.mat.userData.tag.value = 1; h.rot = CH.yaw = Math.atan2(-c[0] * 0.5 - s[0] * 0.5, -s[1]);
   for (const [t, n] of Object.entries(C.cible || {})) { const N = n + (C.faune[t] || 0); if (N > 5) { ajouteTroupe(t, N >> 1); ajouteTroupe(t, N - (N >> 1)); } else ajouteTroupe(t, N); }
   for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n);
+  if (MAP > 60) for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n); // territoire plus grand, faune doublée
+  placeLieux();
 }
 
 // ---- Le chasseur ----
@@ -70,19 +72,19 @@ function pente(x0, z0, x1, z1) { // vrai si le pas est trop raide (falaise, bord
   const d = Math.hypot(x1 - x0, z1 - z0) || 1, k = 0.5 / d; return Math.abs(floorY(x0 + (x1 - x0) * k, z0 + (z1 - z0) * k) - floorY(x0, z0)) > 0.8;
 }
 function bouge(h, dx, dz) {
-  let nx = clamp(h.x + dx, -42.5, 42.5), nz = clamp(h.z + dz, -42.5, 42.5);
+  let nx = clamp(h.x + dx, -MAP + 3.5, MAP - 3.5), nz = clamp(h.z + dz, -MAP + 3.5, MAP - 3.5);
   if (pente(h.x, h.z, nx, nz)) { if (Math.abs(dx) > 1e-4 && !pente(h.x, h.z, nx, h.z)) nz = h.z; else if (Math.abs(dz) > 1e-4 && !pente(h.x, h.z, h.x, nz)) nx = h.x; else return; }
   const push = (x, z, r) => { const ex = nx - x, ez = nz - z, d = Math.hypot(ex, ez); if (d < r && d > 0.001) { nx = x + ex / d * r; nz = z + ez / d * r; } };
-  for (const t of trees) push(t.x, t.z, 0.85); for (const t of rocks) push(t.x, t.z, t.r * 0.85 + 0.4); push(CH.camp.x, CH.camp.z, 2.3);
+  for (const t of trees) push(t.x, t.z, 0.85); for (const t of rocks) push(t.x, t.z, t.r * 0.85 + 0.4); push(CH.camp.x, CH.camp.z, 2.3); for (const l of CH.lieux) if (l.k === 'cache' || l.k === 'cairn') push(l.x, l.z, 1.15);
   for (const u of units) if (u !== h && u.alive && !u.capt && !u.def.fly) push(u.x, u.z, u.def.radius * 0.8 + 0.4);
-  h.x = clamp(nx, -42.5, 42.5); h.z = clamp(nz, -42.5, 42.5);
+  h.x = clamp(nx, -MAP + 3.5, MAP - 3.5); h.z = clamp(nz, -MAP + 3.5, MAP - 3.5);
 }
 function stepHero(dt, I) {
   const h = CH.h; CH.cd -= dt; CH.esq -= dt; CH.soinT = (CH.soinT || 0) - dt;
   if (CH.rec > 0 && (CH.rec -= dt) <= 0) { const n = Math.min(CH.A.mag - CH.mag, CH.res); CH.mag += n; CH.res -= n; snd('clic'); }
   const L = Math.hypot(I.x, I.y), av = L > 0.1;
   CH.court = I.court && av && I.y > 0.3 && !CH.vise && CH.souffle > 0 && !CH.essouffle; if (CH.court) CH.bas = false;
-  CH.souffle = clamp(CH.souffle + dt * (CH.court ? -19 : av ? 11 : 18), 0, 100); if (CH.souffle <= 0) CH.essouffle = true; if (CH.souffle > 30) CH.essouffle = false;
+  CH.souffle = clamp(CH.souffle + dt * (CH.court ? CH.menace < 1 && MAP > 60 ? -8 : -19 : av ? 11 : 18), 0, 100); if (CH.souffle <= 0) CH.essouffle = true; if (CH.souffle > 30) CH.essouffle = false;
   const eau = inWaterAt(h.x, h.z); let sp = (CH.court ? 6.3 : CH.bas ? 1.9 : 3.6) * (CH.vise ? 0.5 : 1) * (eau ? 0.55 : 1) * (CH.rec > 0 ? 0.8 : 1) * Math.min(1, L);
   const fx = Math.sin(CH.yaw), fz = Math.cos(CH.yaw); let dx = 0, dz = 0;
   if (CH.esq > 0) { dx = CH.ex; dz = CH.ez; sp = 11; } else if (av) { dx = (fx * I.y - fz * I.x) / L; dz = (fz * I.y + fx * I.x) / L; } else sp = 0;
@@ -105,7 +107,7 @@ function soigner() { const h = CH.h; if (!h.alive || CH.soins <= 0 || CH.soinT >
 const _ray = new THREE.Raycaster(), _hit = new THREE.Vector3();
 function rayon(o, d, t0, max) {
   let end = max, sol = false;
-  for (let t = t0; t < max; t += 0.5) { const x = o.x + d.x * t, z = o.z + d.z * t; if (Math.abs(x) > 60 || Math.abs(z) > 60) break; if (Math.abs(x) < MAP && Math.abs(z) < MAP && o.y + d.y * t < floorY(x, z)) { end = t; sol = true; break; } }
+  for (let t = t0; t < max; t += 0.5) { const x = o.x + d.x * t, z = o.z + d.z * t; if (Math.abs(x) > MAP + 14 || Math.abs(z) > MAP + 14) break; if (Math.abs(x) < MAP && Math.abs(z) < MAP && o.y + d.y * t < floorY(x, z)) { end = t; sol = true; break; } }
   const D2 = d.x * d.x + d.z * d.z;
   if (D2 > 1e-4) for (const s of trees) { const t = ((s.x - o.x) * d.x + (s.z - o.z) * d.z) / D2; if (t > t0 && t < end && Math.hypot(o.x + d.x * t - s.x, o.z + d.z * t - s.z) < 0.36 && o.y + d.y * t < groundY(s.x, s.z) + 5) { end = t; sol = true; } }
   for (const s of rocks) { const y = groundY(s.x, s.z) + 0.2, t = (s.x - o.x) * d.x + (y - o.y) * d.y + (s.z - o.z) * d.z; if (t > t0 && t < end && Math.hypot(o.x + d.x * t - s.x, o.y + d.y * t - y, o.z + d.z * t - s.z) < s.r * 0.85) { end = t; sol = true; } }
@@ -158,7 +160,7 @@ function compter(u, capt) {
   say(u.def.label + (capt ? ' endormi' : ' abattu') + (b.tete && !capt ? ', en pleine tête' : '') + ' : ' + p + ' points.');
   if (C && !CH.rempli && Object.keys(C).every(t => (CH.fait[t] || 0) >= C[t])) { CH.rempli = true; later(1.6, () => { say('Contrat rempli. Rentre au camp.', 4); snd('renfort'); }); }
 }
-const pointsChasse = () => CH.journal.reduce((s, j) => s + j.pts, 0);
+const pointsChasse = () => CH.bonus + CH.journal.reduce((s, j) => s + j.pts, 0);
 
 // ---- Sens et réactions des animaux ----
 function voit(u, h) { // le relief cache-t-il le chasseur ?
@@ -192,7 +194,7 @@ function bruit(x, z, r) {
     if (b.st === 'calme' || b.st === 'guet' || b.st === 'mange') { if (b.al >= 1 || b.tmp === 'fuit' && d < r * 0.6) { b.al = Math.max(1, b.al); if (b.tmp === 'chasse' && d > 12) { b.gx = x; b.gz = z; etat(u, 'cherche', 9); } else if (b.tmp === 'garde' && d > 16) etat(u, 'guet', 4); else later(rnd(0.1, 0.5), () => { if (u.alive && !u.capt && CH) reagir(u, CH.h); }); } else etat(u, 'guet', 3); }
   }
 }
-function pointFuite(u, m) { let g = null, gs = -1e9; for (let a = 0; a < 6.28; a += 0.45) { const x = u.x + Math.cos(a) * 15, z = u.z + Math.sin(a) * 15; if (Math.abs(x) > 41 || Math.abs(z) > 41 || nBlock[nav(x, z)]) continue; const s = Math.hypot(x - m.x, z - m.z) - (inWaterAt(x, z) ? 6 : 0) - Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - 34) * 0.7 + rnd(2); if (s > gs) { gs = s; g = { x, z }; } } return g || { x: -m.x, z: -m.z }; }
+function pointFuite(u, m) { let g = null, gs = -1e9; for (let a = 0; a < 6.28; a += 0.45) { const x = u.x + Math.cos(a) * 15, z = u.z + Math.sin(a) * 15; if (Math.abs(x) > MAP - 5 || Math.abs(z) > MAP - 5 || nBlock[nav(x, z)]) continue; const s = Math.hypot(x - m.x, z - m.z) - (inWaterAt(x, z) ? 6 : 0) - Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - MAP + 12) * 0.7 + rnd(2); if (s > gs) { gs = s; g = { x, z }; } } return g || { x: -m.x, z: -m.z }; }
 const vCourse = u => clamp(u.def.speed * 1.15, 4.7, 8.6);
 function frapper(u, t, k = 1) {
   const deg = u.def.damage * 1.5 * k * (t === CH.h ? CH.D.d : 1.3); if (!SIM) { u.anim = 0.3; u.animK = 1; snd('morsure', u.x, u.z, 0.6 + u.def.radius * 0.3); }
@@ -213,7 +215,7 @@ function stepBete(u, dt) {
   }
   let gx = 0, gz = 0, sp = 0, face = null, direct = false; const D = (o, f = 1) => { gx = o.x; gz = o.z; sp = f; };
   if (b.st === 'calme') {
-    if (b.t <= 0) { if (Math.random() < 0.45) { b.t = rnd(3, 7); b.gx = u.x; b.gz = u.z; } else { const q = placeLibre(() => [clamp(b.sx + rnd(-13, 13), -40, 40), clamp(b.sz + rnd(-13, 13), -40, 40)], 0.6, 12); b.t = rnd(6, 12); if (q) { b.gx = q[0]; b.gz = q[1]; if (Math.random() < 0.25) { b.sx = q[0]; b.sz = q[1]; } } } }
+    if (b.t <= 0) { if (Math.random() < 0.45) { b.t = rnd(3, 7); b.gx = u.x; b.gz = u.z; } else if (b.tmp !== 'chasse' && MAPCFG.mares && Math.random() < 0.25 && vaBoire(u)) b.t = rnd(14, 24); else { const q = placeLibre(() => [clamp(b.sx + rnd(-13, 13), -MAP + 6, MAP - 6), clamp(b.sz + rnd(-13, 13), -MAP + 6, MAP - 6)], 0.6, 12); b.t = rnd(6, 12); if (q) { b.gx = q[0]; b.gz = q[1]; if (Math.random() < 0.25) { b.sx = q[0]; b.sz = q[1]; } } } }
     if (Math.hypot(b.gx - u.x, b.gz - u.z) > 1.2) D({ x: b.gx, z: b.gz }, Math.min(1.4, def.speed * 0.28));
     if (b.tmp === 'chasse' && (b.faim -= dt) <= 0) { let p = null, m = 34; for (const o of units) if (o.b && o.alive && !o.capt && o.b.tmp === 'fuit' && o.def.radius <= def.radius + 0.7 && hyp(o, u) < m) { m = hyp(o, u); p = o; } b.faim = rnd(25, 50); if (p) { b.cible = p; etat(u, 'attaque', 0); b.vu = time + 6; crier(u, 0.8); } }
   } else if (b.st === 'guet') { face = b.look; if (b.t <= 0) { if (b.al < 0.4) etat(u, 'calme', 1); else b.t = 1; } }
@@ -230,7 +232,7 @@ function stepBete(u, dt) {
     else if (def.ranged && d < def.range && d > 4 && t === h) { face = t; if (u.cool <= 0 && voit(u, t)) { u.cool = 2.6; if (!SIM) { _a.set(u.x, u.y + u.ud.chest * 1.4, u.z); _b.set(t.x + rnd(-0.4, 0.4), t.y + 1.4, t.z + rnd(-0.4, 0.4)); tracer(_a, _b, def.shotColor); u.anim = 0.3; u.animK = 1; } snd('crachat', u.x, u.z); if (CH.esq <= 0 && Math.random() < (CH.v > 3 ? 0.35 : 0.7)) frapper(u, t); } }
     else if (d < port) { face = t; if (u.cool <= 0) { b.mord = isBig(u) ? 0.62 : 0.34; if (!SIM) { u.anim = b.mord; u.animK = 1; if (isBig(u)) snd('moyencri', u.x, u.z, 1.1); } } }
     else { // approche ; les petits prédateurs arrivent par les flancs
-      const fl = def.radius < 1.2 && d > 6 ? Math.min(7, d * 0.45) * b.side : 0, ux = (t.x - u.x) / d, uz = (t.z - u.z) / d; D({ x: clamp(t.x - uz * fl, -41, 41), z: clamp(t.z + ux * fl, -41, 41) }, vCourse(u) * (u.cool > 0 && d < 5 ? 0.6 : 1)); direct = d < 7;
+      const fl = def.radius < 1.2 && d > 6 ? Math.min(7, d * 0.45) * b.side : 0, ux = (t.x - u.x) / d, uz = (t.z - u.z) / d; D({ x: clamp(t.x - uz * fl, -MAP + 5, MAP - 5), z: clamp(t.z + ux * fl, -MAP + 5, MAP - 5) }, vCourse(u) * (u.cool > 0 && d < 5 ? 0.6 : 1)); direct = d < 7;
       if (def.pack === undefined && !def.ranged && isBig(u) && d < 14 && time - (b.rugi || -99) > 14) { b.rugi = time; crier(u, 1.2); shake = Math.max(shake, 0.15); }
     }
   } else if (b.st === 'menace') { const t = b.cible || h, d = hyp(u, t); face = t; if (d < 8 + def.radius || (b.t <= 0 && d < 15)) preparerCharge(u); else if (b.t <= 0) { if (d > 22) { b.al = 0.3; etat(u, 'calme', 2); } else { b.t = 2.5; crier(u, 0.6); } } }
@@ -238,7 +240,7 @@ function stepBete(u, dt) {
   else if (b.st === 'charge') {
     const t = b.cible || h; gx = u.x + b.dx * 5; gz = u.z + b.dz * 5; sp = 9; direct = true;
     if (!b.touche && hyp(u, t) < def.radius + t.def.radius + 1.1) { b.touche = true; frapper(u, t, 1.35); b.t = Math.min(b.t, 0.4); }
-    if (b.t <= 0 || Math.abs(u.x + b.dx) > 41.5 || Math.abs(u.z + b.dz) > 41.5) { etat(u, 'menace', 2.2); u.stunT = 0.9; }
+    if (b.t <= 0 || Math.abs(u.x + b.dx) > MAP - 4.5 || Math.abs(u.z + b.dz) > MAP - 4.5) { etat(u, 'menace', 2.2); u.stunT = 0.9; }
   }
   if (u.stunT > 0) sp = 0;
   marcher(u, gx, gz, sp, face, direct, dt);
@@ -250,7 +252,7 @@ function marcher(u, gx, gz, sp, face, direct, dt) {
   const L = Math.hypot(mv.x, mv.z); if (u.tunnel > 0) return;
   if (L > 0.02) {
     let v = Math.max(sp, L > 0.4 ? 0.8 : 0) * Math.min(1, L) * (u.slowT > 0 ? 0.55 : 1) * (inWaterAt(u.x, u.z) && !def.swimmer ? 0.6 : 1); const dx = mv.x / L, dz = mv.z / L;
-    let nx = clamp(u.x + dx * v * dt, -42, 42), nz = clamp(u.z + dz * v * dt, -42, 42);
+    let nx = clamp(u.x + dx * v * dt, -MAP + 4, MAP - 4), nz = clamp(u.z + dz * v * dt, -MAP + 4, MAP - 4);
     if (!nBlock[nav(u.x, u.z)] && nBlock[nav(nx, nz)]) { if (!nBlock[nav(nx, u.z)]) nz = u.z; else if (!nBlock[nav(u.x, nz)]) nx = u.x; else { nx = u.x; nz = u.z; } }
     u.x = nx; u.z = nz; turn(u, face ? face.x - u.x : dx, face ? face.z - u.z : dz, dt * (sp > 2 ? 1 : 0.35));
   } else if (face) turn(u, face.x - u.x, face.z - u.z, dt * 0.6);
@@ -266,33 +268,35 @@ function poseBete(u, dt) { // foulée accordée à la taille : un géant ne trot
   else if (u.ud.head) { if (b.st === 'calme' && v < 0.2 && b.tmp !== 'chasse' || b.st === 'mange') u.ud.head.rotation.x = 0.55 + Math.sin(time * 3 + u.id) * 0.08; else if (b.st === 'elan') u.ud.head.rotation.x = 0.4; }
 }
 
+function vaBoire(u) { let m = null, d = 50; for (const q of MAPCFG.mares) { const e = Math.hypot(q[0] - u.x, q[1] - u.z); if (e < d) { d = e; m = q; } } if (!m || d < m[2] + 4) return false; const k = (m[2] + 2.5) / d; u.b.gx = m[0] + (u.x - m[0]) * k; u.b.gz = m[1] + (u.z - m[1]) * k; return true; }
+
 // ---- Un pas de chasse ----
 function stepChasse(dt, I) {
   time += dt; for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); }
   if (fireCount) stepFire(dt); else flames.count = 0;
   const h = CH.h; if (h.alive) stepHero(dt, I);
-  for (const u of units.slice()) if (u !== h || !h.alive) { if (u.alive) stepBete(u, dt); else { if (u.b) u.dead = Math.min(u.dead, 20); if (!SIM) stepCorpse(u, dt); } }
+  for (const u of units.slice()) if (u !== h || !h.alive) { if (u.alive) { const d = hyp(u, h); if (u.mesh) u.mesh.visible = d < 125 && !(u.tunnel > 0); if (d > 70 && u.b && u.b.st === 'calme') { u.b.acc = (u.b.acc || 0) + dt; if (u.b.acc > 0.12) { stepBete(u, u.b.acc); u.b.acc = 0; } } else stepBete(u, dt); } else { if (u.b) u.dead = Math.min(u.dead, 20); if (!SIM) stepCorpse(u, dt); } }
   CH.marque = (CH.marque || 0) - dt; if (CH.coup && (CH.coup.t -= dt) <= 0) CH.coup = null;
   CH.menace = 0; for (const u of units) if (u.b && u.alive && !u.capt) { const b = u.b, k = b.cible === h && (b.st === 'attaque' || b.st === 'charge' || b.st === 'elan' || b.st === 'menace') ? 2 : b.al; if (k > CH.menace) CH.menace = k; if (k === 2 && hyp(u, h) < 20) heat = Math.min(1, heat + dt * 0.3); }
   // une piste vague vers la cible la plus proche, rafraîchie de temps en temps
   if ((CH.indT -= dt) <= 0) {
     CH.indT = 7; CH.indice = null; const C = CH.C.cible, L = units.filter(u => u.b && u.alive && !u.capt && (!C || C[u.type] && (CH.fait[u.type] || 0) < C[u.type]));
-    if (!CH.rempli && L.length) { const q = L.reduce((a, u) => hyp(u, h) < hyp(a, h) ? u : a); CH.indice = { x: q.x + rnd(-5, 5), z: q.z + rnd(-5, 5) }; }
+    if (!CH.rempli && L.length) { CH.indT = MAP > 60 ? 12 : 7; const q = L.reduce((a, u) => hyp(u, h) < hyp(a, h) ? u : a); CH.indice = { r: clamp(hyp(q, h) * 0.17, 5, 18), x: 0, z: 0 }; const I = CH.indice; I.x = q.x + rnd(-0.7, 0.7) * I.r; I.z = q.z + rnd(-0.7, 0.7) * I.r; }
     if (C && !CH.rempli) for (const t in C) { const reste = C[t] - (CH.fait[t] || 0), la = units.filter(u => u.type === t && u.alive && !u.capt).length; if (la < reste) { ajouteTroupe(t, reste - la, true); say('Un autre animal recherché entre dans la vallée.'); } }
   }
-  CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
+  stepLieux(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
   if (!h.alive) { CH.fin += dt; if (CH.fin > 3) return finChasse(false); }
   return null;
 }
 // Au camp : le plein se fait tout seul si rien ne te poursuit. On rentre quand le contrat est rempli.
 const peutRentrer = () => CH.auCamp && (CH.rempli || (!CH.C.cible && CH.journal.length > 0));
-const agirCamp = () => peutRentrer() ? finChasse(true) : null;
+const agirCamp = () => CH.pres ? (agirLieu(CH.pres), null) : peutRentrer() ? finChasse(true) : null;
 function pleinCamp() {
   const h = CH.h; if (CH.menace >= 2 || time < (CH.pleinT || 0) || (CH.res + CH.mag >= CH.A.res + CH.A.mag && CH.soins >= 2 && h.hp >= h.maxHp)) return;
   CH.pleinT = time + 6; CH.res = CH.A.res + CH.A.mag - CH.mag; CH.soins = 2; h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages et repos.');
 }
 function finChasse(ok) {
-  const S = SAVE.chasse, k = CH.reg.contrat, brut = pointsChasse(), pts = ok ? brut : Math.round(brut * 0.4), r = { ok, pts, brut, journal: CH.journal, tirs: CH.tirs, touches: CH.touches, time, contrat: k, record: false, tueur: CH.tueur };
+  const S = SAVE.chasse, k = CH.reg.contrat, brut = pointsChasse(), pts = ok ? brut : Math.round(brut * 0.4), r = { ok, pts, brut, journal: CH.journal, tirs: CH.tirs, touches: CH.touches, time, contrat: k, record: false, bonus: CH.bonus, tueur: CH.tueur };
   if (!SIM) { S.n++; if (ok) { r.record = pts > (S.rec[k] || 0); if (r.record) S.rec[k] = pts; for (const j of CH.journal) S.troph[j.type] = (S.troph[j.type] || 0) + 1; } r.succes = checkAch({}); save(); }
   return CH.res2 = r;
 }

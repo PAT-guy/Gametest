@@ -1,8 +1,9 @@
 // ================= Terrain =================
-// Tout repose sur une grille de hauteurs H (93 x 93 points espacés de 1 m).
+// Tout repose sur une grille de hauteurs H (93 x 93 points espacés de 1 m, plus grande à la chasse).
 // Cartes écrites, cartes générées et cartes de l'éditeur remplissent la même grille.
-const MAP = 46, GN = MAP * 2 + 1, WATER_Y = -0.75;
-const H = new Float32Array(GN * GN);
+const WATER_Y = -0.75;
+let MAP = 46, GN = MAP * 2 + 1; // MAP : demi-côté du monde, changé seulement par tailleMonde()
+let H = new Float32Array(GN * GN);
 const COL_VERTE = { a: '#3e6b2f', b: '#5a8a3a', c: '#7fae48', sand: '#b8814e', mud: '#5d3b2a' };
 const MAPS = {
   vallee: {
@@ -77,17 +78,20 @@ function floorY(x, z) {
 }
 const inWaterAt = (x, z) => groundY(x, z) < WATER_Y && !bridgeAt(x, z);
 
-let groundMesh;
-{
+let groundMesh, waterMesh;
+function solGeo() {
   const geo = new THREE.PlaneGeometry(MAP * 2, MAP * 2, GN - 1, GN - 1);
   geo.rotateX(-Math.PI / 2);
   geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(GN * GN * 3), 3));
-  groundMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  return geo;
+}
+{
+  groundMesh = new THREE.Mesh(solGeo(), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
   groundMesh.receiveShadow = true;
   scene.add(groundMesh);
   const water = new THREE.Mesh(new THREE.PlaneGeometry(MAP * 2, MAP * 2), new THREE.MeshLambertMaterial({ color: 0x3b6d8f }));
   water.rotation.x = -Math.PI / 2; water.position.y = WATER_Y; water.receiveShadow = true;
-  scene.add(water);
+  scene.add(water); waterMesh = water;
 }
 function paintTerrain() {
   const geo = groundMesh.geometry, pos = geo.attributes.position, col = geo.attributes.color, k = MAPCFG.col || COL_VERTE;
@@ -111,11 +115,11 @@ function paintTerrain() {
 }
 
 // ================= Grille de navigation (cases de 2 m) =================
-const NN = MAP, NC = NN * NN;
+let NN = MAP, NC = NN * NN;
 const nav = (x, z) => clamp((z + MAP) >> 1, 0, NN - 1) * NN + clamp((x + MAP) >> 1, 0, NN - 1);
 const navX = c => (c % NN) * 2 - MAP + 1, navZ = c => ((c / NN) | 0) * 2 - MAP + 1;
-const nBlock = new Uint8Array(NC), nWater = new Uint8Array(NC), nTree = new Uint8Array(NC), nDist = new Uint8Array(NC);
-const fire = new Float32Array(NC), burnt = new Uint8Array(NC), fuel = new Float32Array(NC);
+let nBlock = new Uint8Array(NC), nWater = new Uint8Array(NC), nTree = new Uint8Array(NC), nDist = new Uint8Array(NC);
+let fire = new Float32Array(NC), burnt = new Uint8Array(NC), fuel = new Float32Array(NC);
 let fireCount = 0, deepCells = 0;
 function buildNav() {
   deepCells = 0;
@@ -151,7 +155,13 @@ function lineClear(x0, z0, x1, z1, kind) {
   }
   return true;
 }
-const aG = new Float32Array(NC), aFrom = new Int16Array(NC), aSeen = new Uint8Array(NC);
+let aG = new Float32Array(NC), aFrom = new Int16Array(NC), aSeen = new Uint8Array(NC);
+function tailleMonde(n) { // n pair ; refait toutes les grilles à la nouvelle taille
+  if (n === MAP) return; MAP = NN = n; GN = n * 2 + 1; NC = NN * NN; H = new Float32Array(GN * GN);
+  nBlock = new Uint8Array(NC); nWater = new Uint8Array(NC); nTree = new Uint8Array(NC); nDist = new Uint8Array(NC); fire = new Float32Array(NC); burnt = new Uint8Array(NC); fuel = new Float32Array(NC);
+  aG = new Float32Array(NC); aFrom = new Int16Array(NC); aSeen = new Uint8Array(NC);
+  groundMesh.geometry.dispose(); groundMesh.geometry = solGeo(); waterMesh.scale.setScalar(n / 46);
+}
 function findPath(x0, z0, x1, z1, kind) {
   aG.fill(1e9); aSeen.fill(0);
   const s = nav(x0, z0), goal = nav(x1, z1), gx = goal % NN, gz = (goal / NN) | 0;
@@ -256,7 +266,7 @@ function clearScenery() {
   scenery.length = trees.length = rocks.length = grass.length = 0; bridges = []; caves = [];
 }
 function buildMap(cfg) {
-  MAPCFG = cfg; clearScenery();
+  MAPCFG = cfg; clearScenery(); tailleMonde(cfg.taille || 46);
   fire.fill(0); burnt.fill(0); fireCount = 0;
   const ce = cfg.data;
   for (let iz = 0; iz < GN; iz++) for (let ix = 0; ix < GN; ix++) {
@@ -276,7 +286,8 @@ function buildMap(cfg) {
     ce.trees.forEach(t => addTree(t[0], t[1])); ce.rocks.forEach(t => addRock(t[0], t[1])); ce.grass.forEach(t => addGrass(t[0], t[1], 3));
   } else {
     const R = cfg.seed ? makeRng(cfg.seed + 7) : Math.random, near = (x, z) => bridges.some(b => Math.abs(x - b.x) < 4 && z > b.z0 - 3 && z < b.z1 + 3) || caves.some(c => Math.hypot(x - c.ax, z - c.az) < 5 || Math.hypot(x - c.bx, z - c.bz) < 5);
-    for (let i = 0; i < 260; i++) {
+    if (cfg.taille) semeGrand(cfg, near);
+    else for (let i = 0; i < 260; i++) {
       const x = (R() - 0.5) * MAP * 1.9, z = (R() - 0.5) * MAP * 1.9;
       if (Math.abs(z - riverZ(x)) < cfg.clear || groundY(x, z) < WATER_Y + 0.35 || near(x, z)) continue;
       const inField = Math.abs(x) < 26 && Math.abs(z) < 27;
@@ -284,7 +295,7 @@ function buildMap(cfg) {
       if (inField && trees.length >= cfg.treeMax && R() < 0.9) continue;
       if (R() >= cfg.rockP) addTree(x, z); else addRock(x, z);
     }
-    for (let i = 0, n = 0; i < 200 && n < cfg.grass; i++) {
+    for (let i = 0, n = 0; i < 200 && n < cfg.grass && !cfg.taille; i++) {
       const x = (R() - 0.5) * 60, z = (R() - 0.5) * 60;
       if (groundY(x, z) < WATER_Y + 0.7 || grass.some(g => Math.hypot(g.x - x, g.z - z) < 7) || near(x, z)) continue;
       addGrass(x, z); n++;
@@ -292,9 +303,10 @@ function buildMap(cfg) {
   }
   buildNav(); buildFuel(); paintTerrain();
 }
+function oteArbre(t) { scene.remove(t.m); if (t.inst) { const { im, i } = t.inst; im.setMatrixAt(i, _m4.makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; t.inst = null; } }
 function fellTree(t, dx, dz) { // un géant renverse l'arbre
   const i = trees.indexOf(t); if (i < 0) return;
-  trees.splice(i, 1);
+  if (t.inst) { oteArbre(t); scene.add(t.m); } trees.splice(i, 1);
   const c = nav(t.x, t.z); nTree[c] = trees.some(o => nav(o.x, o.z) === c) ? 1 : 0;
   t.m.rotation.set(0, Math.atan2(dx, dz), 0); t.m.rotation.order = 'YXZ'; t.fall = 0;
   if (SIM) t.m.rotation.x = 1.45; else falling.push(t);
@@ -326,7 +338,7 @@ function stepFire(dt) {
     const x = navX(c), z = navZ(c);
     if (fire[c] <= 0) {
       fire[c] = 0; burnt[c] = 1; fireCount--; ash = true;
-      for (let i = trees.length - 1; i >= 0; i--) if (nav(trees[i].x, trees[i].z) === c) { scene.remove(trees[i].m); trees.splice(i, 1); nTree[c] = 0; }
+      for (let i = trees.length - 1; i >= 0; i--) if (nav(trees[i].x, trees[i].z) === c) { oteArbre(trees[i]); trees.splice(i, 1); nTree[c] = 0; }
       for (let i = grass.length - 1; i >= 0; i--) if (Math.hypot(grass[i].x - x, grass[i].z - z) < 1.5) { scene.remove(grass[i].m); grass.splice(i, 1); }
       continue;
     }

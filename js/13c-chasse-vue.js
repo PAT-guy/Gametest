@@ -17,7 +17,7 @@ const grandArbre = [0, 1, 2, 3].map(k => {
   [[2.7, 2.5, 4.6], [2.25, 2.3, 6], [1.7, 2.1, 7.3], [1.05, 1.9, 8.5]].forEach(([r, h, y], i) => { const c = put(new THREE.ConeGeometry(r * s, h * s, 7), (i + k) % 2 ? 0x2f4a26 : 0x3e6b2f, 0, y * s, 0); c.rotation.y = i * 0.9 + k; c.rotation.z = (i % 2 ? 1 : -1) * 0.05; });
   return mergeMeshes(L);
 });
-const grandisArbres = () => trees.forEach(t => { t.m.geometry = grandArbre[t.k]; });
+const grandisArbres = () => { trees.forEach(t => { t.m.geometry = grandArbre[t.k]; }); if (MAP > 60) regroupeDecor(); };
 const CIEL = {
   clair: { haut: 0x3b6d8f, bas: 0x8cc5d6, brume: 0x8cc5d6, n: 55, f: 230 },
   nuit: { haut: 0x1a2438, bas: 0x2a4a6b, brume: 0x2a4a6b, n: 18, f: 120 },
@@ -32,7 +32,7 @@ function hautLoin(x, z) {
 function faitLointain() {
   retireLointain(); grandisArbres(); const c = CIEL[WX.id] || CIEL.clair, pal = MAPCFG.col || COL_VERTE;
   scene.fog = new THREE.Fog(c.brume, c.n, c.f); hemi.groundColor.setHex(0x7c7a58); if (WX.id === 'nuit') hemi.intensity = 1.75; scene.background.setHex(c.brume);
-  const S = [0, 1.5, 3, 7, 13, 21, 31, 44, 60, 80, 105, 135], N = 92, P = [], C = [], I = [], cols = [pal.a, pal.b, pal.c].map(q => new THREE.Color(q)), coin = [[-1, -1, 1, 0], [1, -1, 0, 1], [1, 1, -1, 0], [-1, 1, 0, -1]];
+  const S = [0, 1.5, 3, 7, 13, 21, 31, 44, 60, 80, 105, 135], N = MAP * 2, P = [], C = [], I = [], cols = [pal.a, pal.b, pal.c].map(q => new THREE.Color(q)), coin = [[-1, -1, 1, 0], [1, -1, 0, 1], [1, 1, -1, 0], [-1, 1, 0, -1]];
   for (const s of S) for (let k = 0; k < 4; k++) for (let i = 0; i < N; i++) {
     const q = coin[k], x = (q[0] + q[2] * 2 * i / N) * (MAP + s), z = (q[1] + q[3] * 2 * i / N) * (MAP + s), n = Math.sin(x * 0.21) * Math.cos(z * 0.18) + Math.sin(x * 0.07 + z * 0.09), t = cols[n > 0.6 ? 2 : n > -0.4 ? 1 : 0];
     P.push(x, hautLoin(x, z) - (s ? 0 : 0.03), z); C.push(t.r, t.g, t.b);
@@ -41,7 +41,7 @@ function faitLointain() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
   decorLoin.push(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })));
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), R = makeRng(77), sec = MAPCFG.treeMax < 10;
-  grandArbre.forEach(tg => { const n = sec ? 8 : 60, im = new THREE.InstancedMesh(tg, flatMat, n); for (let i = 0; i < n; i++) { const a = R() * 6.28, d = MAP + 3 + R() * R() * 70, m = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), x = Math.cos(a) / m * d, z = Math.sin(a) / m * d; M.compose(new THREE.Vector3(x, hautLoin(x, z) - 0.2, z), Q.setFromAxisAngle(up, R() * 6), new THREE.Vector3().setScalar(1 + R() * 0.7)); im.setMatrixAt(i, M); } im.frustumCulled = false; decorLoin.push(im); });
+  grandArbre.forEach(tg => { const n = Math.round((sec ? 8 : 60) * (MAP > 60 ? 1.7 : 1)), im = new THREE.InstancedMesh(tg, flatMat, n); for (let i = 0; i < n; i++) { const a = R() * 6.28, d = MAP + 3 + R() * R() * 70, m = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), x = Math.cos(a) / m * d, z = Math.sin(a) / m * d; M.compose(new THREE.Vector3(x, hautLoin(x, z) - 0.2, z), Q.setFromAxisAngle(up, R() * 6), new THREE.Vector3().setScalar(1 + R() * 0.7)); im.setMatrixAt(i, M); } im.frustumCulled = false; decorLoin.push(im); });
   // voûte du ciel en bandes franches, étoiles ou nuages
   const dome = new THREE.SphereGeometry(280, 24, 14), dp = dome.attributes.position, dc = [], h1 = new THREE.Color(c.haut), h0 = new THREE.Color(c.bas), t = new THREE.Color();
   for (let i = 0; i < dp.count; i++) { t.copy(h0).lerp(h1, smooth(0.02, 0.55, dp.getY(i) / 280)); dc.push(t.r, t.g, t.b); } dome.setAttribute('color', new THREE.Float32BufferAttribute(dc, 3));
@@ -95,7 +95,7 @@ function placeChasse(dt) {
   }
   CP.position.copy(_co); if (h.alive) CP.lookAt(_co.x + d.x, _co.y + d.y, _co.z + d.z); else CP.lookAt(h.x, h.y + 0.5, h.z);
   CP.clearViewOffset(); reglePersp(fovNow); CP.updateMatrixWorld();
-  camTarget.set(h.x, 0, h.z); viewH = 30; // sert à l'atténuation des sons
+  if (MAP > 60) suisOmbre(h.x, h.z); camTarget.set(h.x, 0, h.z); viewH = 30; // sert à l'atténuation des sons
   const m = h.mesh; if (m) { const vu = v === 3; m.traverse(o => { if (o.isMesh) { o.material.colorWrite = vu; o.material.depthWrite = vu; } }); }
   if (bras) {
     bras.visible = v === 1 && h.alive && !(A.lunette && CH.visK > 0.6); const k = CH.visK, r = CH.rec > 0 ? Math.sin(clamp(CH.rec / A.rec, 0, 1) * Math.PI) : 0, c = CH.court ? 1 : 0; CH.courK = lerp(CH.courK || 0, c, Math.min(1, dt * 9));
@@ -127,17 +127,18 @@ function commande(c) {
   if (c === 'pause') pauseChasse(true); if (!h.alive) return;
   if (c === 'vue') { CH.vue = CH.vue === 1 ? 3 : 1; REG.vue = String(CH.vue); snd('clic'); }
   if (c === 'bas') CH.bas = !CH.bas; if (c === 'recharge') recharger(); if (c === 'soin') soigner(); if (c === 'esquive') esquive(entree()); if (c === 'vise') CH.vise = !CH.vise;
+  if (c === 'carte') { CH.carte = !CH.carte; snd('clic'); }
   if (c === 'camp') { const r = agirCamp(); if (r) montreFin(r); }
 }
 addEventListener('keydown', e => {
   if (!enJeu() || e.ctrlKey || e.metaKey) return; cht.add(e.code); if (/^(Space|Arrow|Tab)/.test(e.code)) e.preventDefault(); if (e.repeat) return;
-  const c = { KeyV: 'vue', KeyC: 'bas', KeyR: 'recharge', KeyF: 'soin', Space: 'esquive', KeyE: 'camp', Escape: 'pause', KeyP: 'pause' }[e.code]; if (c) commande(c);
+  const c = { KeyV: 'vue', KeyC: 'bas', KeyR: 'recharge', KeyF: 'soin', Space: 'esquive', KeyE: 'camp', Escape: 'pause', KeyP: 'pause', Tab: 'carte' }[e.code] || (e.key.toLowerCase() === 'm' ? 'carte' : ''); if (c) commande(c);
 });
 function entree() { const k = (...a) => a.some(q => cht.has(q)) ? 1 : 0; if (stick) return { x: stick.x, y: stick.y, court: Math.hypot(stick.x, stick.y) > 0.92 }; return { x: k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y: k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'), court: k('ShiftLeft', 'ShiftRight') === 1 }; }
 cvs.addEventListener('pointerdown', e => { if (!enJeu() || e.pointerType !== 'touch') return; if (e.clientX < innerWidth * 0.42 && !stick) stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 }; else if (!vueDoigt) vueDoigt = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
 addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) { const dx = (e.clientX - stick.x0) / 55, dy = (e.clientY - stick.y0) / 55, l = Math.max(1, Math.hypot(dx, dy)); stick.x = dx / l; stick.y = -dy / l; } else if (vueDoigt && e.pointerId === vueDoigt.id && enJeu()) { tourne((e.clientX - vueDoigt.x) * 2.2, (e.clientY - vueDoigt.y) * 2.2); vueDoigt.x = e.clientX; vueDoigt.y = e.clientY; } });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (stick && e.pointerId === stick.id) stick = null; if (vueDoigt && e.pointerId === vueDoigt.id) vueDoigt = null; });
-$('chDoigt').innerHTML = [['feu', 'Tirer'], ['vise', 'Viser'], ['esquive', 'Esquive'], ['bas', 'Baissé'], ['recharge', 'Recharger'], ['soin', 'Bandage'], ['vue', 'Vue'], ['pause', 'Pause']].map(([c, l]) => `<button class="pxb d-${c}" data-c="${c}">${l}</button>`).join('');
+$('chDoigt').innerHTML = [['feu', 'Tirer'], ['vise', 'Viser'], ['esquive', 'Esquive'], ['bas', 'Baissé'], ['recharge', 'Recharger'], ['soin', 'Bandage'], ['vue', 'Vue'], ['carte', 'Carte'], ['pause', 'Pause']].map(([c, l]) => `<button class="pxb d-${c}" data-c="${c}">${l}</button>`).join('');
 $('chDoigt').querySelectorAll('button').forEach(b => { b.addEventListener('pointerdown', e => { e.preventDefault(); if (b.dataset.c === 'feu') gachette = coupDu = true; else commande(b.dataset.c); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { if (b.dataset.c === 'feu') gachette = false; }); });
 $('chInvite').onclick = () => commande('camp');
 
@@ -160,8 +161,8 @@ function majChasse() {
   pose1('chBut', `<b class="or">${C.nom}</b>` + (C.cible ? Object.entries(C.cible).map(([t, n]) => `<div class="${(F[t] || 0) >= n ? 'bon' : ''}">${img(t)} ${DEFS[t].label} <b>${Math.min(n, F[t] || 0)} / ${n}</b></div>`).join('') : `<div>${CH.journal.length} prise(s)</div>`) + `<div class="dim">${pointsChasse()} points</div>`);
   const m = CH.menace, et = m >= 2 ? ['mal', 'Attaqué'] : m >= 1 ? ['mal', 'Repéré'] : m > 0.35 ? ['or', 'Méfiance'] : ['bon', 'Discret'];
   pose1('chVie', `<div class="l"><b>${esc(LOOK.nom)}</b><span class="${et[0]}">${et[1]}</span></div><i class="vie" style="--v:${Math.round(h.hp / h.maxHp * 100)}%"></i><i class="souffle" style="--v:${Math.round(CH.souffle)}%"></i><div class="l dim"><span>Bandages ${CH.soins}${touch ? '' : ' (F)'}</span><span>${CH.bas ? 'Accroupi' : CH.court ? 'Course' : 'Debout'}${inGrass(h.x, h.z) ? ', herbes' : ''}</span></div>`);
-  pose1('chArme', `<span>${A.nom}</span><b>${CH.rec > 0 ? '...' : CH.mag}<small> / ${CH.res}</small></b>${touch ? '' : '<span class="dim">R recharger · V changer de vue</span>'}`);
-  const inv = !h.alive ? '' : peutRentrer() ? (touch ? 'Toucher ici : terminer la chasse' : '<b>E</b> terminer la chasse et rentrer') : ''; pose1('chInvite', inv); $('chInvite').style.display = inv ? 'block' : 'none';
+  pose1('chArme', `<span>${A.nom}</span><b>${CH.rec > 0 ? '...' : CH.mag}<small> / ${CH.res}</small></b>${touch ? '' : '<span class="dim">R recharger · V vue · Tab carte</span>'}`);
+  const inv = !h.alive ? '' : CH.pres ? (touch ? 'Toucher ici : ' : '<b>E</b> ') + LIEUX[CH.pres.k].e : peutRentrer() ? (touch ? 'Toucher ici : terminer la chasse' : '<b>E</b> terminer la chasse et rentrer') : ''; pose1('chInvite', inv); $('chInvite').style.display = inv ? 'block' : 'none';
 }
 function texte(s, x, y, c, f = 'bold 10px monospace') { ox.font = f; ox.fillStyle = '#1a1c2c'; ox.fillText(s, x + 1, y + 1); ox.fillStyle = c; ox.fillText(s, x, y); }
 function drawChasse(dt) {
@@ -174,6 +175,7 @@ function drawChasse(dt) {
   }
   for (const f of floats) { const p = toScreen(f.x, f.y, f.z); if (!p.hors) texte(f.text, p.x, p.y, f.color); }
   if (!h.alive) return;
+  if (CH.carte) { drawCarte(); return; }
   if (CH.A.lunette && CH.visK > 0.6) {
     const r = T * 0.44; ox.fillStyle = '#10111a'; ox.beginPath(); ox.rect(0, 0, W, T); ox.arc(cx, cy, r, 0, 6.29, true); ox.fill(); ox.strokeStyle = '#1a1c2c'; ox.lineWidth = 3; ox.beginPath(); ox.arc(cx, cy, r, 0, 6.29); ox.stroke(); ox.lineWidth = 1;
     ox.beginPath(); ox.moveTo(cx - r, cy); ox.lineTo(cx - 5, cy); ox.moveTo(cx + 5, cy); ox.lineTo(cx + r, cy); ox.moveTo(cx, cy - r); ox.lineTo(cx, cy - 5); ox.moveTo(cx, cy + 5); ox.lineTo(cx, cy + r); ox.stroke(); ox.fillStyle = '#c4452e'; ox.fillRect(cx - 1, cy - 1, 2, 2);
@@ -190,7 +192,7 @@ function drawChasse(dt) {
   const cran = (x, z) => angle(Math.atan2(x - h.x, z - h.z) - CH.yaw);
   for (const [l, a] of [['N', Math.PI], ['E', Math.PI / 2], ['S', 0], ['O', -Math.PI / 2]]) { const q = angle(a - CH.yaw); if (Math.abs(q) < 1.2) texte(l, sx(q), by + 2, '#fbf3d9'); }
   const mk = (x, z, s, c) => { const q = clamp(cran(x, z), -1.18, 1.18); texte(s, sx(q), by + 2, c, 'bold 11px monospace'); };
-  mk(CH.camp.x, CH.camp.z, '⌂', '#a8dc62'); if (CH.indice) mk(CH.indice.x, CH.indice.z, '?', '#ffe08a'); for (const u of units) if (u.b && u.alive && u.b.cible === h && !u.capt && hyp(u, h) < 30) mk(u.x, u.z, '▼', '#ff6a55');
+  for (const l of CH.lieux) if (!l.fait && Math.hypot(l.x - h.x, l.z - h.z) < 45) mk(l.x, l.z, LIEUX[l.k].ic, LIEUX[l.k].c); mk(CH.camp.x, CH.camp.z, '⌂', '#a8dc62'); if (CH.indice) mk(CH.indice.x, CH.indice.z, '?', '#ffe08a'); for (const u of units) if (u.b && u.alive && u.b.cible === h && !u.capt && hyp(u, h) < 30) mk(u.x, u.z, '▼', '#ff6a55');
   const va = angle(Math.atan2(wind.x, wind.z) - CH.yaw), vx = cx + w + 14; ox.save(); ox.translate(vx, by - 1); ox.rotate(-va); ox.strokeStyle = '#8cc5d6'; ox.lineWidth = 2; ox.beginPath(); ox.moveTo(0, 6); ox.lineTo(0, -6); ox.lineTo(-3, -2); ox.moveTo(0, -6); ox.lineTo(3, -2); ox.stroke(); ox.restore(); ox.font = 'bold 8px monospace'; ox.fillStyle = '#8cc5d6'; ox.fillText('VENT', vx, by + 14);
   if (stick) { ox.strokeStyle = 'rgba(251,243,217,.6)'; ox.lineWidth = 2; ox.beginPath(); ox.arc(stick.x0 / OVS, stick.y0 / OVS, 27, 0, 6.29); ox.stroke(); ox.fillStyle = 'rgba(251,243,217,.8)'; ox.beginPath(); ox.arc(stick.x0 / OVS + stick.x * 27, stick.y0 / OVS - stick.y * 27, 9, 0, 6.29); ox.fill(); }
 }
@@ -203,7 +205,7 @@ const TEINTES = {
 const nuancier = (name, list, cur) => `<div class="rang teintes" data-g="${name}">` + list.map(c => `<button class="tn${c === +cur ? ' on' : ''}" data-v="${c}" id="${name}_${c}" aria-label="couleur" style="background:#${c.toString(16).padStart(6, '0')}"></button>`).join('') + '</div>';
 let onglet = 'chasse', cleSalon = '';
 function installeSalon() { // le chasseur pose devant son camp, sur la carte choisie
-  const cle = REG.carte + REG.meteo; if (cle !== cleSalon || !salon) { clearAll(); gameMode = 'chasse'; CH = null; applyMap({ map: REG.carte }); setWeather(REG.meteo); postMat.uniforms.fog.value = 0; const c = campPos(); salon = { camp: { x: c[0], z: c[1] }, rot: 0, mesh: null }; faitLointain(); poseCamp(); cleSalon = cle; for (const L of [trees, grass]) for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i].x - c[0], L[i].z - c[1] + 6) < 11) { scene.remove(L[i].m); L.splice(i, 1); } }
+  const cle = REG.carte + REG.meteo; if (cle !== cleSalon || !salon) { clearAll(); gameMode = 'chasse'; CH = null; rendSoleil(); applyMap({ map: REG.carte }); setWeather(REG.meteo); postMat.uniforms.fog.value = 0; const c = campPos(); salon = { camp: { x: c[0], z: c[1] }, rot: 0, mesh: null }; faitLointain(); poseCamp(); cleSalon = cle; for (const L of [trees, grass]) for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i].x - c[0], L[i].z - c[1] + 6) < 11) { L === trees ? oteArbre(L[i]) : scene.remove(L[i].m); L.splice(i, 1); } }
   sun.position.set(-12, 34, -34); // de face, pour voir le personnage
   if (salon.mesh) scene.remove(salon.mesh); if (bras) { scene.remove(bras); bras = null; } const m = salon.mesh = heroMesh(), x = salon.camp.x + 0.5, z = salon.camp.z - 5; m.position.set(x, floorY(x, z), z); m.rotation.y = Math.PI + 0.35; scene.add(m);
 }
@@ -222,7 +224,7 @@ function showChasse(o) {
     : onglet === 'trophees' ? `<p>${S.n} sortie(s).</p>${Object.keys(S.troph).length ? '<div class="grille">' + Object.entries(S.troph).sort((a, b) => DEFS[b[0]].cost - DEFS[a[0]].cost).map(([t, n]) => `<div class="unite">${img(t)}<b>${DEFS[t].label}</b>${n}</div>`).join('') + '</div>' : '<p class="dim">Aucun trophée pour l\'instant. Seules les chasses terminées au camp comptent.</p>'}<h3>Records</h3><table>${Object.entries(CONTRATS).map(([k, c]) => `<tr><td>${c.nom}</td><td>${S.rec[k] ? S.rec[k] + ' points' : 'à faire'}</td></tr>`).join('')}</table>`
     : `<h3>Contrat</h3>${opts('contrat', Object.entries(CONTRATS).map(([k, c]) => [k, c.nom, c.desc]), REG.contrat)}<p><span class="or">${C.risque}.</span> ${C.desc}${S.rec[REG.contrat] ? ` <span class="bon">Record : ${S.rec[REG.contrat]}.</span>` : ''}</p>
       <h3>Arme</h3>${opts('arme', Object.entries(ARMES).map(([k, a]) => [k, a.nom, a.desc]), REG.arme)}<p class="dim">${A.desc}</p>
-      <h3>Terrain</h3>${opts('carte', Object.entries(MAPS).map(([k, m]) => [k, m.name, m.desc]), REG.carte)}<h3>Temps</h3>${opts('meteo', Object.entries(WEATHER).map(([k, v]) => [k, v.name]), REG.meteo)}
+      <h3>Terrain</h3>${opts('carte', Object.entries(MAPS).map(([k, m]) => [k, m.name, m.desc]), REG.carte)}<h3>Étendue</h3>${opts('taille', [['vaste', 'Vaste', '200 m de côté, avec des lieux à découvrir'], ['courte', 'Réduite', 'La carte de bataille, pour une partie brève']], REG.taille)}<h3>Temps</h3>${opts('meteo', Object.entries(WEATHER).map(([k, v]) => [k, v.name]), REG.meteo)}
       <h3>Difficulté</h3>${opts('diff', Object.entries(CH_DIFF).map(([k, v]) => [k, v.nom]), REG.diff)}<h3>Vue de départ</h3>${opts('vue', [['1', 'Première personne'], ['3', 'Troisième personne']], REG.vue)}`;
   const garde = page === 'chasse' ? $('page').scrollTop : 0;
   show('chasse', `<h2>Partir en chasse</h2><div class="rang onglets">${[['chasse', 'La chasse'], ['perso', 'Ton chasseur'], ['trophees', 'Trophées']].map(([k, l]) => `<button class="pxb${k === onglet ? ' on' : ''}" id="ong_${k}">${l}</button>`).join('')}</div>${h}
@@ -233,15 +235,15 @@ function showChasse(o) {
   on('chHasard', () => { const e = () => pick(TEINTES.etoffe); Object.assign(LOOK, { skin: pick(TEINTES.skin), hair: pick(TEINTES.hair), coupe: pick(['court', 'long']), face: pick(['rien', 'barbe', 'moustache', 'lunettes', 'cigare']), carrure: pick(['fine', 'moyenne', 'large']), hatK: pick(['aucun', 'stetson', 'casquette', 'colonial', 'casque', 'capuche', 'masque']), hat: e(), vest: e(), shirt: e(), pants: e(), sac: e() }); showChasse(); });
   on('retour', quitteChasse); on('chGo', () => { if (n) LOOK.nom = n.value.trim() || 'Chasseur'; save(); demarreChasse(); });
 }
-function fermeSalon() { if (salon && salon.mesh) scene.remove(salon.mesh); salon = null; cleSalon = ''; sun.position.set(25, 40, 15); $('ecran').classList.remove('salon'); }
+function fermeSalon() { if (salon && salon.mesh) scene.remove(salon.mesh); salon = null; cleSalon = ''; rendSoleil(); $('ecran').classList.remove('salon'); }
 function demarreChasse() {
-  fermeSalon(); hideScreen(); applyMap({ map: REG.carte }); setWeather(REG.meteo); postMat.uniforms.fog.value = 0; faitLointain(); lanceChasse(REG); faitBras(REG.arme);
+  fermeSalon(); hideScreen(); clearAll(); monteTerritoire(REG); fondCarte = null; setWeather(REG.meteo); postMat.uniforms.fog.value = 0; faitLointain(); lanceChasse(REG); faitBras(REG.arme);
   phase = 'chasse'; setBars(); for (const k in htmlDe) delete htmlDe[k]; cht.clear(); gachette = coupDu = false; stick = vueDoigt = null; camY = 0; $('chasse').style.display = 'block'; document.body.classList.add('achasse'); verrouille(); majChasse(); say(CH.C.nom + '. ' + (CH.C.cible ? 'Suis le « ? » de la boussole et garde le vent de face.' : 'Rapporte ce que tu veux.'), 5);
 }
 function pauseChasse(v) {
   if (!CH || phase !== 'chasse') return; CH.pause = v; gachette = false; cht.clear(); stick = null; if (!v) { hideScreen(); verrouille(); return; } if (document.exitPointerLock && verrou) { verrou = false; document.exitPointerLock(); }
   const touch = matchMedia('(pointer: coarse)').matches;
-  show('chpause', `<h2>Pause</h2><p>${touch ? 'Pouce gauche : marcher, à fond pour courir. Pouce droit : regarder.' : '<b>ZQSD</b> marcher · <b>Maj</b> courir · <b>C</b> s\'accroupir · <b>Espace</b> esquiver<br><b>Clic</b> tirer · <b>Clic droit</b> viser · <b>R</b> recharger · <b>F</b> bandage<br><b>V</b> première ou troisième personne · <b>E</b> terminer au camp'}</p><p class="dim">Les animaux te voient mal si tu es accroupi, dans les herbes ou derrière eux. Ils te sentent quand le vent souffle de toi vers eux.</p>
+  show('chpause', `<h2>Pause</h2><p>${touch ? 'Pouce gauche : marcher, à fond pour courir. Pouce droit : regarder.' : '<b>ZQSD</b> marcher · <b>Maj</b> courir · <b>C</b> s\'accroupir · <b>Espace</b> esquiver<br><b>Clic</b> tirer · <b>Clic droit</b> viser · <b>R</b> recharger · <b>F</b> bandage<br><b>V</b> première ou troisième personne · <b>Tab</b> ou <b>M</b> carte · <b>E</b> agir, terminer au camp'}</p><p class="dim">Les animaux te voient mal si tu es accroupi, dans les herbes ou derrière eux. Ils te sentent quand le vent souffle de toi vers eux.</p>
     <h3>Sensibilité</h3>${opts('sens', [['0.5', 'Lente'], ['1', 'Normale'], ['1.6', 'Rapide']], String(OPT.sens || 1))}<div class="pied"><button class="pxb non" id="chStop">Abandonner la chasse</button><button class="pxb go" id="chRep">Reprendre</button></div>`, true);
   const o = {}; bindOpts(o, () => { OPT.sens = +o.sens; save(); pauseChasse(true); }); on('chRep', () => pauseChasse(false)); on('chStop', () => montreFin(finChasse(false)));
 }
@@ -249,7 +251,7 @@ function montreFin(r) {
   $('chasse').style.display = 'none';  CH.pause = true; gachette = false; if (document.exitPointerLock && verrou) { verrou = false; document.exitPointerLock(); } snd(r.ok ? 'victoire' : 'defaite'); const L = r.journal, best = L.slice().sort((a, b) => b.dist - a.dist)[0], mort = !CH.h.alive; document.body.classList.remove('achasse');
   show('chfin', `<h1>${r.ok ? 'CHASSE RÉUSSIE' : mort ? 'TU ES MORT' : 'CHASSE ABANDONNÉE'}</h1><p>${mort ? (r.tueur ? 'Tué par : ' + r.tueur.def.label.toLowerCase() + '. ' : '') + 'Tes trophées sont perdus.' : r.ok ? CONTRATS[r.contrat].nom + ', en ' + clock(r.time) + '.' : 'Tes trophées restent sur place.'}</p>
     ${L.length ? '<table>' + L.map(j => `<tr><td>${DEFS[j.type].label}</td><td class="dim">${[j.capt ? 'endormi' : j.tete ? 'en pleine tête' : '', j.surpris ? 'par surprise' : '', Math.round(j.dist) + ' m'].filter(Boolean).join(', ')}</td><td>${j.pts}</td></tr>`).join('') + '</table>' : '<p class="dim">Aucune prise.</p>'}
-    <p><b class="or">${r.pts} points</b>${r.ok ? '' : r.brut ? ' (sur ' + r.brut + ', faute d\'être rentré au camp)' : ''}${r.record ? ' · <span class="bon">Nouveau record</span>' : ''}</p><p class="dim">${r.tirs} tir(s), ${r.tirs ? Math.round(r.touches / r.tirs * 100) : 0} % au but${best ? ', plus loin : ' + Math.round(best.dist) + ' m' : ''}.</p>${(r.succes || []).map(k => ACH[k] ? `<p class="bon">Succès : ${ACH[k][0]}</p>` : '').join('')}
+    ${r.bonus ? `<p>Découvertes et œuf : <b>${r.bonus}</b></p>` : ''}<p><b class="or">${r.pts} points</b>${r.ok ? '' : r.brut ? ' (sur ' + r.brut + ', faute d\'être rentré au camp)' : ''}${r.record ? ' · <span class="bon">Nouveau record</span>' : ''}</p><p class="dim">${r.tirs} tir(s), ${r.tirs ? Math.round(r.touches / r.tirs * 100) : 0} % au but${best ? ', plus loin : ' + Math.round(best.dist) + ' m' : ''}.</p>${(r.succes || []).map(k => ACH[k] ? `<p class="bon">Succès : ${ACH[k][0]}</p>` : '').join('')}
     <div class="pied"><button class="pxb" id="chMenu">Menu</button><button class="pxb" id="chPrep">Préparer une autre chasse</button><button class="pxb go" id="chRe">Recommencer</button></div>`, true);
   on('chMenu', quitteChasse); on('chPrep', () => { $('chasse').style.display = 'none'; salon = null; showChasse('chasse'); }); on('chRe', demarreChasse);
 }
