@@ -92,6 +92,7 @@ let groundMesh;
 function paintTerrain() {
   const geo = groundMesh.geometry, pos = geo.attributes.position, col = geo.attributes.color, k = MAPCFG.col || COL_VERTE;
   const C = {}; for (const n in k) C[n] = new THREE.Color(k[n]);
+  C.a.lerp(C.b, 0.55); C.c.lerp(C.b, 0.6); // sol calme : les unités doivent ressortir
   const rock = new THREE.Color('#6b5a3e'), ash = new THREE.Color('#3b2a22');
   for (let iz = 0; iz < GN; iz++) for (let ix = 0; ix < GN; ix++) {
     const i = gi(ix, iz), x = ix - MAP, z = iz - MAP, y = H[i];
@@ -350,6 +351,7 @@ const WEATHER = {
 let WX = WEATHER.clair;
 const wind = { x: 1, z: 0 };
 function setWeather(id) {
+  postMat.uniforms.gain.value = id === 'nuit' ? 1.9 : 1.12;
   WX = WEATHER[id] || WEATHER.clair;
   const night = id === 'nuit', dull = id === 'pluie' || id === 'brouillard';
   sun.intensity = night ? 1.7 : dull ? 1.3 : 2.4; sun.color.setHex(night ? 0x8fb0ff : 0xfff0d0);

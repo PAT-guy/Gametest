@@ -15,7 +15,7 @@ const kindOf = u => u.def.waterOnly ? 'eau' : u.def.swimmer ? 'nage' : u.def.rad
 function addUnit(type, x, z, owner, vet) {
   const def = DEFS[type], proto = protos[type] || makeProto(type);
   let mesh = null;
-  if (!SIM) { mesh = makeMesh(type); if (def.scale) mesh.scale.setScalar(def.scale); scene.add(mesh); }
+  if (!SIM) { mesh = makeMesh(type); if (def.scale) mesh.scale.setScalar(def.scale); mesh.userData.mat.userData.tag.value = def.trap && owner === 'ai' ? 1 : TAG[owner] || 1; scene.add(mesh); }
   const lvl = vet ? vet.lvl || 0 : 0, hp = def.hp * HP_MULT * (1 + lvl * 0.12);
   const u = {
     id: ++uid, type, def, team: def.team, owner, mesh, ud: mesh ? mesh.userData : proto, vet: vet || null, lvl,
@@ -53,7 +53,7 @@ function hurt(u, dmg, src, o = {}) {
   if (u.hp <= 0) die(u, src);
 }
 function die(u, src) {
-  u.alive = false; u.dead = 0; u.hp = 0; u.killer = src || null; if (u.bro) broFell(u);
+  u.alive = false; u.dead = 0; u.hp = 0; u.killer = src || null; if (u.mesh) u.mesh.userData.mat.userData.tag.value = 1; if (u.bro) broFell(u);
   if (src) { src.kills++; }
   if (!SIM) {
     snd(u.team === 'hunters' ? (u.def.radius > 1 ? 'explosion' : 'cri') : u.def.radius > 1.5 ? 'roar' : u.def.radius > 0.9 ? 'moyencri' : 'petitcri', u.x, u.z, 0.8);

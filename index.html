@@ -9,9 +9,9 @@
 </head>
 <body>
 <canvas id="calque"></canvas>
-<div id="hud" class="px"></div>
-<div id="msg" class="px"></div>
-<div id="help" class="px"></div>
+<div id="hud"></div>
+<div id="msg"></div>
+<div id="help" class="panel"></div>
 <div id="tuto" class="panel"></div>
 
 <div id="ecran"><div class="panel" id="page"></div></div>
@@ -32,17 +32,18 @@
 <div id="selbox" class="panel"></div>
 <div id="ruses"></div>
 <div id="battlebar">
-  <button class="pxb" data-ord="attack" title="Touche F">Charge</button>
-  <button class="pxb" data-ord="hold" title="Touche H">Tenir</button>
-  <button class="pxb" data-ord="sneak" title="Touche C">Discret</button>
-  <button class="pxb" data-ord="retreat" title="Touche R">Repli</button>
+  <button class="pxb" data-ord="attack" data-k="F">Charge</button>
+  <button class="pxb" data-ord="hold" data-k="H">Tenir</button>
+  <button class="pxb" data-ord="sneak" data-k="C">Discret</button>
+  <button class="pxb" data-ord="retreat" data-k="R">Repli</button>
   <span class="sep"></span>
   <button class="pxb" id="btnForm" title="Formation des déplacements">Libre</button>
-  <button class="pxb" id="btnAll" title="Touche T">Tous</button>
+  <button class="pxb" id="btnAll" data-k="T">Tous</button>
   <button class="pxb touch" id="btnBox">Cadre</button>
   <span class="sep"></span>
-  <button class="pxb" id="btnPause">Pause</button>
+  <button class="pxb" id="btnPause" data-k="Espace">Pause</button>
   <button class="pxb" id="btnSpeed">x1</button>
+  <button class="pxb" id="btnHelp">Aide</button>
   <button class="pxb" id="btnGiveUp">Quitter</button>
 </div>
 

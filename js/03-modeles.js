@@ -449,7 +449,7 @@ function makeProto(type) {
   return protos[type] = { g, legs: (ud.legs || []).map(ix), wings: (ud.wings || []).map(w => ({ i: ix(w.g), side: w.side })), segs: (ud.segs || []).map(ix), rotor: ud.rotor ? ix(ud.rotor) : -1, chest: ud.chest, muzzle: ud.muzzle || new THREE.Vector3(0, ud.chest, 1), quad: ud.quad };
 }
 function makeMesh(type) {
-  const p = protos[type] || makeProto(type), g = p.g.clone(true), mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), all = [];
+  const p = protos[type] || makeProto(type), g = p.g.clone(true), mat = unitMaterial(), all = [];
   g.traverse(o => { all.push(o); if (o.isMesh) o.material = mat; });
   g.rotation.order = 'YXZ';
   g.userData = { mat, legs: p.legs.map(i => all[i]), wings: p.wings.map(w => ({ g: all[w.i], side: w.side })), segs: p.segs.map(i => all[i]), rotor: p.rotor >= 0 ? all[p.rotor] : null, chest: p.chest, muzzle: p.muzzle, quad: p.quad };

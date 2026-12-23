@@ -82,13 +82,13 @@ function stepRuses(dt) {
 }
 
 // ---- Affichage : champs de vision contre une unité en approche discrète, barre des ruses ----
-function drawVision() {
+function drawVision() { // une seule nappe pour les gardes calmes, une orange par garde qui se doute de quelque chose
   if (!rusesOn()) return;
-  for (const u of units) if (u.alive && u.owner === 'ai' && unawareU(u) && u.awareState !== 'dort') {
-    const s0 = 14 * 0.6 * WX.stealth * (u.sentry ? 1.25 : 1) * (u.lure && u.lure.eat && u.lure.on ? 0.5 : 1); ox.beginPath();
-    for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, c = Math.cos(a), s = s0 * (c > 0.45 ? 1 : c > -0.35 ? 0.62 : 0.25), x = u.x + Math.sin(u.rot + a) * s, z = u.z + Math.cos(u.rot + a) * s, p = toScreen(x, floorY(u.x, u.z) + 0.2, z); i ? ox.lineTo(p.x, p.y) : ox.moveTo(p.x, p.y); }
-    ox.closePath(); ox.fillStyle = u.alertLvl > 0.4 ? 'rgba(232,116,59,.24)' : 'rgba(255,224,138,.13)'; ox.fill(); ox.strokeStyle = u.alertLvl > 0.4 ? 'rgba(232,116,59,.8)' : 'rgba(255,224,138,.4)'; ox.lineWidth = 1; ox.stroke();
-  }
+  const cone = u => { const s0 = 14 * 0.6 * WX.stealth * (u.sentry ? 1.25 : 1) * (u.lure && u.lure.eat && u.lure.on ? 0.5 : 1);
+    for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, c = Math.cos(a), s = s0 * (c > 0.45 ? 1 : c > -0.35 ? 0.62 : 0.25), p = toScreen(u.x + Math.sin(u.rot + a) * s, floorY(u.x, u.z) + 0.2, u.z + Math.cos(u.rot + a) * s); i ? ox.lineTo(p.x, p.y) : ox.moveTo(p.x, p.y); } ox.closePath(); };
+  const G = units.filter(u => u.alive && u.owner === 'ai' && unawareU(u) && u.awareState !== 'dort');
+  ox.beginPath(); G.filter(u => u.alertLvl <= 0.4).forEach(cone); ox.fillStyle = 'rgba(255,224,138,.2)'; ox.fill();
+  ox.lineWidth = 2; for (const u of G) if (u.alertLvl > 0.4) { ox.beginPath(); cone(u); ox.fillStyle = 'rgba(255,90,50,.28)'; ox.fill(); ox.strokeStyle = '#ff5a32'; ox.stroke(); }
   ox.lineWidth = 1.5;
 }
 let ruseKey = '';

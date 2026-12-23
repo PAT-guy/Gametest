@@ -18,7 +18,7 @@ let SIM = false;
 // ================= Rendu pixel art =================
 // La scène est rendue en basse résolution puis agrandie sans lissage. Un shader
 // de sortie ajoute contours, tramage ordonné et palette fixe.
-const PIXEL = Math.min(innerWidth, innerHeight) < 500 ? 3 : 4;
+const PIXEL = Math.min(innerWidth, innerHeight) < 500 ? 2 : 3;
 const renderer = new THREE.WebGLRenderer({ antialias: false });
 renderer.setPixelRatio(1);
 renderer.setSize(innerWidth, innerHeight);
@@ -85,13 +85,13 @@ const postMat = new THREE.ShaderMaterial({
   uniforms: {
     tColor: { value: null }, tDepth: { value: null },
     res: { value: new THREE.Vector2() }, palette: { value: palette },
-    fog: { value: 0 }, flash: { value: 0 },
+    fog: { value: 0 }, flash: { value: 0 }, gain: { value: 1.12 },
   },
   defines: { PN: palette.length },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
     uniform sampler2D tColor; uniform sampler2D tDepth;
-    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash;
+    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash; uniform float gain;
     varying vec2 vUv;
     float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
     float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -103,14 +103,20 @@ const postMat = new THREE.ShaderMaterial({
       float du = texture2D(tDepth, uv + vec2(0.0, px.y)).r;
       float dd = texture2D(tDepth, uv - vec2(0.0, px.y)).r;
       float diff = max(max(d - dl, d - dr), max(d - du, d - dd));
-      vec3 c = pow(texture2D(tColor, uv).rgb, vec3(1.0 / 2.2));
-      if (diff > 0.012) c *= 0.32;
+      vec4 raw = texture2D(tColor, uv); vec3 c = pow(raw.rgb, vec3(1.0 / 2.2));
+      // l'alpha porte le camp de l'unité : 0.2 joueur, 0.4 adversaire, 0.6 neutre, 1 décor
+      bool isU = raw.a < 0.8; float side = 1.0;
+      if (isU) c = c * gain + 0.02; else {
+        side = min(min(texture2D(tColor, uv + vec2(px.x, 0.0)).a, texture2D(tColor, uv - vec2(px.x, 0.0)).a), min(texture2D(tColor, uv + vec2(0.0, px.y)).a, texture2D(tColor, uv - vec2(0.0, px.y)).a));
+        if (side < 0.8) { gl_FragColor = vec4(side < 0.3 ? vec3(0.36, 0.86, 1.0) : side < 0.5 ? vec3(1.0, 0.27, 0.2) : vec3(1.0, 0.85, 0.35), 1.0); return; }
+      }
+      if (diff > 0.012) c *= isU ? 0.5 : 0.42;
       if (fog > 0.0) {
         float k = fog * clamp(length(vUv - 0.5) * 1.5 + (d - 0.35) * 0.8, 0.0, 1.0);
         c = mix(c, vec3(0.62, 0.64, 0.66), step(bayer4(p), k * 1.05) * 0.75 + k * 0.2);
       }
       c = mix(c, vec3(1.0), flash);
-      c += (bayer4(p) - 0.5) * 0.03;
+      c += (bayer4(p) - 0.5) * 0.012;
       vec3 best = palette[0]; float bd = 1e9;
       for (int i = 0; i < PN; i++) { vec3 q = c - palette[i]; float dist = dot(q, q); if (dist < bd) { bd = dist; best = palette[i]; } }
       gl_FragColor = vec4(best, 1.0);
@@ -140,6 +146,13 @@ function renderScene() {
   postMat.uniforms.tDepth.value = rt.depthTexture;
   postMat.uniforms.res.value.set(lowW, lowH);
   renderer.render(postScene, postCam);
+}
+// Matériau d'unité : son alpha dit au shader de sortie quel contour tracer.
+const TAG = { player: 0.2, ai: 0.4, wild: 0.6, neutral: 0.6 };
+function unitMaterial() {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); m.userData.tag = { value: 1 };
+  m.onBeforeCompile = s => { s.uniforms.unitTag = m.userData.tag; s.fragmentShader = 'uniform float unitTag;\n' + s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = unitTag;'); };
+  return m;
 }
 const lambert = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
 function shadowed(m) { m.castShadow = true; m.receiveShadow = true; return m; }

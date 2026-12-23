@@ -134,28 +134,30 @@ function setBars() {
   const f = (id, v, d = 'flex') => { $(id).style.display = v ? d : 'none'; };
   f('deploy', phase === 'deploy'); f('battlebar', phase === 'battle'); f('renforts', phase === 'battle' && rfOn(), 'block'); f('editbar', phase === 'edit'); if (phase !== 'deploy') $('fiche').style.display = 'none'; if (phase !== 'battle') { $('selbox').style.display = $('ruses').style.display = 'none'; ruseKey = ''; }
   const touch = matchMedia('(pointer: coarse)').matches;
-  $('help').innerHTML = phase === 'deploy' ? 'Clic : placer · Clic droit : retirer<br>Glisser : caméra · Molette : zoom<br>A / E : tourner' : phase === 'battle' ? (touch ? '' : 'Clic ou cadre : choisir · Clic droit : aller, attaquer<br>Maj + clic droit : ajouter une étape · Alt : sans combattre<br>Clic droit glissé ou ZQSD : caméra · A / E : tourner<br>Maj + 1 à 5 : créer un groupe · 1 à 5 : le rappeler') : '';
-  $('help').style.bottom = phase === 'deploy' ? '215px' : '62px';
+  $('help').innerHTML = phase === 'deploy' ? (touch ? 'Touche le sol pour placer, touche une unité pour la retirer' : '<b>Clic</b> placer · <b>Clic droit</b> retirer · <b>Glisser</b> caméra · <b>Molette</b> zoom · <b>A / E</b> tourner') : touch ? '<b>Toucher une unité</b> : la choisir<br><b>Toucher le sol</b> : y aller<br><b>Toucher un ennemi</b> : l\'attaquer<br><b>Cadre</b> : en choisir plusieurs<br><b>Deux doigts</b> : zoom et rotation' : '<b>Clic ou cadre</b> : choisir des unités<br><b>Clic droit</b> : aller ou attaquer<br><b>Maj + clic droit</b> : ajouter une étape<br><b>Alt + clic droit</b> : aller sans combattre<br><b>ZQSD, A / E</b> : bouger et tourner la caméra<br><b>Maj + 1 à 5</b> : créer un groupe<br><b>1 à 5</b> : rappeler un groupe<br><b>W X V B N</b> : capacités';
+  $('help').className = 'panel' + (phase === 'deploy' ? ' bas' : ''); $('help').style.display = phase === 'deploy' || (phase === 'battle' && helpOpen) ? 'block' : 'none'; $('btnHelp').classList.toggle('on', helpOpen);
   if (phase === 'menu' || phase === 'over') $('hud').innerHTML = '';
 }
 
 // ---- Tableau de bord ----
+const hudMax = { player: 1, ai: 1 }; let helpOpen = false;
 const clock = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function windArrow() { const a = Math.atan2(wind.x, wind.z) - camYaw; return ['↓', '↘', '→', '↗', '↑', '↖', '←', '↙'][((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]; }
 function updateHud() {
   if (phase !== 'battle' && phase !== 'deploy') return;
-  const n = o => fighters(o).length; let h = '';
-  if (phase === 'deploy') h += `${B.camp ? 'LIMITE' : 'BUDGET'} : ${budget} / ${B.budget || BUDGET}<br>`;
-  h += `TOI (${FACTION[B.player]}) : ${n('player')}<br>ENNEMI (${FACTION[B.enemy]}) : ${n('ai')}`;
-  if (gameMode === 'point') h += `<br>POINT : ${Math.floor(hold.player)} s contre ${Math.floor(hold.ai)} s, but ${HOLD_GOAL} s` + (phase === 'battle' ? ` · ${clock(TIME_LIMIT - time)}<br>${holder === 'player' ? 'Tu tiens le point' : holder === 'ai' ? 'L\'ennemi tient le point' : 'Point disputé'}` : '');
-  if (gameMode === 'ambush') { const L = units.filter(u => u.alive && u.owner === 'ai' && u.awareState), s = L.filter(u => u.awareState === 'dort').length, i = L.filter(u => u.awareState === 'idle').length; h += `<br>CAMP : ${s} endormis, ${i} de garde, ${L.length - s - i} en alerte`; }
-  if (gameMode === 'escort' && convoy) h += `<br>${convoy.owner === 'player' ? 'TON CONVOI' : 'CONVOI ENNEMI'} : ${Math.ceil(convoy.hp)} / ${convoy.maxHp} PV, ${Math.max(0, Math.round(Math.abs(escortGoalZ() - convoy.z)))} m` + (phase === 'battle' ? ' · ' + clock(ESCORT_LIMIT - time) : '');
-  if (gameMode === 'camp') h += `<br>BÂTIMENTS : ${units.filter(u => u.alive && u.def.building && u.owner === 'ai').length} restants · ${clock(CAMP_LIMIT - time)}`;
-  if (gameMode === 'waves') h += `<br>VAGUE ${wave} / ${WAVES}${wave < WAVES && phase === 'battle' ? ' · suivante ' + clock(waveT) : ''}<br>BASE : ${base ? Math.ceil(Math.max(0, base.hp)) : 0} / 45 PV`;
-  if (gameMode === 'boss') { const b = units.find(u => u.def.boss); h += b ? `<br>${b.def.label.toUpperCase()} : ${Math.ceil(b.hp)} / ${Math.round(b.maxHp)} PV · ${clock(ELIM_LIMIT - time)}` : ''; }
-  if (gameMode === 'elim' && phase === 'battle') h += `<br>TEMPS : ${clock(ELIM_LIMIT - time)}`;
-  h += `<br><span style="color:#8cc5d6">${WX.name}${gameMode === 'ambush' || fireCount ? ' · vent ' + windArrow() : ''}</span>`;
-  if (OPT.fps) h += `<br>${Math.round(fps)} images/s · ${units.length} unités · ${renderer.info.render.calls} dessins`;
+  const n = o => fighters(o).length, bt = phase === 'battle', chip = (o, l) => { const f = clamp(strength(o) / Math.max(1, hudMax[o]), 0, 1) * 100; return `<div class="camp ${o}"><span>${l}</span><b>${n(o)}</b><i style="--v:${Math.round(f)}%"></i></div>`; };
+  for (const o of ['player', 'ai']) hudMax[o] = bt ? Math.max(hudMax[o], strength(o)) : strength(o);
+  let t = '', s = '';
+  if (phase === 'deploy') { t = `${budget} <small>/ ${B.budget || BUDGET}</small>`; s = B.camp ? 'points à déployer' : 'points à dépenser'; }
+  else if (gameMode === 'point') { t = clock(TIME_LIMIT - time); s = `<span class="jeu">${Math.floor(hold.player)} s</span> contre <span class="adv">${Math.floor(hold.ai)} s</span> sur ${HOLD_GOAL}<br>${holder === 'player' ? 'Tu tiens le point' : holder === 'ai' ? 'L\'ennemi tient le point' : 'Point disputé'}`; }
+  else if (gameMode === 'ambush') { const L = units.filter(u => u.alive && u.owner === 'ai' && u.awareState), d = L.filter(u => u.awareState === 'dort').length, i = L.filter(u => u.awareState === 'idle').length; t = ambushAlerted ? '<span class="adv">ALERTE</span>' : 'Non repéré'; s = `${d} endormi${d > 1 ? 's' : ''} · ${i} de garde · ${L.length - d - i} en alerte`; }
+  else if (gameMode === 'escort' && convoy) { t = clock(ESCORT_LIMIT - time); s = `${convoy.owner === 'player' ? 'Ton convoi' : 'Convoi ennemi'} : ${Math.max(0, Math.ceil(convoy.hp))} PV, encore ${Math.max(0, Math.round(Math.abs(escortGoalZ() - convoy.z)))} m`; }
+  else if (gameMode === 'camp') { const q = units.filter(u => u.alive && u.def.building && u.owner === 'ai').length; t = clock(CAMP_LIMIT - time); s = `${q} bâtiment${q > 1 ? 's' : ''} à détruire`; }
+  else if (gameMode === 'waves') { t = `Vague ${wave} <small>/ ${WAVES}</small>`; s = `Base : ${base ? Math.ceil(Math.max(0, base.hp)) : 0} / 45 PV${wave < WAVES ? ' · suivante ' + clock(waveT) : ''}`; }
+  else if (gameMode === 'boss') { const b = units.find(u => u.def.boss); t = clock(ELIM_LIMIT - time); s = b ? `${b.def.label} : ${Math.max(0, Math.ceil(b.hp))} / ${Math.round(b.maxHp)} PV` : ''; }
+  else { t = clock(ELIM_LIMIT - time); s = 'Élimine l\'armée adverse'; }
+  let h = chip('player', 'TOI · ' + FACTION[B.player]) + `<div class="but"><b>${t}</b><span>${s}</span></div>` + chip('ai', 'ENNEMI · ' + FACTION[B.enemy]) + (WX.id !== 'clair' || gameMode === 'ambush' || fireCount ? `<div class="meteo">${WX.name}${gameMode === 'ambush' || fireCount ? ' · vent ' + windArrow() : ''}</div>` : '');
+  if (OPT.fps) h += `<div class="meteo">${Math.round(fps)} images/s · ${units.length} unités · ${renderer.info.render.calls} dessins</div>`;
   $('hud').innerHTML = h;
   if (phase === 'battle') { updateRf(); updateSel(); updateRuses(); }
 }
