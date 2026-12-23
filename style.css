@@ -103,3 +103,10 @@ body.achasse #vue { cursor: none; } #chDoigt { display: none; }
   #chArme { padding: 4px 10px; } #chVie { width: 150px; } #chInvite { bottom: auto; top: 150px; }
 }
 @media (max-width: 720px) { #ecran.salon { top: 44%; overflow: hidden; } #ecran.salon #page { max-width: 100%; max-height: 100%; } #chBut { top: 40px; } #chasse { font-size: 12px; } }
+
+/* V0.23 : lecture des empreintes, boutons secondaires */
+#chInvite.info { background: rgba(26,28,44,.88); color: #fbf3d9; border-color: #8cc5d6; pointer-events: none; font-weight: normal; }
+#chDoigt .d-vue, #chDoigt .d-carte, #chDoigt .d-appeau, #chDoigt .d-piege, #chDoigt .d-appat, #chDoigt .d-lampe { display: none; }
+#chDoigt.ouvert .d-vue, #chDoigt.ouvert .d-carte, #chDoigt.ouvert .d-appeau, #chDoigt.ouvert .d-piege, #chDoigt.ouvert .d-appat, #chDoigt.ouvert .d-lampe { display: block; }
+#chVie .l span { white-space: nowrap; } #chVie .l { gap: 14px; }
+@media (max-width: 720px) { #chVie { width: 172px; } #chVie .l { gap: 8px; } }

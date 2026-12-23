@@ -45,10 +45,10 @@ function faitLointain() {
   // voûte du ciel en bandes franches, étoiles ou nuages
   const dome = new THREE.SphereGeometry(280, 24, 14), dp = dome.attributes.position, dc = [], h1 = new THREE.Color(c.haut), h0 = new THREE.Color(c.bas), t = new THREE.Color();
   for (let i = 0; i < dp.count; i++) { t.copy(h0).lerp(h1, smooth(0.02, 0.55, dp.getY(i) / 280)); dc.push(t.r, t.g, t.b); } dome.setAttribute('color', new THREE.Float32BufferAttribute(dc, 3));
-  const ciel = new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); ciel.renderOrder = -2; ciel.userData.ciel = true; decorLoin.push(ciel);
-  const L = []; if (WX.id === 'nuit') { for (let i = 0; i < 150; i++) { const a = R() * 6.28, e = 0.15 + R() * 1.2, s = 0.5 + R() * 0.7, m = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), lambert(0xf4e8c1)); m.position.set(Math.cos(a) * Math.cos(e) * 260, Math.sin(e) * 260, Math.sin(a) * Math.cos(e) * 260); L.push(m); } const l = new THREE.Mesh(new THREE.SphereGeometry(11, 10, 8), lambert(0xfbf3d9)); l.position.set(130, 150, 150); L.push(l); }
-  else if (WX.id === 'clair') for (let i = 0; i < 15; i++) { const a = R() * 6.28, y = 60 + R() * 70, d = 230; for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(9 + R() * 8, 0), lambert(k % 2 ? 0xffffff : 0xe6eef0)); m.scale.y = 0.35; m.position.set(Math.cos(a + k * 0.05) * d, y + R() * 4, Math.sin(a + k * 0.05) * d); L.push(m); } }
-  if (L.length) { const m = new THREE.Mesh(mergeMeshes(L), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false })); m.renderOrder = -1; m.userData.ciel = true; decorLoin.push(m); }
+  const ciel = new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); ciel.renderOrder = -2; ciel.userData.ciel = ciel.userData.dome = true; decorLoin.push(ciel);
+  const cyc = REG.meteo === 'cycle' && WX.id === 'clair'; for (const quand of ['nuit', 'jour']) { const L = []; if (quand === 'nuit' && (WX.id === 'nuit' || cyc)) { for (let i = 0; i < 150; i++) { const a = R() * 6.28, e = 0.15 + R() * 1.2, s = 0.5 + R() * 0.7, m = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), lambert(0xf4e8c1)); m.position.set(Math.cos(a) * Math.cos(e) * 260, Math.sin(e) * 260, Math.sin(a) * Math.cos(e) * 260); L.push(m); } const l = new THREE.Mesh(new THREE.SphereGeometry(11, 10, 8), lambert(0xfbf3d9)); l.position.set(130, 150, 150); L.push(l); }
+  else if (quand === 'jour' && WX.id === 'clair') for (let i = 0; i < 15; i++) { const a = R() * 6.28, y = 60 + R() * 70, d = 230; for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(9 + R() * 8, 0), lambert(k % 2 ? 0xffffff : 0xe6eef0)); m.scale.y = 0.35; m.position.set(Math.cos(a + k * 0.05) * d, y + R() * 4, Math.sin(a + k * 0.05) * d); L.push(m); } }
+  if (L.length) { const m = new THREE.Mesh(mergeMeshes(L), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false })); m.renderOrder = -1; m.userData.ciel = true; m.userData.astre = quand; m.visible = quand === 'jour' || !cyc; decorLoin.push(m); } }
   decorLoin.forEach(m => scene.add(m));
 }
 function retireLointain() { decorLoin.forEach(m => { scene.remove(m); if (m.geometry && !grandArbre.includes(m.geometry)) m.geometry.dispose(); if (m.material !== flatMat) m.material.dispose(); if (m.isInstancedMesh) m.dispose(); }); decorLoin = []; scene.fog = null; hemi.groundColor.setHex(0x5a5a3a); }
@@ -95,7 +95,7 @@ function placeChasse(dt) {
   }
   CP.position.copy(_co); if (h.alive) CP.lookAt(_co.x + d.x, _co.y + d.y, _co.z + d.z); else CP.lookAt(h.x, h.y + 0.5, h.z);
   CP.clearViewOffset(); reglePersp(fovNow); CP.updateMatrixWorld();
-  if (MAP > 60) suisOmbre(h.x, h.z); camTarget.set(h.x, 0, h.z); viewH = 30; // sert à l'atténuation des sons
+  stepLumieres(); if (MAP > 60) suisOmbre(h.x, h.z); camTarget.set(h.x, 0, h.z); viewH = 30; // sert à l'atténuation des sons
   const m = h.mesh; if (m) { const vu = v === 3; m.traverse(o => { if (o.isMesh) { o.material.colorWrite = vu; o.material.depthWrite = vu; } }); }
   if (bras) {
     bras.visible = v === 1 && h.alive && !(A.lunette && CH.visK > 0.6); const k = CH.visK, r = CH.rec > 0 ? Math.sin(clamp(CH.rec / A.rec, 0, 1) * Math.PI) : 0, c = CH.court ? 1 : 0; CH.courK = lerp(CH.courK || 0, c, Math.min(1, dt * 9));
@@ -127,18 +127,19 @@ function commande(c) {
   if (c === 'pause') pauseChasse(true); if (!h.alive) return;
   if (c === 'vue') { CH.vue = CH.vue === 1 ? 3 : 1; REG.vue = String(CH.vue); snd('clic'); }
   if (c === 'bas') CH.bas = !CH.bas; if (c === 'recharge') recharger(); if (c === 'soin') soigner(); if (c === 'esquive') esquive(entree()); if (c === 'vise') CH.vise = !CH.vise;
+  if (c === 'appeau') appeler(); if (c === 'piege' || c === 'appat') pose2(c); if (c === 'lampe') basculeLampe(); if (c === 'plus') $('chDoigt').classList.toggle('ouvert');
   if (c === 'carte') { CH.carte = !CH.carte; snd('clic'); }
   if (c === 'camp') { const r = agirCamp(); if (r) montreFin(r); }
 }
 addEventListener('keydown', e => {
   if (!enJeu() || e.ctrlKey || e.metaKey) return; cht.add(e.code); if (/^(Space|Arrow|Tab)/.test(e.code)) e.preventDefault(); if (e.repeat) return;
-  const c = { KeyV: 'vue', KeyC: 'bas', KeyR: 'recharge', KeyF: 'soin', Space: 'esquive', KeyE: 'camp', Escape: 'pause', KeyP: 'pause', Tab: 'carte' }[e.code] || (e.key.toLowerCase() === 'm' ? 'carte' : ''); if (c) commande(c);
+  const c = { KeyV: 'vue', KeyC: 'bas', KeyR: 'recharge', KeyF: 'soin', Space: 'esquive', KeyE: 'camp', Escape: 'pause', KeyP: 'pause', Tab: 'carte', KeyG: 'appeau', KeyT: 'piege', KeyH: 'appat', KeyL: 'lampe' }[e.code] || (e.key.toLowerCase() === 'm' ? 'carte' : ''); if (c) commande(c);
 });
 function entree() { const k = (...a) => a.some(q => cht.has(q)) ? 1 : 0; if (stick) return { x: stick.x, y: stick.y, court: Math.hypot(stick.x, stick.y) > 0.92 }; return { x: k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y: k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'), court: k('ShiftLeft', 'ShiftRight') === 1 }; }
 cvs.addEventListener('pointerdown', e => { if (!enJeu() || e.pointerType !== 'touch') return; if (e.clientX < innerWidth * 0.42 && !stick) stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 }; else if (!vueDoigt) vueDoigt = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
 addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) { const dx = (e.clientX - stick.x0) / 55, dy = (e.clientY - stick.y0) / 55, l = Math.max(1, Math.hypot(dx, dy)); stick.x = dx / l; stick.y = -dy / l; } else if (vueDoigt && e.pointerId === vueDoigt.id && enJeu()) { tourne((e.clientX - vueDoigt.x) * 2.2, (e.clientY - vueDoigt.y) * 2.2); vueDoigt.x = e.clientX; vueDoigt.y = e.clientY; } });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (stick && e.pointerId === stick.id) stick = null; if (vueDoigt && e.pointerId === vueDoigt.id) vueDoigt = null; });
-$('chDoigt').innerHTML = [['feu', 'Tirer'], ['vise', 'Viser'], ['esquive', 'Esquive'], ['bas', 'Baissé'], ['recharge', 'Recharger'], ['soin', 'Bandage'], ['vue', 'Vue'], ['carte', 'Carte'], ['pause', 'Pause']].map(([c, l]) => `<button class="pxb d-${c}" data-c="${c}">${l}</button>`).join('');
+$('chDoigt').innerHTML = [['feu', 'Tirer'], ['vise', 'Viser'], ['esquive', 'Esquive'], ['bas', 'Baissé'], ['recharge', 'Recharger'], ['soin', 'Bandage'], ['plus', 'Plus'], ['vue', 'Vue'], ['carte', 'Carte'], ['appeau', 'Appeau'], ['piege', 'Piège'], ['appat', 'Appât'], ['lampe', 'Lampe'], ['pause', 'Pause']].map(([c, l]) => `<button class="pxb d-${c}" data-c="${c}">${l}</button>`).join('');
 $('chDoigt').querySelectorAll('button').forEach(b => { b.addEventListener('pointerdown', e => { e.preventDefault(); if (b.dataset.c === 'feu') gachette = coupDu = true; else commande(b.dataset.c); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { if (b.dataset.c === 'feu') gachette = false; }); });
 $('chInvite').onclick = () => commande('camp');
 
@@ -158,11 +159,11 @@ function chasseFrame(dt) {
 const htmlDe = {}; function pose1(id, h) { if (htmlDe[id] !== h) { htmlDe[id] = h; $(id).innerHTML = h; } }
 function majChasse() {
   const h = CH.h, C = CH.C, A = CH.A, F = CH.fait, touch = matchMedia('(pointer: coarse)').matches;
-  pose1('chBut', `<b class="or">${C.nom}</b>` + (C.cible ? Object.entries(C.cible).map(([t, n]) => `<div class="${(F[t] || 0) >= n ? 'bon' : ''}">${img(t)} ${DEFS[t].label} <b>${Math.min(n, F[t] || 0)} / ${n}</b></div>`).join('') : `<div>${CH.journal.length} prise(s)</div>`) + `<div class="dim">${pointsChasse()} points</div>`);
+  pose1('chBut', `<b class="or">${C.nom}</b>` + (C.cible ? Object.entries(C.cible).map(([t, n]) => `<div class="${(F[t] || 0) >= n ? 'bon' : ''}">${img(t)} ${DEFS[t].label} <b>${Math.min(n, F[t] || 0)} / ${n}</b></div>`).join('') : `<div>${CH.journal.length} prise(s)</div>`) + `<div class="dim">${pointsChasse()} points${CH.cycle ? ' · ' + texteHeure() : ''}</div>`);
   const m = CH.menace, et = m >= 2 ? ['mal', 'Attaqué'] : m >= 1 ? ['mal', 'Repéré'] : m > 0.35 ? ['or', 'Méfiance'] : ['bon', 'Discret'];
-  pose1('chVie', `<div class="l"><b>${esc(LOOK.nom)}</b><span class="${et[0]}">${et[1]}</span></div><i class="vie" style="--v:${Math.round(h.hp / h.maxHp * 100)}%"></i><i class="souffle" style="--v:${Math.round(CH.souffle)}%"></i><div class="l dim"><span>Bandages ${CH.soins}${touch ? '' : ' (F)'}</span><span>${CH.bas ? 'Accroupi' : CH.court ? 'Course' : 'Debout'}${inGrass(h.x, h.z) ? ', herbes' : ''}</span></div>`);
+  pose1('chVie', `<div class="l"><b>${esc(LOOK.nom)}</b><span class="${et[0]}">${et[1]}</span></div><i class="vie" style="--v:${Math.round(h.hp / h.maxHp * 100)}%"></i><i class="souffle" style="--v:${Math.round(CH.souffle)}%"></i><div class="l dim"><span>Bandages ${CH.soins}${touch ? '' : ' (F)'}</span><span>${CH.bas ? 'Accroupi' : CH.court ? 'Course' : 'Debout'}${inGrass(h.x, h.z) ? ', herbes' : ''}</span></div><div class="l dim"><span>Pièges ${CH.pieges}${touch ? '' : ' (T)'}</span><span>Appâts ${CH.appats}${touch ? '' : ' (H)'}</span></div>`);
   pose1('chArme', `<span>${A.nom}</span><b>${CH.rec > 0 ? '...' : CH.mag}<small> / ${CH.res}</small></b>${touch ? '' : '<span class="dim">R recharger · V vue · Tab carte</span>'}`);
-  const inv = !h.alive ? '' : CH.pres ? (touch ? 'Toucher ici : ' : '<b>E</b> ') + LIEUX[CH.pres.k].e : peutRentrer() ? (touch ? 'Toucher ici : terminer la chasse' : '<b>E</b> terminer la chasse et rentrer') : ''; pose1('chInvite', inv); $('chInvite').style.display = inv ? 'block' : 'none';
+  const inv = !h.alive ? '' : CH.pres ? (touch ? 'Toucher ici : ' : '<b>E</b> ') + LIEUX[CH.pres.k].e : peutRentrer() ? (touch ? 'Toucher ici : terminer la chasse' : '<b>E</b> terminer la chasse et rentrer') : CH.lu ? texteLu() : ''; $('chInvite').classList.toggle('info', !!CH.lu && !CH.pres && !peutRentrer()); pose1('chInvite', inv); $('chInvite').style.display = inv ? 'block' : 'none';
 }
 function texte(s, x, y, c, f = 'bold 10px monospace') { ox.font = f; ox.fillStyle = '#1a1c2c'; ox.fillText(s, x + 1, y + 1); ox.fillStyle = c; ox.fillText(s, x, y); }
 function drawChasse(dt) {
@@ -224,7 +225,7 @@ function showChasse(o) {
     : onglet === 'trophees' ? `<p>${S.n} sortie(s).</p>${Object.keys(S.troph).length ? '<div class="grille">' + Object.entries(S.troph).sort((a, b) => DEFS[b[0]].cost - DEFS[a[0]].cost).map(([t, n]) => `<div class="unite">${img(t)}<b>${DEFS[t].label}</b>${n}</div>`).join('') + '</div>' : '<p class="dim">Aucun trophée pour l\'instant. Seules les chasses terminées au camp comptent.</p>'}<h3>Records</h3><table>${Object.entries(CONTRATS).map(([k, c]) => `<tr><td>${c.nom}</td><td>${S.rec[k] ? S.rec[k] + ' points' : 'à faire'}</td></tr>`).join('')}</table>`
     : `<h3>Contrat</h3>${opts('contrat', Object.entries(CONTRATS).map(([k, c]) => [k, c.nom, c.desc]), REG.contrat)}<p><span class="or">${C.risque}.</span> ${C.desc}${S.rec[REG.contrat] ? ` <span class="bon">Record : ${S.rec[REG.contrat]}.</span>` : ''}</p>
       <h3>Arme</h3>${opts('arme', Object.entries(ARMES).map(([k, a]) => [k, a.nom, a.desc]), REG.arme)}<p class="dim">${A.desc}</p>
-      <h3>Terrain</h3>${opts('carte', Object.entries(MAPS).map(([k, m]) => [k, m.name, m.desc]), REG.carte)}<h3>Étendue</h3>${opts('taille', [['vaste', 'Vaste', '200 m de côté, avec des lieux à découvrir'], ['courte', 'Réduite', 'La carte de bataille, pour une partie brève']], REG.taille)}<h3>Temps</h3>${opts('meteo', Object.entries(WEATHER).map(([k, v]) => [k, v.name]), REG.meteo)}
+      <h3>Terrain</h3>${opts('carte', Object.entries(MAPS).map(([k, m]) => [k, m.name, m.desc]), REG.carte)}<h3>Étendue</h3>${opts('taille', [['vaste', 'Vaste', '200 m de côté, avec des lieux à découvrir'], ['courte', 'Réduite', 'La carte de bataille, pour une partie brève']], REG.taille)}<h3>Temps</h3>${opts('meteo', [['cycle', 'Jour et nuit', 'Départ à 15 h, une heure de jeu dure 30 s']].concat(Object.entries(WEATHER).map(([k, v]) => [k, v.name])), REG.meteo)}
       <h3>Difficulté</h3>${opts('diff', Object.entries(CH_DIFF).map(([k, v]) => [k, v.nom]), REG.diff)}<h3>Vue de départ</h3>${opts('vue', [['1', 'Première personne'], ['3', 'Troisième personne']], REG.vue)}`;
   const garde = page === 'chasse' ? $('page').scrollTop : 0;
   show('chasse', `<h2>Partir en chasse</h2><div class="rang onglets">${[['chasse', 'La chasse'], ['perso', 'Ton chasseur'], ['trophees', 'Trophées']].map(([k, l]) => `<button class="pxb${k === onglet ? ' on' : ''}" id="ong_${k}">${l}</button>`).join('')}</div>${h}
@@ -238,12 +239,12 @@ function showChasse(o) {
 function fermeSalon() { if (salon && salon.mesh) scene.remove(salon.mesh); salon = null; cleSalon = ''; rendSoleil(); $('ecran').classList.remove('salon'); }
 function demarreChasse() {
   fermeSalon(); hideScreen(); clearAll(); monteTerritoire(REG); fondCarte = null; setWeather(REG.meteo); postMat.uniforms.fog.value = 0; faitLointain(); lanceChasse(REG); faitBras(REG.arme);
-  phase = 'chasse'; setBars(); for (const k in htmlDe) delete htmlDe[k]; cht.clear(); gachette = coupDu = false; stick = vueDoigt = null; camY = 0; $('chasse').style.display = 'block'; document.body.classList.add('achasse'); verrouille(); majChasse(); say(CH.C.nom + '. ' + (CH.C.cible ? 'Suis le « ? » de la boussole et garde le vent de face.' : 'Rapporte ce que tu veux.'), 5);
+  phase = 'chasse'; setBars(); for (const k in htmlDe) delete htmlDe[k]; cht.clear(); gachette = coupDu = false; stick = vueDoigt = null; camY = 0; $('chasse').style.display = 'block'; document.body.classList.add('achasse'); verrouille(); majChasse(); say(CH.C.nom + '. ' + (CH.C.cible ? 'Le « ? » de la boussole est vague : cherche des empreintes et garde le vent de face.' : 'Rapporte ce que tu veux.'), 5);
 }
 function pauseChasse(v) {
   if (!CH || phase !== 'chasse') return; CH.pause = v; gachette = false; cht.clear(); stick = null; if (!v) { hideScreen(); verrouille(); return; } if (document.exitPointerLock && verrou) { verrou = false; document.exitPointerLock(); }
   const touch = matchMedia('(pointer: coarse)').matches;
-  show('chpause', `<h2>Pause</h2><p>${touch ? 'Pouce gauche : marcher, à fond pour courir. Pouce droit : regarder.' : '<b>ZQSD</b> marcher · <b>Maj</b> courir · <b>C</b> s\'accroupir · <b>Espace</b> esquiver<br><b>Clic</b> tirer · <b>Clic droit</b> viser · <b>R</b> recharger · <b>F</b> bandage<br><b>V</b> première ou troisième personne · <b>Tab</b> ou <b>M</b> carte · <b>E</b> agir, terminer au camp'}</p><p class="dim">Les animaux te voient mal si tu es accroupi, dans les herbes ou derrière eux. Ils te sentent quand le vent souffle de toi vers eux.</p>
+  show('chpause', `<h2>Pause</h2><p>${touch ? 'Pouce gauche : marcher, à fond pour courir. Pouce droit : regarder.' : '<b>ZQSD</b> marcher · <b>Maj</b> courir · <b>C</b> s\'accroupir · <b>Espace</b> esquiver<br><b>Clic</b> tirer · <b>Clic droit</b> viser · <b>R</b> recharger · <b>F</b> bandage<br><b>V</b> première ou troisième personne · <b>Tab</b> ou <b>M</b> carte · <b>E</b> agir, terminer au camp<br><b>G</b> appeau · <b>T</b> piège · <b>H</b> appât · <b>L</b> lampe'}</p><p class="dim">Les animaux te voient mal si tu es accroupi, dans les herbes ou derrière eux. Ils te sentent quand le vent souffle de toi vers eux. Marche sur des empreintes pour les lire : elles précisent la piste.</p>
     <h3>Sensibilité</h3>${opts('sens', [['0.5', 'Lente'], ['1', 'Normale'], ['1.6', 'Rapide']], String(OPT.sens || 1))}<div class="pied"><button class="pxb non" id="chStop">Abandonner la chasse</button><button class="pxb go" id="chRep">Reprendre</button></div>`, true);
   const o = {}; bindOpts(o, () => { OPT.sens = +o.sens; save(); pauseChasse(true); }); on('chRep', () => pauseChasse(false)); on('chStop', () => montreFin(finChasse(false)));
 }

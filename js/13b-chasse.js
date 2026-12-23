@@ -21,7 +21,7 @@ const TEMPER = { gallimimus: 'fuit', parasaurolophus: 'fuit', iguanodon: 'fuit',
 
 // ---- Personnage ----
 const LOOK0 = { nom: 'Chasseur', skin: 0xe0b07a, hair: 0x3b2a22, coupe: 'court', face: 'rien', hatK: 'stetson', hat: 0xb8814e, vest: 0x6b5a3e, shirt: 0xf4e8c1, pants: 0x4a4a52, carrure: 'moyenne', sac: 0x8e2c25 };
-const REG0 = { contrat: 'repas', arme: 'fusil', carte: 'vallee', meteo: 'clair', diff: 'normal', vue: '1', taille: 'vaste' };
+const REG0 = { contrat: 'repas', arme: 'fusil', carte: 'vallee', meteo: 'cycle', diff: 'normal', vue: '1', taille: 'vaste' };
 let LOOK = Object.assign({}, LOOK0, SAVE.chasse.look), REG = Object.assign({}, REG0, SAVE.chasse.reg);
 function heroModel() {
   const A = ARMES[REG.arme] || ARMES.fusil;
@@ -64,7 +64,7 @@ function lanceChasse(reg) {
   for (const [t, n] of Object.entries(C.cible || {})) { const N = n + (C.faune[t] || 0); if (N > 5) { ajouteTroupe(t, N >> 1); ajouteTroupe(t, N - (N >> 1)); } else ajouteTroupe(t, N); }
   for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n);
   if (MAP > 60) for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n); // territoire plus grand, faune doublée
-  placeLieux();
+  placeLieux(); initPistage();
 }
 
 // ---- Le chasseur ----
@@ -168,7 +168,7 @@ function voit(u, h) { // le relief cache-t-il le chasseur ?
 }
 function sentir(u) { // gain d'alerte par seconde causé par le chasseur
   const h = CH.h, b = u.b, dx = h.x - u.x, dz = h.z - u.z, d = Math.hypot(dx, dz) || 1; if (!h.alive || d > 48) return 0;
-  const front = (dx * Math.sin(u.rot) + dz * Math.cos(u.rot)) / d; let g = 0, s = 33 * (front > 0.45 ? 1 : front > -0.3 ? 0.55 : 0.15) * WX.stealth;
+  const front = (dx * Math.sin(u.rot) + dz * Math.cos(u.rot)) / d; let g = 0, s = 33 * (front > 0.45 ? 1 : front > -0.3 ? 0.55 : 0.15) * WX.stealth * (CH.lampe && CH.nuit > 0.4 ? 1.7 : 1);
   s *= CH.bas ? (CH.v < 0.1 ? 0.38 : 0.5) : CH.v < 0.1 ? 0.75 : CH.court ? 1.35 : 1; if (inGrass(h.x, h.z)) s *= CH.bas ? 0.4 : 0.85;
   if (d < s && voit(u, h)) { g = 0.3 + 1.6 * (1 - d / s); b.vu = time; }
   const ouie = (CH.court ? 17 : CH.bas ? 2 : 7) * WX.hear; if (CH.v > 0.3 && d < ouie) g = Math.max(g, 0.2 + 0.6 * (1 - d / ouie));
@@ -216,8 +216,8 @@ function stepBete(u, dt) {
   let gx = 0, gz = 0, sp = 0, face = null, direct = false; const D = (o, f = 1) => { gx = o.x; gz = o.z; sp = f; };
   if (b.st === 'calme') {
     if (b.t <= 0) { if (Math.random() < 0.45) { b.t = rnd(3, 7); b.gx = u.x; b.gz = u.z; } else if (b.tmp !== 'chasse' && MAPCFG.mares && Math.random() < 0.25 && vaBoire(u)) b.t = rnd(14, 24); else { const q = placeLibre(() => [clamp(b.sx + rnd(-13, 13), -MAP + 6, MAP - 6), clamp(b.sz + rnd(-13, 13), -MAP + 6, MAP - 6)], 0.6, 12); b.t = rnd(6, 12); if (q) { b.gx = q[0]; b.gz = q[1]; if (Math.random() < 0.25) { b.sx = q[0]; b.sz = q[1]; } } } }
-    if (Math.hypot(b.gx - u.x, b.gz - u.z) > 1.2) D({ x: b.gx, z: b.gz }, Math.min(1.4, def.speed * 0.28));
-    if (b.tmp === 'chasse' && (b.faim -= dt) <= 0) { let p = null, m = 34; for (const o of units) if (o.b && o.alive && !o.capt && o.b.tmp === 'fuit' && o.def.radius <= def.radius + 0.7 && hyp(o, u) < m) { m = hyp(o, u); p = o; } b.faim = rnd(25, 50); if (p) { b.cible = p; etat(u, 'attaque', 0); b.vu = time + 6; crier(u, 0.8); } }
+    if (Math.hypot(b.gx - u.x, b.gz - u.z) > 1.2) D({ x: b.gx, z: b.gz }, b.vite > time ? 2.6 : Math.min(1.4, def.speed * 0.28));
+    if (b.tmp === 'chasse' && (b.faim -= dt * (1 + CH.nuit)) <= 0) { let p = null, m = 34; for (const o of units) if (o.b && o.alive && !o.capt && o.b.tmp === 'fuit' && o.def.radius <= def.radius + 0.7 && hyp(o, u) < m) { m = hyp(o, u); p = o; } b.faim = rnd(25, 50); if (p) { b.cible = p; etat(u, 'attaque', 0); b.vu = time + 6; crier(u, 0.8); } }
   } else if (b.st === 'guet') { face = b.look; if (b.t <= 0) { if (b.al < 0.4) etat(u, 'calme', 1); else b.t = 1; } }
   else if (b.st === 'mange') { if (b.t <= 0) etat(u, 'calme', 2); const c = Math.hypot(b.gx - u.x, b.gz - u.z); if (c > def.radius + 1.2) D({ x: b.gx, z: b.gz }, 1.2); else { face = { x: b.gx, z: b.gz }; if (!SIM && Math.random() < dt * 1.2) { u.anim = 0.3; u.animK = 1; } } }
   else if (b.st === 'cherche') { if (Math.hypot(b.gx - u.x, b.gz - u.z) > 3) D({ x: b.gx, z: b.gz }, def.speed * 0.6); else face = { x: u.x + Math.sin(time * 1.2 + u.id), z: u.z + Math.cos(time * 1.2 + u.id) }; if (b.t <= 0) { b.al = 0.3; b.sx = u.x; b.sz = u.z; etat(u, 'calme', 2); } }
@@ -260,6 +260,7 @@ function marcher(u, gx, gz, sp, face, direct, dt) {
   u.speedNow = Math.hypot(u.x - x0, u.z - z0) / Math.max(dt, 1e-4);
   if (sp > 3 && u.speedNow < sp * 0.15) { u.b.coince = (u.b.coince || 0) + dt; if (u.b.coince > 0.8) { u.b.coince = 0; u.path = null; u.b.gT = 0; u.b.side *= -1; } } else u.b.coince = 0;
   if (u.hp < u.maxHp * 0.65 && (u.b.sang += u.speedNow * dt) > 2.2) { u.b.sang = 0; if (!SIM) decal(u.x + rnd(-0.3, 0.3), u.z + rnd(-0.3, 0.3), 0.22 + def.radius * 0.12, 0x8e2c25); }
+  if (u.speedNow > 0.4) laissePas(u, dt);
   poseBete(u, dt);
 }
 function poseBete(u, dt) { // foulée accordée à la taille : un géant ne trottine pas
@@ -281,10 +282,10 @@ function stepChasse(dt, I) {
   // une piste vague vers la cible la plus proche, rafraîchie de temps en temps
   if ((CH.indT -= dt) <= 0) {
     CH.indT = 7; CH.indice = null; const C = CH.C.cible, L = units.filter(u => u.b && u.alive && !u.capt && (!C || C[u.type] && (CH.fait[u.type] || 0) < C[u.type]));
-    if (!CH.rempli && L.length) { CH.indT = MAP > 60 ? 12 : 7; const q = L.reduce((a, u) => hyp(u, h) < hyp(a, h) ? u : a); CH.indice = { r: clamp(hyp(q, h) * 0.17, 5, 18), x: 0, z: 0 }; const I = CH.indice; I.x = q.x + rnd(-0.7, 0.7) * I.r; I.z = q.z + rnd(-0.7, 0.7) * I.r; }
+    if (!CH.rempli && L.length) { CH.indT = MAP > 60 ? 20 : 7; const q = L.reduce((a, u) => hyp(u, h) < hyp(a, h) ? u : a); CH.indice = { r: clamp(hyp(q, h) * 0.3, 6, 34), x: 0, z: 0 }; const I = CH.indice; I.x = q.x + rnd(-0.7, 0.7) * I.r; I.z = q.z + rnd(-0.7, 0.7) * I.r; }
     if (C && !CH.rempli) for (const t in C) { const reste = C[t] - (CH.fait[t] || 0), la = units.filter(u => u.type === t && u.alive && !u.capt).length; if (la < reste) { ajouteTroupe(t, reste - la, true); say('Un autre animal recherché entre dans la vallée.'); } }
   }
-  stepLieux(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
+  stepLieux(dt); stepPistage(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
   if (!h.alive) { CH.fin += dt; if (CH.fin > 3) return finChasse(false); }
   return null;
 }
@@ -292,8 +293,8 @@ function stepChasse(dt, I) {
 const peutRentrer = () => CH.auCamp && (CH.rempli || (!CH.C.cible && CH.journal.length > 0));
 const agirCamp = () => CH.pres ? (agirLieu(CH.pres), null) : peutRentrer() ? finChasse(true) : null;
 function pleinCamp() {
-  const h = CH.h; if (CH.menace >= 2 || time < (CH.pleinT || 0) || (CH.res + CH.mag >= CH.A.res + CH.A.mag && CH.soins >= 2 && h.hp >= h.maxHp)) return;
-  CH.pleinT = time + 6; CH.res = CH.A.res + CH.A.mag - CH.mag; CH.soins = 2; h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages et repos.');
+  const h = CH.h; if (CH.menace >= 2 || time < (CH.pleinT || 0) || (CH.res + CH.mag >= CH.A.res + CH.A.mag && CH.soins >= 2 && CH.pieges >= 2 && CH.appats >= 2 && h.hp >= h.maxHp)) return;
+  CH.pleinT = time + 6; CH.res = CH.A.res + CH.A.mag - CH.mag; CH.soins = CH.pieges = CH.appats = 2; h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages, pièges, appâts et repos.');
 }
 function finChasse(ok) {
   const S = SAVE.chasse, k = CH.reg.contrat, brut = pointsChasse(), pts = ok ? brut : Math.round(brut * 0.4), r = { ok, pts, brut, journal: CH.journal, tirs: CH.tirs, touches: CH.touches, time, contrat: k, record: false, bonus: CH.bonus, tueur: CH.tueur };
