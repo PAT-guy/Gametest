@@ -1,0 +1,146 @@
+// ================= Outils communs =================
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, k) => a + (b - a) * k;
+const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Générateur pseudo-aléatoire à graine : même graine, même carte.
+function makeRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+// SIM vaut true pendant les batailles simulées sans affichage (tests d'équilibrage) :
+// ni effets, ni sons, ni animations.
+let SIM = false;
+
+// ================= Rendu pixel art =================
+// La scène est rendue en basse résolution puis agrandie sans lissage. Un shader
+// de sortie ajoute contours, tramage ordonné et palette fixe.
+const PIXEL = Math.min(innerWidth, innerHeight) < 500 ? 3 : 4;
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(1);
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.BasicShadowMap;
+renderer.domElement.id = 'vue';
+document.body.prepend(renderer.domElement);
+
+let lowW, lowH, rt;
+function makeTarget() {
+  lowW = Math.max(16, Math.floor(innerWidth / PIXEL));
+  lowH = Math.max(16, Math.floor(innerHeight / PIXEL));
+  if (rt) rt.dispose();
+  rt = new THREE.WebGLRenderTarget(lowW, lowH, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  rt.depthTexture = new THREE.DepthTexture(lowW, lowH);
+}
+makeTarget();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2a4a6b);
+
+let viewH = 30, camYaw = Math.PI / 4, camPitch = 0.68, shake = 0;
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 5, 160);
+const camTarget = new THREE.Vector3(0, 0, 0);
+function placeCamera() {
+  const a = innerWidth / innerHeight;
+  camera.left = -viewH * a / 2; camera.right = viewH * a / 2;
+  camera.top = viewH / 2; camera.bottom = -viewH / 2;
+  camera.updateProjectionMatrix();
+  camTarget.x = clamp(camTarget.x, -40, 40); camTarget.z = clamp(camTarget.z, -40, 40);
+  const sx = shake > 0 ? rnd(-shake, shake) : 0, sy = shake > 0 ? rnd(-shake, shake) : 0;
+  const dist = 60, p = camPitch;
+  camera.position.set(
+    camTarget.x + sx + Math.sin(camYaw) * Math.cos(p) * dist,
+    camTarget.y + sy + Math.sin(p) * dist,
+    camTarget.z + Math.cos(camYaw) * Math.cos(p) * dist);
+  camera.lookAt(camTarget.x + sx, camTarget.y + sy, camTarget.z);
+  camera.updateMatrixWorld();
+}
+
+const hemi = new THREE.HemisphereLight(0xcfe4ff, 0x5a5a3a, 1.1);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d0, 2.4);
+sun.position.set(25, 40, 15);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 120 });
+sun.shadow.bias = -0.002;
+scene.add(sun);
+
+const PALETTE_HEX = [
+  '#1a1c2c', '#3b2a22', '#5d3b2a', '#8a5a3a', '#b8814e', '#e0b07a', '#f4e8c1',
+  '#23331f', '#2f4a26', '#3e6b2f', '#5a8a3a', '#7fae48', '#a8cc62',
+  '#2a4a6b', '#3b6d8f', '#5a9ab8', '#8cc5d6',
+  '#5a1e1e', '#8e2c25', '#c4452e', '#e8743b', '#d9622b',
+  '#f2c14e', '#ffe08a',
+  '#4a4a52', '#6e6e78', '#9a9aa2', '#c8c8cc',
+  '#6b5a3e', '#8f7d52', '#4a3a5a', '#ffffff',
+];
+const paletteRGB = PALETTE_HEX.map(h => { const c = parseInt(h.slice(1), 16); return [(c >> 16) & 255, (c >> 8) & 255, c & 255]; });
+const palette = paletteRGB.map(c => new THREE.Vector3(c[0] / 255, c[1] / 255, c[2] / 255));
+
+const postMat = new THREE.ShaderMaterial({
+  uniforms: {
+    tColor: { value: null }, tDepth: { value: null },
+    res: { value: new THREE.Vector2() }, palette: { value: palette },
+    fog: { value: 0 }, flash: { value: 0 },
+  },
+  defines: { PN: palette.length },
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tColor; uniform sampler2D tDepth;
+    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash;
+    varying vec2 vUv;
+    float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+    float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
+    void main() {
+      vec2 p = floor(vUv * res); vec2 uv = (p + 0.5) / res; vec2 px = 1.0 / res;
+      float d = texture2D(tDepth, uv).r;
+      float dl = texture2D(tDepth, uv - vec2(px.x, 0.0)).r;
+      float dr = texture2D(tDepth, uv + vec2(px.x, 0.0)).r;
+      float du = texture2D(tDepth, uv + vec2(0.0, px.y)).r;
+      float dd = texture2D(tDepth, uv - vec2(0.0, px.y)).r;
+      float diff = max(max(d - dl, d - dr), max(d - du, d - dd));
+      vec3 c = pow(texture2D(tColor, uv).rgb, vec3(1.0 / 2.2));
+      if (diff > 0.012) c *= 0.32;
+      if (fog > 0.0) {
+        float k = fog * clamp(length(vUv - 0.5) * 1.5 + (d - 0.35) * 0.8, 0.0, 1.0);
+        c = mix(c, vec3(0.62, 0.64, 0.66), step(bayer4(p), k * 1.05) * 0.75 + k * 0.2);
+      }
+      c = mix(c, vec3(1.0), flash);
+      c += (bayer4(p) - 0.5) * 0.03;
+      vec3 best = palette[0]; float bd = 1e9;
+      for (int i = 0; i < PN; i++) { vec3 q = c - palette[i]; float dist = dot(q, q); if (dist < bd) { bd = dist; best = palette[i]; } }
+      gl_FragColor = vec4(best, 1.0);
+    }`,
+});
+const postScene = new THREE.Scene();
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+// Calque 2D au-dessus de la vue : barres de vie, sélection, alertes, dégâts, pluie.
+const ov = $('calque'), ox = ov.getContext('2d');
+const OVS = 2;
+function sizeOverlay() { ov.width = Math.ceil(innerWidth / OVS); ov.height = Math.ceil(innerHeight / OVS); }
+sizeOverlay();
+const _pv = new THREE.Vector3();
+function toScreen(x, y, z) { // coordonnées en pixels du calque
+  _pv.set(x, y, z).project(camera);
+  return { x: (_pv.x + 1) / 2 * ov.width, y: (1 - _pv.y) / 2 * ov.height };
+}
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); makeTarget(); sizeOverlay(); placeCamera(); });
+
+function renderScene() {
+  renderer.setRenderTarget(rt);
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  postMat.uniforms.tColor.value = rt.texture;
+  postMat.uniforms.tDepth.value = rt.depthTexture;
+  postMat.uniforms.res.value.set(lowW, lowH);
+  renderer.render(postScene, postCam);
+}
+const lambert = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+function shadowed(m) { m.castShadow = true; m.receiveShadow = true; return m; }
+placeCamera();

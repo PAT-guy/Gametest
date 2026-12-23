@@ -1,0 +1,241 @@
+// ================= Portraits =================
+const icons = {}, iconScene = new THREE.Scene(), iconRT = new THREE.WebGLRenderTarget(48, 48, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), iconCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
+iconScene.add(new THREE.HemisphereLight(0xffffff, 0x6a6a5a, 1.6)); { const l = new THREE.DirectionalLight(0xfff0d0, 2.4); l.position.set(3, 5, 4); iconScene.add(l); }
+function icon(type) {
+  if (icons[type]) return icons[type];
+  const m = makeMesh(type); m.rotation.y = 0.9; iconScene.add(m); m.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), r = Math.max(s.x, s.y, s.z) * 0.52;
+  iconCam.left = iconCam.bottom = -r; iconCam.right = iconCam.top = r; iconCam.position.set(c.x, c.y + 12, c.z + 30); iconCam.lookAt(c); iconCam.updateProjectionMatrix();
+  const old = renderer.getClearAlpha(), oc = renderer.getClearColor(new THREE.Color()); renderer.setClearColor(0, 0); renderer.setRenderTarget(iconRT); renderer.clear(); renderer.render(iconScene, iconCam);
+  const px = new Uint8Array(48 * 48 * 4); renderer.readRenderTargetPixels(iconRT, 0, 0, 48, 48, px); renderer.setRenderTarget(null); renderer.setClearColor(oc, old); iconScene.remove(m);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 48; const x = cv.getContext('2d'), im = x.createImageData(48, 48), g = v => Math.pow(v / 255, 1 / 2.2) * 255;
+  for (let i = 0; i < 48; i++) for (let j = 0; j < 48; j++) { const a = ((47 - i) * 48 + j) * 4, o = (i * 48 + j) * 4; if (px[a + 3] < 128) continue; const R = g(px[a]), G = g(px[a + 1]), Bl = g(px[a + 2]); let best = 0, bd = 1e9; paletteRGB.forEach((p, k) => { const d = (p[0] - R) ** 2 + (p[1] - G) ** 2 + (p[2] - Bl) ** 2; if (d < bd) { bd = d; best = k; } }); im.data[o] = paletteRGB[best][0]; im.data[o + 1] = paletteRGB[best][1]; im.data[o + 2] = paletteRGB[best][2]; im.data[o + 3] = 255; }
+  x.putImageData(im, 0, 0); return icons[type] = cv.toDataURL();
+}
+const img = t => `<img src="${icon(t)}" alt="">`;
+
+// ================= Messages et écrans =================
+let msgTimer = 0;
+function say(text, t = 2.8) { if (SIM) return; $('msg').textContent = text; msgTimer = t; }
+let page = '';
+function show(id, html, narrow) { page = id; const p = $('page'); p.className = 'panel' + (narrow ? ' etroit' : ''); p.innerHTML = html; p.scrollTop = 0; $('ecran').style.display = 'flex'; }
+function hideScreen() { page = ''; $('ecran').style.display = 'none'; }
+const on = (id, f) => { const e = $(id); if (e) e.onclick = ev => { snd('clic'); f(ev); }; };
+const opts = (name, list, cur) => `<div class="rang" data-g="${name}">` + list.map(([v, l, t]) => `<button class="pxb${v === cur ? ' on' : ''}" data-v="${v}" id="${name}_${v}" title="${esc(t || '')}">${esc(l)}</button>`).join('') + '</div>';
+function bindOpts(obj, after) { document.querySelectorAll('#page [data-g]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { obj[g.dataset.g] = b.dataset.v; snd('clic'); after(g.dataset.g); })); }
+
+function showMenu() {
+  phase = 'menu'; setPointVisible(false); setEscortLine(false); clearAll(); gameMode = 'elim'; setBars();
+  if (!mapReady) { applyMap({ map: 'vallee' }); mapReady = true; }
+  setWeather('clair'); autoArmy('hunters', 'player', 60); autoArmy('dinos', 'ai', 60);
+  viewH = 36; camTarget.set(0, 0, 0); placeCamera();
+  const w = Object.keys(SAVE.ach).length;
+  show('menu', `<h1>BATAILLE DE DINOSAURES</h1><p class="dim">Compose ton armée, place-la, commande-la.</p><div class="menu">
+    <button class="pxb large go" id="mLibre">Bataille libre</button>
+    <button class="pxb" id="mCamp">Campagne${SAVE.camp && !SAVE.camp.over ? ' (tour ' + SAVE.camp.turn + ')' : ''}</button><button class="pxb" id="mDefi">Défi du jour</button>
+    <button class="pxb" id="mTuto">Apprendre à jouer</button><button class="pxb" id="mFiches">Fiches des unités</button>
+    <button class="pxb" id="mEdit">Éditeur de carte</button><button class="pxb" id="mPalm">Palmarès (${w}/${Object.keys(ACH).length})</button>
+    <button class="pxb" id="mOpt">Options</button><button class="pxb" id="mSave">Sauvegarde</button></div>${saveOk ? '' : '<p class="mal">Ce navigateur refuse la sauvegarde : ta progression sera perdue à la fermeture.</p>'}`, true);
+  on('mLibre', showSkirmish); on('mCamp', showCampaign); on('mDefi', showDaily); on('mTuto', startTuto); on('mFiches', () => showCodex()); on('mEdit', openEditor); on('mPalm', showPalmares); on('mOpt', showOptions); on('mSave', showSave);
+}
+let mapReady = false;
+function applyMap(c) {
+  if (c.map === 'perso') { const m = SAVE.maps[c.slot || 0]; if (m) { buildMap(decodeMap(m)); currentMap = 'perso'; return; } c.map = 'vallee'; }
+  if (c.map && MAPS[c.map]) { buildMap(MAPS[c.map]); currentMap = c.map; } else { buildMap(randomMap(c.seed || 1)); currentMap = 'alea'; }
+  mapReady = true;
+}
+
+// ---- Bataille libre ----
+const SK = { player: 'hunters', enemy: 'dinos', map: 'vallee', mode: 'point', weather: 'clair', diff: 'normal', events: 'oui', seed: 1 + Math.floor(rnd(9999)) };
+function showSkirmish() {
+  const maps = Object.entries(MAPS).map(([k, m]) => [k, m.name, m.desc]).concat([['alea', 'Générée', 'Une carte neuve à partir d\'un numéro']], SAVE.maps.map((m, i) => m ? ['perso' + i, m.n, 'Ta carte'] : null).filter(Boolean));
+  const m = MAPS[SK.map];
+  show('libre', `<h2>Bataille libre</h2><div class="duo"><div>
+    <h3>Ton camp</h3>${opts('player', [['hunters', 'Chasseurs'], ['dinos', 'Dinosaures']], SK.player)}
+    <h3>Adversaire</h3>${opts('enemy', [['dinos', 'Dinosaures'], ['hunters', 'Chasseurs']], SK.enemy)}
+    <h3>Carte</h3>${opts('map', maps, SK.map)}${SK.map === 'alea' ? `<div class="rang">Numéro <input id="seed" size="6" value="${SK.seed}" inputmode="numeric"><button class="pxb mini" id="reseed">Autre</button></div>` : ''}
+    <h3>Mode</h3>${opts('mode', Object.entries(MODES).map(([k, v]) => [k, v.name]), SK.mode)}</div><div>
+    <h3>Météo</h3>${opts('weather', Object.entries(WEATHER).map(([k, v]) => [k, v.name]).concat([['hasard', 'Au hasard']]), SK.weather)}
+    <h3>Difficulté</h3>${opts('diff', Object.entries(DIFF).map(([k, v]) => [k, v.name]), SK.diff)}
+    <h3>Événements imprévus</h3>${opts('events', [['oui', 'Oui'], ['non', 'Non']], SK.events)}
+    <p style="margin-top:14px"><span class="or">${MODES[SK.mode].name}.</span> ${MODES[SK.mode].desc}</p>
+    <p class="dim">${m ? m.desc : SK.map === 'alea' ? 'Relief, rivière, ponts et grottes sont tirés du numéro.' : 'Carte dessinée par toi.'}</p>
+    <p class="dim">${SK.weather === 'hasard' ? 'La météo sera une surprise.' : WEATHER[SK.weather].desc}</p>
+    <p class="dim">${{ facile: 'L\'ennemi a 20 % de budget en moins et joue naïvement.', normal: 'Budgets égaux. L\'ennemi s\'adapte un peu à tes dernières armées.', difficile: 'L\'ennemi a 12 % de budget en plus et contre tes habitudes.', expert: 'L\'ennemi a 25 % de budget en plus et se construit contre tes dernières armées.' }[SK.diff]}</p></div></div>
+    <div class="pied"><button class="pxb" id="retour">Retour</button><button class="pxb go" id="go">Préparer la bataille</button></div>`);
+  bindOpts(SK, showSkirmish); on('retour', showMenu);
+  on('reseed', () => { SK.seed = 1 + Math.floor(rnd(99999)); showSkirmish(); });
+  const s = $('seed'); if (s) s.onchange = () => { SK.seed = clamp(parseInt(s.value) || 1, 1, 9999999); };
+  on('go', () => { const c = { player: SK.player, enemy: SK.enemy, mode: SK.mode, diff: SK.diff, events: SK.events === 'oui', weather: SK.weather === 'hasard' ? pick(Object.keys(WEATHER)) : SK.weather, seed: SK.seed }; if (SK.map.startsWith('perso')) { c.map = 'perso'; c.slot = +SK.map[5]; } else c.map = SK.map === 'alea' ? null : SK.map; prepare(c); });
+}
+
+// ---- Déploiement ----
+let budget = BUDGET, selectedType = null, playerTeam = null, lastCfg = null, armyOrder = 'attack';
+function prepare(c) {
+  lastCfg = Object.assign({}, c); if (!c.sameMap) applyMap(c); setWeather(c.weather || 'clair');
+  c.foes = c.foes || SAVE.hist[c.player].slice(-3).flat(); setupBattle(c);
+  playerTeam = c.player; budget = c.budget || BUDGET; phase = 'deploy'; hideScreen(); setBars();
+  setPointVisible(gameMode === 'point'); if (gameMode === 'escort') setEscortLine(true);
+  zoneOutline(playerZone(), 0xffe08a);
+  if (gameMode === 'ambush') { zoneLines.push(circleLine(AMBUSH_CAMP.x, AMBUSH_CAMP.z, AMBUSH_NOPLACE, 0xc4452e)); } else if (gameMode !== 'waves') zoneOutline(ZONES.ai, 0xc4452e);
+  selectedType = cardTypes()[0]; buildCards();
+  viewH = gameMode === 'ambush' ? 56 : 42; camYaw = Math.PI / 4; camTarget.set(5, 0, gameMode === 'ambush' ? 0 : 11); placeCamera();
+  say(MODES[gameMode].desc + (gameMode === 'ambush' ? '' : ' Place ton armée dans la zone jaune.'), 6);
+}
+const reserve = t => SAVE.camp.army.filter(v => v.type === t && !v.out && !units.some(u => u.vet === v)).sort((a, b) => b.lvl - a.lvl);
+function cardTypes() { if (B.camp) return ROSTER[playerTeam].filter(t => SAVE.camp.army.some(v => v.type === t && !v.out) && roster(playerTeam).includes(t)); return roster(playerTeam).filter(t => !B.allow || B.allow.includes(t)); }
+function buildCards() {
+  const box = $('cards'); box.innerHTML = '';
+  for (const t of cardTypes()) {
+    const d = DEFS[t], n = units.filter(u => u.owner === 'player' && u.type === t && !u.def.building).length, c = document.createElement('div'), left = B.camp ? reserve(t).length : 0;
+    c.className = 'card panel' + (t === selectedType ? ' sel' : '') + (d.cost > budget || (B.camp && !left) ? ' cher' : ''); c.dataset.t = t;
+    c.innerHTML = `<b>${d.label}</b>${img(t)}<span class="c"><i>${d.cost}</i><br>${B.camp ? n + '/' + (n + left) : '×' + n}</span>`;
+    c.onclick = () => { selectedType = t; buildCards(); }; c.onpointerenter = () => fiche(t); box.appendChild(c);
+  }
+  $('btnLaunch').disabled = !units.some(u => u.owner === 'player' && fighter(u)); fiche(selectedType);
+}
+const gauge = (l, v, max, txt) => `<div class="jauge"><span>${l}</span><i style="--v:${Math.round(clamp(v / max, 0, 1) * 100)}%"></i><span>${txt || v}</span></div>`;
+function ficheHtml(t) { const d = DEFS[t], a = d.abil && ABIL[d.abil]; return `${img(t)}<b>${d.label}</b><br><span class="dim">${d.tag || (d.ranged ? 'Distance' : 'Mêlée')} · coût ${d.cost}</span><div style="clear:both">${gauge('Vie', d.hp, 45)}${gauge('Dégâts', d.damage, 6)}${gauge('Cadence', d.cooldown > 50 ? 0 : 1 / d.cooldown, 3.5, d.cooldown > 50 ? '0' : (1 / d.cooldown / CD_MULT).toFixed(1).replace('.', ',') + '/s')}${gauge('Portée', d.range, 32)}${gauge('Vitesse', d.speed, 10)}</div><p style="margin:6px 0 0">${d.desc}</p>${a ? `<p style="margin:4px 0 0" class="or">${a.label} : <span style="color:#f4e8c1">${a.desc}</span></p>` : ''}`; }
+function fiche(t) { const f = $('fiche'); if (!t || phase !== 'deploy') { f.style.display = 'none'; return; } f.innerHTML = ficheHtml(t); f.style.display = 'block'; }
+$('btnAuto').onclick = () => {
+  if (B.camp) { for (const v of SAVE.camp.army.filter(v => !v.out && !units.some(u => u.vet === v)).sort((a, b) => b.lvl - a.lvl || DEFS[b.type].cost - DEFS[a.type].cost)) if (DEFS[v.type].cost <= budget && cardTypes().includes(v.type)) { autoArmy(playerTeam, 'player', 0, { forced: [v] }); if (autoArmy.last.length) budget -= DEFS[v.type].cost; } }
+  else if (B.allow) { for (let i = 0; i < 40; i++) { const L = B.allow.filter(t => DEFS[t].cost <= budget); if (!L.length) break; const t = pick(L); autoArmy(playerTeam, 'player', 0, { forced: [t] }); if (autoArmy.last.length) budget -= DEFS[t].cost; } }
+  else { const n = units.length, b = budget; autoArmy(playerTeam, 'player', budget); budget = b - units.slice(n).reduce((s, u) => s + u.def.cost, 0); }
+  buildCards();
+};
+function clearPlayer() { units.filter(u => u.owner === 'player' && !u.def.convoy && !u.def.building).forEach(removeUnit); budget = B.budget || BUDGET; }
+$('btnClear').onclick = () => { clearPlayer(); buildCards(); };
+$('btnSaveArmy').onclick = () => { SAVE.armies[playerTeam] = units.filter(u => u.owner === 'player' && !u.def.passive || u.owner === 'player' && u.def.wall).map(u => [u.type, +u.x.toFixed(1), +u.z.toFixed(1)]); save(); say(saveOk ? 'Armée gardée : ' + SAVE.armies[playerTeam].length + ' unités.' : 'Sauvegarde refusée par le navigateur.'); };
+$('btnLoadArmy').onclick = () => {
+  const A = SAVE.armies[playerTeam]; if (!A || !A.length) { say('Aucune armée gardée pour ce camp.'); return; } if (B.camp) { say('En campagne, l\'armée vient de tes effectifs.'); return; }
+  clearPlayer(); let miss = 0; for (const [t, x, z] of A) { if (!cardTypes().includes(t) || DEFS[t].cost > budget) { miss++; continue; } if (!canPlace(t, x, z, playerZone())) addUnit(t, x, z, 'player'); else { autoArmy(playerTeam, 'player', 0, { forced: [t] }); if (!autoArmy.last.length) { miss++; continue; } } budget -= DEFS[t].cost; }
+  buildCards(); if (miss) say(miss + ' unité(s) n\'ont pas pu être placées ici.');
+};
+$('btnQuit').onclick = () => { if (B.camp) showCampaign(); else if (B.daily) showDaily(); else { showMenu(); showSkirmish(); } };
+$('btnLaunch').onclick = launch;
+function placeAt(p) {
+  if (!p || !selectedType) return; const d = DEFS[selectedType];
+  if (d.cost > budget) { say('Budget insuffisant.'); return; }
+  let vet = null; if (B.camp) { vet = reserve(selectedType)[0]; if (!vet) { say('Plus de réserve pour cette unité.'); return; } }
+  const err = canPlace(selectedType, p.x, p.z, playerZone()); if (err) { say(err); return; }
+  const u = addUnit(selectedType, p.x, p.z, 'player', vet); budget -= d.cost; dust(p.x, p.z, 3); snd('clic'); buildCards();
+}
+function removeAt(p) { const u = p && unitNear(p, o => o.owner === 'player' && !o.def.convoy && !o.def.building, 1); if (!u) return; budget += u.def.cost; removeUnit(u); buildCards(); }
+function launch() {
+  if (!units.some(u => u.owner === 'player' && fighter(u))) return;
+  zoneLines.forEach(l => scene.remove(l)); zoneLines = [];
+  if (!B.camp && !B.tuto) { const H = SAVE.hist[playerTeam]; H.push(typesOf('player')); while (H.length > 3) H.shift(); }
+  startBattle(); armyOrder = 'attack'; paused = false; gameSpeed = 1; heat = 0.2;
+  if (gameMode === 'ambush') { armyOrder = 'sneak'; units.forEach(u => { if (u.owner === 'player') u.ord = { k: 'sneak', stay: false }; }); }
+  viewH = 40; camTarget.set(0, 0, gameMode === 'waves' ? 8 : 0); placeCamera(); setBars(); buildRfBar(); syncBar();
+  say(gameMode === 'ambush' ? 'Ton armée approche en silence. Passe en Charge pour frapper.' : 'Général adverse : ' + PERSO[brain.perso].name + ', ' + PERSO[brain.perso].desc + '.', 5);
+}
+function setBars() {
+  const f = (id, v, d = 'flex') => { $(id).style.display = v ? d : 'none'; };
+  f('deploy', phase === 'deploy'); f('battlebar', phase === 'battle'); f('renforts', phase === 'battle' && rfOn(), 'block'); f('editbar', phase === 'edit'); if (phase !== 'deploy') $('fiche').style.display = 'none'; if (phase !== 'battle') $('selbox').style.display = 'none';
+  const touch = matchMedia('(pointer: coarse)').matches;
+  $('help').innerHTML = phase === 'deploy' ? 'Clic : placer · Clic droit : retirer<br>Glisser : caméra · Molette : zoom<br>A / E : tourner' : phase === 'battle' ? (touch ? '' : 'Clic ou cadre : choisir · Clic droit : aller, attaquer<br>Maj + clic droit : ajouter une étape · Alt : sans combattre<br>Clic droit glissé ou ZQSD : caméra · A / E : tourner<br>Maj + 1 à 5 : créer un groupe · 1 à 5 : le rappeler') : '';
+  $('help').style.bottom = phase === 'deploy' ? '215px' : '62px';
+  if (phase === 'menu' || phase === 'over') $('hud').innerHTML = '';
+}
+
+// ---- Tableau de bord ----
+const clock = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function windArrow() { const a = Math.atan2(wind.x, wind.z) - camYaw; return ['↓', '↘', '→', '↗', '↑', '↖', '←', '↙'][((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]; }
+function updateHud() {
+  if (phase !== 'battle' && phase !== 'deploy') return;
+  const n = o => fighters(o).length; let h = '';
+  if (phase === 'deploy') h += `${B.camp ? 'LIMITE' : 'BUDGET'} : ${budget} / ${B.budget || BUDGET}<br>`;
+  h += `TOI (${FACTION[B.player]}) : ${n('player')}<br>ENNEMI (${FACTION[B.enemy]}) : ${n('ai')}`;
+  if (gameMode === 'point') h += `<br>POINT : ${Math.floor(hold.player)} s contre ${Math.floor(hold.ai)} s, but ${HOLD_GOAL} s` + (phase === 'battle' ? ` · ${clock(TIME_LIMIT - time)}<br>${holder === 'player' ? 'Tu tiens le point' : holder === 'ai' ? 'L\'ennemi tient le point' : 'Point disputé'}` : '');
+  if (gameMode === 'ambush') { const L = units.filter(u => u.alive && u.owner === 'ai' && u.awareState), s = L.filter(u => u.awareState === 'dort').length, i = L.filter(u => u.awareState === 'idle').length; h += `<br>CAMP : ${s} endormis, ${i} de garde, ${L.length - s - i} en alerte`; }
+  if (gameMode === 'escort' && convoy) h += `<br>${convoy.owner === 'player' ? 'TON CONVOI' : 'CONVOI ENNEMI'} : ${Math.ceil(convoy.hp)} / ${convoy.maxHp} PV, ${Math.max(0, Math.round(Math.abs(escortGoalZ() - convoy.z)))} m` + (phase === 'battle' ? ' · ' + clock(ESCORT_LIMIT - time) : '');
+  if (gameMode === 'camp') h += `<br>BÂTIMENTS : ${units.filter(u => u.alive && u.def.building && u.owner === 'ai').length} restants · ${clock(CAMP_LIMIT - time)}`;
+  if (gameMode === 'waves') h += `<br>VAGUE ${wave} / ${WAVES}${wave < WAVES && phase === 'battle' ? ' · suivante ' + clock(waveT) : ''}<br>BASE : ${base ? Math.ceil(Math.max(0, base.hp)) : 0} / 45 PV`;
+  if (gameMode === 'boss') { const b = units.find(u => u.def.boss); h += b ? `<br>${b.def.label.toUpperCase()} : ${Math.ceil(b.hp)} / ${Math.round(b.maxHp)} PV · ${clock(ELIM_LIMIT - time)}` : ''; }
+  if (gameMode === 'elim' && phase === 'battle') h += `<br>TEMPS : ${clock(ELIM_LIMIT - time)}`;
+  h += `<br><span style="color:#8cc5d6">${WX.name}${gameMode === 'ambush' || fireCount ? ' · vent ' + windArrow() : ''}</span>`;
+  if (OPT.fps) h += `<br>${Math.round(fps)} images/s · ${units.length} unités · ${renderer.info.render.calls} dessins`;
+  $('hud').innerHTML = h;
+  if (phase === 'battle') { updateRf(); updateSel(); }
+}
+function buildRfBar() { const box = $('renforts'); if (!rfOn()) return; const L = roster(playerTeam).filter(t => !DEFS[t].fixed && t !== 'camion' && (!B.allow || B.allow.includes(t))); box.innerHTML = '<div class="px" id="rfT"></div><div class="l">' + L.map(t => `<button class="rfb" data-t="${t}" title="${esc(DEFS[t].label)}">${img(t)}${DEFS[t].cost}</button>`).join('') + '</div>'; box.querySelectorAll('.rfb').forEach(b => b.onclick = () => { if (buyRf('player', b.dataset.t)) say(DEFS[b.dataset.t].label + ' en route.'); }); }
+function updateRf() { if (!rfOn() || !$('rfT')) return; const r = rf.player; $('rfT').textContent = `RENFORTS ${Math.floor(r.pts)} pts · reste ${rf.cap - r.spent}`; document.querySelectorAll('.rfb').forEach(b => { const c = DEFS[b.dataset.t].cost; b.disabled = c > r.pts || r.spent + c > rf.cap; }); }
+
+// ---- Fin de bataille ----
+let overT = 0, overRes = null;
+function endBattle(w) {
+  const all = units.filter(u => (u.owner === 'player' || u.owner === 'ai') && !u.def.passive && !u.def.trap), mine = all.filter(u => u.owner === 'player'), best = all.slice().sort((a, b) => b.kills * 6 + b.dealt + b.healed - a.kills * 6 - a.dealt - a.healed)[0];
+  const r = { w, won: w === 'player', mode: gameMode, map: currentMap, diff: brain.diff, time, total: mine.length, lost: mine.filter(u => !u.alive && !u.fled).length, fled: mine.filter(u => u.fled).length, killed: all.filter(u => u.owner === 'ai' && !u.alive).length, best, types: mine.map(u => u.type), daily: B.daily, camp: !!B.camp };
+  phase = 'over'; overT = 2.2; overRes = r; setBars(); setPointVisible(false); setEscortLine(false); selection.clear(); aim = null;
+  snd(r.won ? 'victoire' : 'defaite'); say(r.won ? 'VICTOIRE' : w === 'draw' ? 'ÉGALITÉ' : 'DÉFAITE', 2.2);
+  const S = SAVE.stats; S.games++; S.kills += r.killed; S.lost += r.lost; S.time += Math.round(time);
+  if (r.won) { S.wins++; S.by[playerTeam] = (S.by[playerTeam] || 0) + 1; S.modes[gameMode] = (S.modes[gameMode] || 0) + 1; S.maps[currentMap] = (S.maps[currentMap] || 0) + 1; }
+  if (B.daily) { r.score = Math.max(0, Math.round((r.won ? 1000 : 0) + strength('player') * 6 + r.killed * 15 - time)); r.record = !SAVE.daily[B.daily] || r.score > SAVE.daily[B.daily]; if (r.record) SAVE.daily[B.daily] = r.score; }
+  r.notes = B.camp ? campResult(r) : []; r.ach = checkAch(r); save();
+}
+function showResult() {
+  const r = overRes, rows = o => units.filter(u => u.owner === o && !u.def.passive && !u.def.trap && (u.dealt || u.healed || u.kills)).sort((a, b) => b.dealt + b.healed - a.dealt - a.healed).slice(0, 6).map(u => `<tr><td>${u.vet ? esc(u.vet.name) + ', ' : ''}${u.def.label}</td><td>${Math.round(u.dealt)}</td><td>${u.kills}</td><td>${u.alive ? 'debout' : u.fled ? 'en fuite' : 'tombé'}</td></tr>`).join('');
+  const T = '<tr><th>Unité</th><th>Dégâts</th><th>Victimes</th><th></th></tr>';
+  show('fin', `<h1 class="${r.won ? 'bon' : 'mal'}">${r.won ? 'VICTOIRE' : r.w === 'draw' ? 'ÉGALITÉ' : 'DÉFAITE'}</h1>
+    <p>${clock(r.time)} de combat · pertes ${r.lost} sur ${r.total}${r.fled ? ' (et ' + r.fled + ' en fuite)' : ''} · ennemis éliminés ${r.killed}${r.score !== undefined ? ` · <span class="or">score ${r.score}${r.record ? ', ton record du jour' : ''}</span>` : ''}</p>
+    ${r.best ? `<div class="rang">${img(r.best.type).replace('<img', '<img style="width:72px;image-rendering:pixelated"')}<div><span class="or">Meilleure unité</span><br>${r.best.vet ? esc(r.best.vet.name) + ', ' : ''}${r.best.def.label} ${r.best.owner === 'player' ? '(à toi)' : '(ennemi)'} : ${Math.round(r.best.dealt)} dégâts, ${r.best.kills} victime(s)${r.best.healed > 1 ? ', ' + Math.round(r.best.healed) + ' PV soignés' : ''}</div></div>` : ''}
+    <div class="duo" style="grid-template-columns:1fr 1fr"><div><h3>Ton armée</h3><table>${T}${rows('player')}</table></div><div><h3>Armée adverse</h3><table>${T}${rows('ai')}</table></div></div>
+    ${r.notes.length ? '<h3>Campagne</h3><p>' + r.notes.map(esc).join('<br>') + '</p>' : ''}${r.ach.length ? `<p class="or">Succès débloqué : ${r.ach.map(esc).join(', ')}</p>` : ''}
+    <div class="pied"><button class="pxb" id="fMenu">Menu</button>${B.camp ? '<button class="pxb go" id="fCamp">Carte de campagne</button>' : '<button class="pxb" id="fAutre">Changer les réglages</button><button class="pxb go" id="fRe">Rejouer</button>'}</div>`);
+  on('fMenu', showMenu); on('fCamp', showCampaign); on('fAutre', () => { showMenu(); B.daily ? showDaily() : showSkirmish(); }); on('fRe', () => prepare(Object.assign({}, lastCfg, { foes: null })));
+}
+
+// ---- Campagne ----
+let campSel = null;
+function showCampaign() {
+  if (phase !== 'menu') showMenu(); const C = SAVE.camp;
+  if (!C) { const N = { side: 'hunters', diff: 'normal' }; const draw = () => { show('camp0', `<h2>Nouvelle campagne</h2><p>Douze régions à conquérir. Tes unités portent un nom, gagnent de l'expérience et meurent pour de bon. L'ennemi contre-attaque.</p><h3>Ton camp</h3>${opts('side', [['hunters', 'Chasseurs'], ['dinos', 'Dinosaures']], N.side)}<h3>Difficulté</h3>${opts('diff', Object.entries(DIFF).map(([k, v]) => [k, v.name]), N.diff)}<div class="pied"><button class="pxb" id="retour">Retour</button><button class="pxb go" id="go">Commencer</button></div>`, true); bindOpts(N, draw); on('retour', showMenu); on('go', () => { newCampaign(N.side, N.diff); showCampaign(); }); }; draw(); return; }
+  const links = REGIONS.flatMap(r => r.l.filter(j => j > r.id).map(j => `<line x1="${r.x}" y1="${r.y}" x2="${REGIONS[j].x}" y2="${REGIONS[j].y}" stroke="#8a5a3a" stroke-width="4" stroke-dasharray="7 5"/>`)).join('');
+  const dots = REGIONS.map(r => { const own = C.own[r.id], can = canAttack(C, r.id); return `<g data-r="${r.id}" style="cursor:pointer"><rect x="${r.x - 17}" y="${r.y - 17}" width="34" height="34" fill="${C.pend === r.id ? '#e8743b' : own ? '#3b6d8f' : '#8e2c25'}" stroke="${campSel === r.id ? '#ffffff' : can ? '#ffe08a' : '#1a1c2c'}" stroke-width="4"/><text x="${r.x}" y="${r.y + 5}" text-anchor="middle" style="font-size:14px">${r.g}</text><text x="${r.x}" y="${r.y + 32}" text-anchor="middle">${r.n}</text></g>`; }).join('');
+  const s = campSel, R = s === null ? null : REGIONS[s], cap = C.army.length, up = C.army.slice().sort((a, b) => b.lvl - a.lvl || b.xp - a.xp);
+  let act = '<p class="dim">Choisis une région cerclée de jaune pour l\'attaquer.</p>';
+  if (C.over) act = `<p class="${C.over === 'gagne' ? 'bon' : 'mal'}">${C.over === 'gagne' ? 'Toutes les régions sont à toi. Campagne gagnée au tour ' + C.turn + '.' : 'Tu n\'as plus de quoi te battre. Campagne perdue.'}</p>`;
+  else if (C.pend !== null) act = `<p class="mal">${REGIONS[C.pend].n} est attaquée !</p><div class="rang"><button class="pxb go" id="cDef">Défendre</button><button class="pxb non" id="cCede">Céder la région</button></div>`;
+  else if (R && !C.own[s]) act = `<p><b class="or">${R.n}</b><br>${MODES[R.mode].name}. ${MODES[R.mode].desc}<br>Force ennemie estimée : ${regionBudget(C, s)}. Revenu : ${R.g} par tour.</p>${canAttack(C, s) ? '<button class="pxb go" id="cAtt">Attaquer</button>' : '<p class="dim">Trop loin de tes régions.</p>'}`;
+  else if (R) act = `<p><b class="or">${R.n}</b> est à toi et rapporte ${R.g} par tour.</p>`;
+  show('camp', `<div class="pied" style="margin:0"><h2>Campagne, tour ${C.turn}</h2><b class="or">Trésor : ${C.money}</b></div><div class="duo"><div><svg viewBox="0 0 640 380" style="width:100%;background:#3e6b2f;border:3px solid #1a1c2c;box-sizing:border-box"><path d="M0 0H640V60Q560 20 470 60T300 20T120 60T0 40Z M0 380V330Q90 370 200 345T420 375T640 330V380Z" fill="#3b6d8f"/>${links}${dots}</svg>${act}<h3>Journal</h3><p class="dim">${C.log.slice(0, 5).map(esc).join('<br>')}</p></div>
+    <div><h3>Ton armée (${cap}), limite de déploiement ${campCap(C)}</h3><div style="max-height:230px;overflow:auto"><table>${up.map(v => `<tr><td>${esc(v.name)}</td><td>${DEFS[v.type].label}</td><td class="or">${'★'.repeat(v.lvl)}</td><td>${v.out ? '<span class="mal">blessé</span>' : v.kills + ' v.'}</td></tr>`).join('')}</table></div>
+    <h3>Recruter</h3><div class="grille" style="grid-template-columns:repeat(auto-fill,minmax(62px,1fr));max-height:200px;overflow:auto">${ROSTER[C.side].map(t => `<div class="unite${DEFS[t].cost > C.money ? ' off' : ''}" data-b="${t}" title="${esc(DEFS[t].label + ' : ' + DEFS[t].desc)}">${img(t).replace('<img', '<img style="width:44px;height:44px"')}<b>${DEFS[t].cost}</b></div>`).join('')}</div></div></div>
+    ${C.dead.length ? `<h3>Tombés au combat</h3><p class="dim">${C.dead.slice(0, 8).map(d => esc(d.name) + ' (' + DEFS[d.type].label + (d.lvl ? ', niveau ' + d.lvl : '') + ')').join(', ')}</p>` : ''}
+    <div class="pied"><button class="pxb" id="retour">Menu</button><button class="pxb non" id="cNew">Abandonner la campagne</button>${C.over || C.pend !== null ? '' : '<button class="pxb" id="cPass">Passer le tour</button>'}</div>`);
+  on('retour', showMenu); document.querySelectorAll('[data-r]').forEach(g => g.onclick = () => { campSel = +g.dataset.r; snd('clic'); showCampaign(); });
+  document.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { const t = b.dataset.b; if (DEFS[t].cost > C.money || C.over) return; C.money -= DEFS[t].cost; C.army.push(newVet(t)); snd('renfort'); save(); showCampaign(); });
+  on('cAtt', () => prepare(campCfg(s, false))); on('cDef', () => prepare(campCfg(C.pend, true)));
+  on('cCede', () => { C.own[C.pend] = 0; C.log.unshift(REGIONS[C.pend].n + ' est cédée.'); C.pend = null; campOver(); save(); showCampaign(); });
+  on('cPass', () => { C.army.forEach(v => { if (v.out) v.out--; }); endTurn(); campOver(); save(); showCampaign(); });
+  on('cNew', () => { const b = $('cNew'); if (b.dataset.ok) { SAVE.camp = null; campSel = null; save(); showCampaign(); } else { b.dataset.ok = 1; b.textContent = 'Confirmer l\'abandon'; } });
+}
+
+// ---- Défi, fiches, palmarès, options, sauvegarde ----
+function showDaily() {
+  if (phase !== 'menu') showMenu(); const c = dailyCfg(), s = SAVE.daily[c.daily];
+  show('defi', `<h2>Défi du ${new Date().toLocaleDateString('fr-FR')}</h2><p>Même carte, même adversaire et mêmes unités permises toute la journée.</p>
+    <p><span class="or">${MODES[c.mode].name}</span>, carte n° ${c.seed}, ${WX && WEATHER[c.weather].name.toLowerCase()}<br>${FACTION[c.player]} contre ${FACTION[c.enemy]}, général ${PERSO[c.perso].name}<br>Budget : ${c.budget}</p><h3>Unités permises</h3><div class="grille">${c.allow.map(t => `<div class="unite">${img(t)}<b>${DEFS[t].label}</b>${DEFS[t].cost}</div>`).join('')}</div><p>${s ? 'Ton record du jour : ' + s : 'Pas encore tenté.'}</p><div class="pied"><button class="pxb" id="retour">Retour</button><button class="pxb go" id="go">Relever le défi</button></div>`, true);
+  on('retour', showMenu); on('go', () => prepare(c));
+}
+let codexSel = 'raptor';
+function showCodex() {
+  const g = f => `<div class="grille">${ROSTER[f].map(t => `<div class="unite${t === codexSel ? ' on' : ''}" data-u="${t}">${img(t)}<b>${DEFS[t].label}</b></div>`).join('')}</div>`, d = DEFS[codexSel];
+  show('fiches', `<h2>Fiches des unités</h2><div class="duo"><div><h3>Dinosaures</h3>${g('dinos')}<h3>Chasseurs</h3>${g('hunters')}</div><div><div class="fx" style="position:sticky;top:0">${ficheHtml(codexSel).replace('<img', '<img style="width:110px;float:right;image-rendering:pixelated"')}<p class="dim">${[PREDATORS.has(codexSel) && 'Prédateur : +20 % de dégâts sur les herbivores.', PREY.has(codexSel) && 'Proie : perd courage près des grands prédateurs ennemis.', PACKERS.has(codexSel) && 'À trois ou plus, un chef mène la meute (étoile). Sa mort la démoralise.', d.radius >= 1.9 && d.speed && !d.fly && !d.waterOnly && 'Renverse les arbres.', d.radius <= 1 && !d.fixed && !d.fly && 'Passe par les grottes.', d.fearsTrex && 'Fuit tout T-Rex, même allié.', d.armor && 'Armure contre les tirs.'].filter(Boolean).join('<br>')}</p></div></div></div><div class="pied"><button class="pxb" id="retour">Retour</button></div>`);
+  on('retour', showMenu); document.querySelectorAll('[data-u]').forEach(e => e.onclick = () => { const s = $('page').scrollTop; codexSel = e.dataset.u; showCodex(); $('page').scrollTop = s; });
+}
+function showPalmares() {
+  const S = SAVE.stats; show('palmares', `<h2>Palmarès</h2><p>${S.games} batailles, ${S.wins} victoires${S.games ? ' (' + Math.round(S.wins / S.games * 100) + ' %)' : ''}. ${S.kills} ennemis éliminés, ${S.lost} unités perdues, ${Math.round(S.time / 60)} minutes de combat.</p><p class="dim">Par camp : chasseurs ${S.by.hunters || 0}, dinosaures ${S.by.dinos || 0}. Par mode : ${Object.entries(MODES).map(([k, m]) => m.name + ' ' + (S.modes[k] || 0)).join(', ')}.</p><h3>Succès</h3><div class="succes">${Object.entries(ACH).map(([k, a]) => `<div class="${SAVE.ach[k] ? 'ok' : ''}"><b>${a[0]}</b><br>${a[1]}</div>`).join('')}</div><div class="pied"><button class="pxb" id="retour">Retour</button></div>`); on('retour', showMenu);
+}
+function showOptions() {
+  const yn = [['1', 'Oui'], ['0', 'Non']], v = k => OPT[k] ? '1' : '0', vol = [['0', 'Coupé'], ['0.2', 'Bas'], ['0.4', 'Moyen'], ['0.7', 'Fort'], ['1', 'Max']];
+  show('options', `<h2>Options</h2><h3>Bruitages</h3>${opts('fx', vol, String(OPT.fx))}<h3>Musique</h3>${opts('mus', vol, String(OPT.mus))}<h3>Capacités lancées automatiquement</h3>${opts('autoAbil', yn, v('autoAbil'))}<h3>Renforts pendant la bataille</h3>${opts('reinf', yn, v('reinf'))}<h3>Barres de vie</h3>${opts('bars', yn, v('bars'))}<h3>Chiffres de dégâts</h3>${opts('numbers', yn, v('numbers'))}<h3>Mesures de performance</h3>${opts('fps', yn, v('fps'))}<div class="pied"><button class="pxb" id="retour">Retour</button></div>`, true);
+  const o = {}; bindOpts(o, k => { OPT[k] = k === 'fx' || k === 'mus' ? +o[k] : o[k] === '1'; VOL.fx = OPT.fx; VOL.mus = OPT.mus; setVolumes(); save(); showOptions(); }); on('retour', showMenu);
+}
+function showSave() {
+  show('save', `<h2>Sauvegarde</h2><p>La progression est gardée dans ce navigateur seulement. Pour la déplacer sur un autre appareil ou la mettre à l'abri, copie ce code.</p><textarea id="code" style="width:100%;height:110px;box-sizing:border-box" spellcheck="false"></textarea><p id="sMsg" class="or"></p><div class="rang" style="justify-content:center"><button class="pxb" id="sCopy">Copier mon code</button><button class="pxb" id="sLoad">Charger le code collé</button></div><div class="pied"><button class="pxb" id="retour">Retour</button></div>`, true);
+  $('code').value = btoa(unescape(encodeURIComponent(JSON.stringify(SAVE))));
+  on('sCopy', () => { $('code').select(); const ok = () => { $('sMsg').textContent = 'Code copié.'; }, ko = () => { $('sMsg').textContent = 'Copie refusée : sélectionne le texte et copie-le à la main.'; }; try { navigator.clipboard.writeText($('code').value).then(ok, ko); } catch (e) { ko(); } });
+  on('sLoad', () => { try { const o = JSON.parse(decodeURIComponent(escape(atob($('code').value.trim())))); if (!o || !o.stats) throw 0; SAVE = mergeSave(o); Object.assign(OPT, SAVE.opt); SAVE.opt = OPT; save(); $('sMsg').textContent = 'Progression chargée.'; } catch (e) { $('sMsg').textContent = 'Ce code n\'est pas valide.'; } }); on('retour', showMenu);
+}
