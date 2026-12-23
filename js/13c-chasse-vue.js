@@ -159,12 +159,12 @@ function chasseFrame(dt) {
 const htmlDe = {}; function pose1(id, h) { if (htmlDe[id] !== h) { htmlDe[id] = h; $(id).innerHTML = h; } }
 function majChasse() {
   const h = CH.h, C = CH.C, A = CH.A, F = CH.fait, touch = matchMedia('(pointer: coarse)').matches;
-  pose1('chBut', `<b class="or">${C.nom}</b>` + (C.cible ? Object.entries(C.cible).map(([t, n]) => `<div class="${(F[t] || 0) >= n ? 'bon' : ''}">${img(t)} ${DEFS[t].label} <b>${Math.min(n, F[t] || 0)} / ${n}</b></div>`).join('') : `<div>${CH.journal.length} prise(s)</div>`) + `<div class="dim">${pointsChasse()} points${CH.cycle ? ' · ' + texteHeure() : ''}</div>`);
+  pose1('chBut', `<b class="or">${C.nom}</b>` + (C.cible ? Object.entries(C.cible).map(([t, n]) => `<div class="${(F[t] || 0) >= n ? 'bon' : ''}">${img(t)} ${DEFS[t].label} <b>${Math.min(n, F[t] || 0)} / ${n}</b></div>`).join('') : C.lieux ? Object.entries(C.lieux).map(([k, n]) => `<div class="${faitLieux(k) >= n ? 'bon' : ''}">${LIEUX[k].ic} ${LIEUX[k].nom} <b>${Math.min(n, faitLieux(k))} / ${n}</b></div>`).join('') : `<div>${CH.journal.length} prise(s)</div>`) + `<div class="dim">${pointsChasse()} points${CH.cycle ? ' · ' + texteHeure() : ''}</div>`);
   const cib = C.cible ? Object.keys(C.cible)[0] : '';
   const m = CH.menace, et = m >= 2 ? ['mal', 'Attaqué'] : m >= 1 ? ['mal', 'Repéré'] : m > 0.35 ? ['or', 'Méfiance'] : ['bon', 'Discret'];
   pose1('chVie', `<div class="l"><b>${esc(LOOK.nom)}</b><span class="${et[0]}">${et[1]}</span></div><i class="vie" style="--v:${Math.round(h.hp / h.maxHp * 100)}%"></i><i class="souffle" style="--v:${Math.round(CH.souffle)}%"></i><div class="l dim"><span>Bandages ${CH.soins}${touch ? '' : ' (F)'}</span><span>${CH.bas ? 'Accroupi' : CH.court ? 'Course' : 'Debout'}${inGrass(h.x, h.z) ? ', herbes' : ''}</span></div><div class="l dim"><span>Pièges ${CH.pieges}${touch ? '' : ' (T)'}</span><span>Appâts ${CH.appats}${touch ? '' : ' (H)'}</span></div><div class="l dim"><span>Vu à ${Math.round(porteeVue(cib))} m</span><span>Bruit : ${Math.round(porteeOuie(cib))} m</span></div>`);
   pose1('chArme', `<span>${A.nom}</span><b>${CH.rec > 0 ? '...' : CH.mag}<small> / ${CH.res}</small></b>${touch ? '' : '<span class="dim">R recharger · V vue · Tab carte</span>'}`);
-  const inv = !h.alive ? '' : CH.pres ? (touch ? 'Toucher ici : ' : '<b>E</b> ') + LIEUX[CH.pres.k].e : peutRentrer() ? (touch ? 'Toucher ici : terminer la chasse' : '<b>E</b> terminer la chasse et rentrer') : CH.lu ? texteLu() : ''; $('chInvite').classList.toggle('info', !!CH.lu && !CH.pres && !peutRentrer()); pose1('chInvite', inv); $('chInvite').style.display = inv ? 'block' : 'none';
+  const inv = !h.alive ? '' : CH.pres ? (touch ? 'Toucher ici : ' : '<b>E</b> ') + LIEUX[CH.pres.k].e : peutRentrer() ? (touch ? 'Toucher ici : terminer la chasse' : '<b>E</b> terminer la chasse et rentrer') : CH.voisin ? (touch ? 'Toucher ici : ' : '<b>E</b> ') + 'parler à ' + PERSOS[CH.voisin.k].nom : CH.lu ? texteLu() : ''; $('chInvite').classList.toggle('info', !!CH.lu && !CH.pres && !CH.voisin && !peutRentrer()); pose1('chInvite', inv); $('chInvite').style.display = inv ? 'block' : 'none';
 }
 function texte(s, x, y, c, f = 'bold 10px monospace') { ox.font = f; ox.fillStyle = '#1a1c2c'; ox.fillText(s, x + 1, y + 1); ox.fillStyle = c; ox.fillText(s, x, y); }
 function drawChasse(dt) {
@@ -205,7 +205,7 @@ const TEINTES = {
   etoffe: [0xb8814e, 0x6b5a3e, 0x5d3b2a, 0x3e6b2f, 0x5a8a3a, 0x3b6d8f, 0x8e2c25, 0xe8743b, 0xf2c14e, 0x4a3a5a, 0x4a4a52, 0xf4e8c1],
 };
 const nuancier = (name, list, cur) => `<div class="rang teintes" data-g="${name}">` + list.map(c => `<button class="tn${c === +cur ? ' on' : ''}" data-v="${c}" id="${name}_${c}" aria-label="couleur" style="background:#${c.toString(16).padStart(6, '0')}"></button>`).join('') + '</div>';
-let onglet = 'chasse', cleSalon = '';
+let onglet = 'recit', cleSalon = '';
 function installeSalon() { // le chasseur pose devant son camp, sur la carte choisie
   const cle = REG.carte + REG.meteo; if (cle !== cleSalon || !salon) { clearAll(); gameMode = 'chasse'; CH = null; rendSoleil(); applyMap({ map: REG.carte }); setWeather(REG.meteo); postMat.uniforms.fog.value = 0; const c = campPos(); salon = { camp: { x: c[0], z: c[1] }, rot: 0, mesh: null }; faitLointain(); poseCamp(); cleSalon = cle; for (const L of [trees, grass]) for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i].x - c[0], L[i].z - c[1] + 6) < 11) { L === trees ? oteArbre(L[i]) : scene.remove(L[i].m); L.splice(i, 1); } }
   sun.position.set(-12, 34, -34); // de face, pour voir le personnage
@@ -217,8 +217,8 @@ function stepSalon(dt) {
   for (const o of decorLoin) if (o.userData.ciel) o.position.set(CP.position.x, 0, CP.position.z);
 }
 function showChasse(o) {
-  if (o) onglet = o; phase = 'menu'; $('chasse').style.display = 'none'; setBars(); installeSalon(); SAVE.chasse.look = LOOK; SAVE.chasse.reg = REG; save(); const S = SAVE.chasse, C = CONTRATS[REG.contrat], A = ARMES[REG.arme];
-  const h = onglet === 'perso' ? `<h3>Nom</h3><div class="rang"><input id="chNom" maxlength="16" value="${esc(LOOK.nom)}" aria-label="Nom du chasseur"><button class="pxb mini" id="chHasard">Au hasard</button></div>
+  rendReglages(); if (o) onglet = o; phase = 'menu'; $('chasse').style.display = 'none'; setBars(); installeSalon(); SAVE.chasse.look = LOOK; SAVE.chasse.reg = REG; save(); const S = SAVE.chasse, C = CONTRATS[REG.contrat], A = ARMES[REG.arme];
+  const h = onglet === 'recit' ? ongletRecit() : onglet === 'perso' ? `<h3>Nom</h3><div class="rang"><input id="chNom" maxlength="16" value="${esc(LOOK.nom)}" aria-label="Nom du chasseur"><button class="pxb mini" id="chHasard">Au hasard</button></div>
       <h3>Peau</h3>${nuancier('skin', TEINTES.skin, LOOK.skin)}<h3>Cheveux</h3>${opts('coupe', [['court', 'Courts'], ['long', 'Longs']], LOOK.coupe)}${nuancier('hair', TEINTES.hair, LOOK.hair)}
       <h3>Visage</h3>${opts('face', [['rien', 'Rien'], ['barbe', 'Barbe'], ['moustache', 'Moustache'], ['lunettes', 'Lunettes'], ['cigare', 'Cigare']], LOOK.face)}<h3>Carrure</h3>${opts('carrure', [['fine', 'Fine'], ['moyenne', 'Moyenne'], ['large', 'Large']], LOOK.carrure)}
       <h3>Coiffe</h3>${opts('hatK', [['aucun', 'Tête nue'], ['stetson', 'Stetson'], ['casquette', 'Casquette'], ['colonial', 'Colonial'], ['casque', 'Casque'], ['capuche', 'Camouflage'], ['masque', 'Masque']], LOOK.hatK)}${LOOK.hatK === 'aucun' ? '' : nuancier('hat', TEINTES.etoffe, LOOK.hat)}
@@ -229,9 +229,9 @@ function showChasse(o) {
       <h3>Terrain</h3>${opts('carte', Object.entries(MAPS).map(([k, m]) => [k, m.name, m.desc]), REG.carte)}<h3>Étendue</h3>${opts('taille', [['vaste', 'Vaste', '200 m de côté, avec des lieux à découvrir'], ['courte', 'Réduite', 'La carte de bataille, pour une partie brève']], REG.taille)}<h3>Temps</h3>${opts('meteo', [['cycle', 'Jour et nuit', 'Départ à 15 h, une heure de jeu dure 30 s']].concat(Object.entries(WEATHER).map(([k, v]) => [k, v.name])), REG.meteo)}
       <h3>Difficulté</h3>${opts('diff', Object.entries(CH_DIFF).map(([k, v]) => [k, v.nom]), REG.diff)}<h3>Vue de départ</h3>${opts('vue', [['1', 'Première personne'], ['3', 'Troisième personne']], REG.vue)}`;
   const garde = page === 'chasse' ? $('page').scrollTop : 0;
-  show('chasse', `<h2>Partir en chasse</h2><div class="rang onglets">${[['chasse', 'La chasse'], ['perso', 'Ton chasseur'], ['trophees', 'Trophées']].map(([k, l]) => `<button class="pxb${k === onglet ? ' on' : ''}" id="ong_${k}">${l}</button>`).join('')}</div>${h}
-    <div class="pied"><button class="pxb" id="retour">Retour</button><button class="pxb go" id="chGo">Commencer la chasse</button></div>`); $('page').scrollTop = garde;
-  $('ecran').classList.add('salon'); for (const k of ['chasse', 'perso', 'trophees']) on('ong_' + k, () => { page = ''; showChasse(k); });
+  show('chasse', `<h2>Partir en chasse</h2><div class="rang onglets">${[['recit', 'Récit'], ['chasse', 'La chasse'], ['perso', 'Ton chasseur'], ['trophees', 'Trophées']].map(([k, l]) => `<button class="pxb${k === onglet ? ' on' : ''}" id="ong_${k}">${l}</button>`).join('')}</div>${h}
+    <div class="pied"><button class="pxb" id="retour">Retour</button><button class="pxb go" id="chGo">Chasse libre</button></div>`); $('page').scrollTop = garde;
+  $('ecran').classList.add('salon'); lieRecit(); for (const k of ['recit', 'chasse', 'perso', 'trophees']) on('ong_' + k, () => { page = ''; showChasse(k); });
   bindOpts(onglet === 'perso' ? LOOK : REG, k => { if (onglet === 'perso' && LOOK[k] !== '' && !isNaN(LOOK[k])) LOOK[k] = +LOOK[k]; showChasse(); });
   const n = $('chNom'); if (n) n.onchange = () => { LOOK.nom = n.value.trim() || 'Chasseur'; save(); };
   on('chHasard', () => { const e = () => pick(TEINTES.etoffe); Object.assign(LOOK, { skin: pick(TEINTES.skin), hair: pick(TEINTES.hair), coupe: pick(['court', 'long']), face: pick(['rien', 'barbe', 'moustache', 'lunettes', 'cigare']), carrure: pick(['fine', 'moyenne', 'large']), hatK: pick(['aucun', 'stetson', 'casquette', 'colonial', 'casque', 'capuche', 'masque']), hat: e(), vest: e(), shirt: e(), pants: e(), sac: e() }); showChasse(); });
@@ -239,8 +239,8 @@ function showChasse(o) {
 }
 function fermeSalon() { if (salon && salon.mesh) scene.remove(salon.mesh); salon = null; cleSalon = ''; rendSoleil(); $('ecran').classList.remove('salon'); }
 function demarreChasse() {
-  fermeSalon(); hideScreen(); clearAll(); monteTerritoire(REG); fondCarte = null; setWeather(REG.meteo); postMat.uniforms.fog.value = 0; faitLointain(); lanceChasse(REG); faitBras(REG.arme);
-  phase = 'chasse'; setBars(); for (const k in htmlDe) delete htmlDe[k]; cht.clear(); gachette = coupDu = false; stick = vueDoigt = null; camY = 0; $('chasse').style.display = 'block'; document.body.classList.add('achasse'); verrouille(); majChasse(); say(CH.C.nom + '. ' + (CH.C.cible ? 'Le « ? » de la boussole est vague : cherche des empreintes et garde le vent de face.' : 'Rapporte ce que tu veux.'), 5);
+  if (CONTRATS[REG.contrat].lieux) REG.taille = 'vaste'; fermeSalon(); hideScreen(); clearAll(); monteTerritoire(REG); fondCarte = null; setWeather(REG.meteo); postMat.uniforms.fog.value = 0; faitLointain(); lanceChasse(REG); faitBras(REG.arme);
+  phase = 'chasse'; setBars(); for (const k in htmlDe) delete htmlDe[k]; cht.clear(); gachette = coupDu = false; stick = vueDoigt = null; camY = 0; $('chasse').style.display = 'block'; document.body.classList.add('achasse'); verrouille(); majChasse(); say((chapitre() ? 'Chapitre ' + (REG.recit + 1) + ', ' + chapitre().titre : CH.C.nom) + '. ' + (chapitre() ? chapitre().but : CH.C.cible ? 'Le « ? » de la boussole est vague : cherche des empreintes et garde le vent de face.' : 'Rapporte ce que tu veux.'), 5);
 }
 function pauseChasse(v) {
   if (!CH || phase !== 'chasse') return; CH.pause = v; gachette = false; cht.clear(); stick = null; if (!v) { hideScreen(); verrouille(); return; } if (document.exitPointerLock && verrou) { verrou = false; document.exitPointerLock(); }
@@ -251,12 +251,13 @@ function pauseChasse(v) {
 }
 function montreFin(r) {
   $('chasse').style.display = 'none';  CH.pause = true; gachette = false; if (document.exitPointerLock && verrou) { verrou = false; document.exitPointerLock(); } snd(r.ok ? 'victoire' : 'defaite'); const L = r.journal, best = L.slice().sort((a, b) => b.dist - a.dist)[0], mort = !CH.h.alive; document.body.classList.remove('achasse');
+  const scene2 = clotChapitre(r), ch = chapitre();
   show('chfin', `<h1>${r.ok ? 'CHASSE RÉUSSIE' : mort ? 'TU ES MORT' : 'CHASSE ABANDONNÉE'}</h1><p>${mort ? (r.tueur ? 'Tué par : ' + r.tueur.def.label.toLowerCase() + '. ' : '') + 'Tes trophées sont perdus.' : r.ok ? CONTRATS[r.contrat].nom + ', en ' + clock(r.time) + '.' : 'Tes trophées restent sur place.'}</p>
     ${L.length ? '<table>' + L.map(j => `<tr><td>${DEFS[j.type].label}</td><td class="dim">${[j.capt ? 'endormi' : j.tete ? 'en pleine tête' : '', j.surpris ? 'par surprise' : '', Math.round(j.dist) + ' m'].filter(Boolean).join(', ')}</td><td>${j.pts}</td></tr>`).join('') + '</table>' : '<p class="dim">Aucune prise.</p>'}
     ${r.bonus ? `<p>Découvertes et œuf : <b>${r.bonus}</b></p>` : ''}<p><b class="or">${r.pts} points</b>${r.ok ? '' : r.brut ? ' (sur ' + r.brut + ', faute d\'être rentré au camp)' : ''}${r.record ? ' · <span class="bon">Nouveau record</span>' : ''}</p><p class="dim">${r.tirs} tir(s), ${r.tirs ? Math.round(r.touches / r.tirs * 100) : 0} % au but${best ? ', plus loin : ' + Math.round(best.dist) + ' m' : ''}.</p>${(r.succes || []).map(k => ACH[k] ? `<p class="bon">Succès : ${ACH[k][0]}</p>` : '').join('')}
-    <div class="pied"><button class="pxb" id="chMenu">Menu</button><button class="pxb" id="chPrep">Préparer une autre chasse</button><button class="pxb go" id="chRe">Recommencer</button></div>`, true);
-  on('chMenu', quitteChasse); on('chPrep', () => { $('chasse').style.display = 'none'; salon = null; showChasse('chasse'); }); on('chRe', demarreChasse);
+    ${scene2}<div class="pied"><button class="pxb" id="chMenu">Menu</button><button class="pxb${ch && r.ok ? ' go' : ''}" id="chPrep">${ch ? 'Suite du récit' : 'Préparer une autre chasse'}</button><button class="pxb${ch && r.ok ? '' : ' go'}" id="chRe">Recommencer</button></div>`, !ch);
+  on('chMenu', quitteChasse); on('chPrep', () => { $('chasse').style.display = 'none'; salon = null; showChasse(ch ? 'recit' : 'chasse'); }); on('chRe', demarreChasse);
 }
 function quitteChasse() { // rend l'écran et la caméra au reste du jeu
-  fermeSalon(); if (bras) { scene.remove(bras); bras = null; } campObj.forEach(m => scene.remove(m)); campObj = []; retireLointain(); CH = null; phase = 'menu'; $('chasse').style.display = 'none'; document.body.classList.remove('achasse'); vueCam = camera; postMat.uniforms.persp.value.set(0, 0, 0); mapReady = false; showMenu(); // showMenu remet la météo, donc le fond
+  rendReglages(); fermeSalon(); if (bras) { scene.remove(bras); bras = null; } campObj.forEach(m => scene.remove(m)); campObj = []; retireLointain(); CH = null; phase = 'menu'; $('chasse').style.display = 'none'; document.body.classList.remove('achasse'); vueCam = camera; postMat.uniforms.persp.value.set(0, 0, 0); mapReady = false; showMenu(); // showMenu remet la météo, donc le fond
 }

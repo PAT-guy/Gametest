@@ -64,7 +64,7 @@ function lanceChasse(reg) {
   for (const [t, n] of Object.entries(C.cible || {})) { const N = n + (C.faune[t] || 0); if (N > 5) { ajouteTroupe(t, N >> 1); ajouteTroupe(t, N - (N >> 1)); } else ajouteTroupe(t, N); }
   for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n);
   if (MAP > 60) for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n); // territoire plus grand, faune doublée
-  placeLieux(); initPistage();
+  placeLieux(); initPistage(); initRecit();
 }
 
 // ---- Le chasseur ----
@@ -156,7 +156,7 @@ function toucher(u, q) {
 function capture(u) { u.capt = true; u.target = null; u.awareState = null; u.b.st = 'dort'; if (!SIM) floatText(u, 'ENDORMI', '#8cc5d6'); compter(u, true); }
 function compter(u, capt) {
   const b = u.b, base = Math.max(20, u.def.cost * 10), p = Math.round(base * (b.tete ? 1.4 : 1) * (b.surpris ? 1.25 : 1) * (capt ? 1.6 : 1) * CH.D.p + Math.min(60, b.dist)), C = CH.C.cible;
-  CH.journal.push({ type: u.type, pts: p, tete: b.tete, dist: b.dist, capt, surpris: b.surpris }); CH.fait[u.type] = (CH.fait[u.type] || 0) + 1;
+  CH.journal.push({ type: u.type, pts: p, tete: b.tete, dist: b.dist, capt, surpris: b.surpris }); if (capt || !(chapitre() && chapitre().vivant && C && C[u.type])) CH.fait[u.type] = (CH.fait[u.type] || 0) + 1;
   say(u.def.label + (capt ? ' endormi' : ' abattu') + (b.tete && !capt ? ', en pleine tête' : '') + ' : ' + p + ' points.');
   if (C && !CH.rempli && Object.keys(C).every(t => (CH.fait[t] || 0) >= C[t])) { CH.rempli = true; later(1.6, () => { say('Contrat rempli. Rentre au camp.', 4); snd('renfort'); }); }
 }
@@ -305,13 +305,13 @@ function stepChasse(dt, I) {
     if (!CH.rempli && L.length) { CH.indT = MAP > 60 ? 20 : 7; const q = L.reduce((a, u) => hyp(u, h) < hyp(a, h) ? u : a); CH.indice = { r: clamp(hyp(q, h) * 0.3, 6, 34), x: 0, z: 0 }; const I = CH.indice; I.x = q.x + rnd(-0.7, 0.7) * I.r; I.z = q.z + rnd(-0.7, 0.7) * I.r; }
     if (C && !CH.rempli) for (const t in C) { const reste = C[t] - (CH.fait[t] || 0), la = units.filter(u => u.type === t && u.alive && !u.capt).length; if (la < reste) { ajouteTroupe(t, reste - la, true); say('Un autre animal recherché entre dans la vallée.'); } }
   }
-  stepLieux(dt); stepPistage(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
+  stepLieux(dt); stepPistage(dt); stepRecit(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
   if (!h.alive) { CH.fin += dt; if (CH.fin > 3) return finChasse(false); }
   return null;
 }
 // Au camp : le plein se fait tout seul si rien ne te poursuit. On rentre quand le contrat est rempli.
-const peutRentrer = () => CH.auCamp && (CH.rempli || (!CH.C.cible && CH.journal.length > 0));
-const agirCamp = () => CH.pres ? (agirLieu(CH.pres), null) : peutRentrer() ? finChasse(true) : null;
+const peutRentrer = () => CH.auCamp && (CH.rempli || (!CH.C.cible && !CH.C.lieux && CH.journal.length > 0));
+const agirCamp = () => CH.pres ? (agirLieu(CH.pres), null) : peutRentrer() ? finChasse(true) : CH.voisin ? (parleVoisin(), null) : null;
 function pleinCamp() {
   const h = CH.h; if (CH.menace >= 2 || time < (CH.pleinT || 0) || (CH.res + CH.mag >= CH.A.res + CH.A.mag && CH.soins >= 2 && CH.pieges >= 2 && CH.appats >= 2 && h.hp >= h.maxHp)) return;
   CH.pleinT = time + 6; CH.res = CH.A.res + CH.A.mag - CH.mag; CH.soins = CH.pieges = CH.appats = 2; h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages, pièges, appâts et repos.');

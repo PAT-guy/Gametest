@@ -147,6 +147,7 @@ function buildHunter(o) {
   [[sh, h1, 0.2], [-sh, h2, -0.14]].forEach(([sx, h, k]) => { const s = V3(sx, 1.52, 0), e = V3(sx + k * 0.6, 1.24, 0.14); part(Sph(0.15 * big), vest, s.x, s.y, s.z, b); limb(part, o.sleeve ? shirt : vest, s, e, 0.12 * big, 0.1 * big, b, 5); limb(part, o.sleeve ? skin : shirt, e, h, 0.095, 0.08, b, 5); part(Sph(0.09), skin, h.x, h.y, h.z, b); });
   const bar = (w, len, z, mat, dy = 0) => part(Box(w, w, len), mat, x, y + dy, z, b);
   if (o.gun === 'tube') { limb(part, M(0x5a6a3a), V3(x, y, -0.65), V3(x, y, 0.95), 0.15, 0.15, b, 7); part(Cone(0.17, 0.42, 6), M(0xc4452e), x, y, 1.12, b).rotation.x = Math.PI / 2; limb(part, gun, V3(x, y, -0.8), V3(x, y, -0.62), 0.21, 0.15, b, 7); }
+  else if (o.gun === 'carnet') { part(Box(0.36, 0.05, 0.42), M(0x744630), x, y - 0.04, 0.42, b); part(Box(0.3, 0.03, 0.36), M(0xf4e8c1), x, y, 0.42, b); }
   else if (o.gun === 'croix') { part(Box(0.42, 0.3, 0.2), M(0xf4e8c1), x, y - 0.15, 0.5, b); part(Box(0.24, 0.08, 0.05), M(0xc4452e), x, y - 0.14, 0.62, b); part(Box(0.08, 0.22, 0.05), M(0xc4452e), x, y - 0.14, 0.62, b); }
   else {
     const w = o.gunW; part(Box(0.1, 0.2, 0.42), wood, x, y - 0.06, 0.08, b); bar(w * 1.3, L * 0.45, 0.28 + L * 0.18, gun); bar(w * 0.8, L * 0.7, L * 0.68, steel, 0.02);

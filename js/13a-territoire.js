@@ -59,6 +59,7 @@ function poseLieu(l) {
     for (let i = 1; i < 7; i++) for (const s of [-1, 1]) { const R = 0.9 + Math.sin(i / 7 * 3.1) * 0.8, t = put(new THREE.TorusGeometry(R, 0.09, 4, 7, 2.1), os, 0, 0.5 + Math.sin(i / 8 * 3.1) * 1.5 - R, i * 0.8 - 3.2); t.rotation.set(0, s > 0 ? 0 : Math.PI, Math.PI / 2 - 2.1); }
     put(new THREE.BoxGeometry(0.9, 0.75, 1.3), os, 0.3, 0.45, 4.6).rotation.y = 0.3; put(new THREE.BoxGeometry(0.6, 0.3, 1.2), 0xe0b07a, 0.6, 0.35, 5.6).rotation.y = 0.3; put(new THREE.BoxGeometry(0.2, 0.25, 0.3), 0x1a1c2c, 0.72, 0.6, 4.9);
   }
+  if (l.k === 'page') { put(new THREE.BoxGeometry(0.1, 1.7, 0.1), 0x5d3b2a, 0, 0.85, 0); put(new THREE.BoxGeometry(0.62, 0.74, 0.05), 0xf4e8c1, 0, 1.35, 0.07); for (let i = 0; i < 4; i++) put(new THREE.BoxGeometry(0.42, 0.05, 0.02), 0x3b2a22, 0, 1.56 - i * 0.13, 0.11); put(new THREE.DodecahedronGeometry(0.3, 0), 0x6e6e78, 0.1, 0.12, 0); }
   if (l.k === 'nid') { for (let i = 0; i < 11; i++) { const a = i * 0.571, m = put(new THREE.BoxGeometry(0.95, 0.35, 0.3), i % 2 ? 0x8a5a3a : 0x5d3b2a, Math.cos(a) * 1.15, 0.2, Math.sin(a) * 1.15); m.rotation.y = -a + 1.57 + (i % 3) * 0.2; m.rotation.z = (i % 2 ? 1 : -1) * 0.15; } for (let i = 0; i < 5; i++) put(new THREE.SphereGeometry(0.27, 6, 5), i % 2 ? 0xf4e8c1 : 0xe0b07a, Math.cos(i * 1.3) * 0.42, 0.3, Math.sin(i * 1.3) * 0.42).scale.y = 1.35; }
   const g = shadowed(new THREE.Mesh(mergeMeshes(M), flatMat)); g.position.set(l.x, groundY(l.x, l.z) - 0.05, l.z); g.rotation.y = l.x; scene.add(g); campObj.push(g); l.m = g;
 }
@@ -72,6 +73,7 @@ function stepLieux(dt) {
 }
 function agirLieu(l) {
   l.fait = true; CH.pres = null; const h = CH.h;
+  if (l.k === 'page') { if (l.m) scene.remove(l.m); prendsPage(); return; }
   if (l.k === 'cache') { CH.res = CH.A.res + CH.A.mag - CH.mag; CH.soins = CH.pieges = CH.appats = 2; h.hp = Math.min(h.maxHp, h.hp + 6); snd('recharge'); say('Cache vidée : munitions, bandages, pièges et appâts.'); }
   else { CH.bonus += 180; snd('petitcri', l.x, l.z, 1); say('Œuf volé : 180 points, si tu rentres vivant. Les parents arrivent.', 4); for (const u of units) if (u.alive && u.b && !u.capt && u.b.troupe === 'nid') { u.b.al = 1.3; u.b.vu = time + 8; reagir(u, h); } }
 }

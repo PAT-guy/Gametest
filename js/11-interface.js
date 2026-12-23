@@ -1,10 +1,11 @@
 // ================= Portraits =================
 const IC = 96, icons = {}, iconScene = new THREE.Scene(), iconRT = new THREE.WebGLRenderTarget(IC, IC, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), iconCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
 iconScene.add(new THREE.HemisphereLight(0xffffff, 0x6a6a5a, 1.6)); { const l = new THREE.DirectionalLight(0xfff0d0, 2.4); l.position.set(3, 5, 4); iconScene.add(l); }
-function icon(type) {
+function icon(type, buste) {
   if (icons[type]) return icons[type];
   const m = makeMesh(type); m.rotation.y = 0.75; iconScene.add(m); m.updateMatrixWorld(true);
-  const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), r = Math.max(s.x, s.y + s.z * 0.35) * 0.5;
+  let b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), r = Math.max(s.x, s.y + s.z * 0.35) * 0.5;
+  if (buste) { m.userData.head.getWorldPosition(c); c.y += 0.1; r = 0.62; }
   iconCam.left = iconCam.bottom = -r; iconCam.right = iconCam.top = r; iconCam.position.set(c.x, c.y + 12, c.z + 30); iconCam.lookAt(c); iconCam.updateProjectionMatrix();
   const old = renderer.getClearAlpha(), oc = renderer.getClearColor(new THREE.Color()); renderer.setClearColor(0, 0); renderer.setRenderTarget(iconRT); renderer.clear(); renderer.render(iconScene, iconCam);
   const px = new Uint8Array(IC * IC * 4); renderer.readRenderTargetPixels(iconRT, 0, 0, IC, IC, px); renderer.setRenderTarget(null); renderer.setClearColor(oc, old); iconScene.remove(m);
