@@ -109,4 +109,5 @@ body.achasse #vue { cursor: none; } #chDoigt { display: none; }
 #chDoigt .d-vue, #chDoigt .d-carte, #chDoigt .d-appeau, #chDoigt .d-piege, #chDoigt .d-appat, #chDoigt .d-lampe { display: none; }
 #chDoigt.ouvert .d-vue, #chDoigt.ouvert .d-carte, #chDoigt.ouvert .d-appeau, #chDoigt.ouvert .d-piege, #chDoigt.ouvert .d-appat, #chDoigt.ouvert .d-lampe { display: block; }
 #chVie .l span { white-space: nowrap; } #chVie .l { gap: 14px; }
-@media (max-width: 720px) { #chVie { width: 172px; } #chVie .l { gap: 8px; } }
+@media (max-width: 720px) { #chVie { width: 196px; } #chVie .l { gap: 8px; } }
+@media (pointer: coarse) { #chDoigt { bottom: 148px; } }

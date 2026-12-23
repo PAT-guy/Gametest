@@ -12,7 +12,7 @@ const CONTRATS = {
   cretes: { nom: 'Les crêtes bleues', risque: 'Facile', desc: 'Deux parasaurolophus. Leur troupeau est surveillé par un prédateur.', cible: { parasaurolophus: 2 }, faune: { parasaurolophus: 2, gallimimus: 2, dilophosaurus: 1, compy: 2 } },
   meute: { nom: 'La meute', risque: 'Dangereux', desc: 'Six raptors en deux bandes. En blesser un prévient les autres.', cible: { raptor: 6 }, faune: { iguanodon: 2, gallimimus: 3 } },
   cornes: { nom: 'Trois cornes', risque: 'Dangereux', desc: 'Un tricératops. Il prévient avant de charger, puis renverse tout. Esquive de côté.', cible: { triceratops: 1 }, faune: { triceratops: 1, pachycephalosaurus: 2, gallimimus: 2, dilophosaurus: 2 } },
-  roi: { nom: 'Le roi', risque: 'Mortel', desc: 'Un T-Rex qui chasse lui aussi. Deux morsures suffisent à te tuer. Des raptors suivent ses traces.', cible: { trex: 1 }, faune: { parasaurolophus: 2, gallimimus: 3, raptor: 2 } },
+  roi: { nom: 'Le roi', risque: 'Mortel', desc: 'Un T-Rex qui chasse lui aussi. Il voit mal ce qui ne bouge pas, mais son odorat porte à cinquante mètres. Deux morsures suffisent à te tuer. Des raptors suivent ses traces.', cible: { trex: 1 }, faune: { parasaurolophus: 2, gallimimus: 3, raptor: 2 } },
   safari: { nom: 'Safari', risque: 'À toi de voir', desc: 'Aucune cible imposée : tout rapporte des points. Rentre au camp quand tu veux.', cible: null, faune: { gallimimus: 3, parasaurolophus: 2, triceratops: 1, raptor: 2, stegosaurus: 1, allosaurus: 1, compy: 2 } },
 };
 const CH_DIFF = { facile: { nom: 'Facile', d: 0.65, s: 0.75, p: 0.8 }, normal: { nom: 'Normal', d: 1, s: 1, p: 1 }, difficile: { nom: 'Difficile', d: 1.45, s: 1.3, p: 1.35 } };
@@ -166,16 +166,36 @@ const pointsChasse = () => CH.bonus + CH.journal.reduce((s, j) => s + j.pts, 0);
 function voit(u, h) { // le relief cache-t-il le chasseur ?
   const ya = u.y + u.ud.chest * 1.3, yb = h.y + (CH.bas ? 1.1 : 2); for (let k = 0.15; k < 0.95; k += 0.14) if (groundY(lerp(u.x, h.x, k), lerp(u.z, h.z, k)) > lerp(ya, yb, k)) return false; return true;
 }
+// Chaque espèce a ses sens : multiplicateurs de la vue, de l'ouïe et de l'odorat.
+const SENS = {
+  gallimimus: [1.4, 1, 0.7], parasaurolophus: [0.9, 1.5, 1], iguanodon: [1, 1.1, 1], oviraptor: [1.2, 1.1, 0.8], compy: [0.6, 0.8, 0.7],
+  triceratops: [0.7, 0.9, 1.2], stegosaurus: [0.6, 0.7, 1], ankylosaurus: [0.5, 0.6, 1.1], pachycephalosaurus: [1, 0.9, 0.8], brachiosaurus: [1.3, 0.6, 0.5],
+  raptor: [1.15, 1.2, 1.1], deinonychus: [1.15, 1.2, 1.1], dilophosaurus: [1, 1, 1], allosaurus: [1.1, 0.9, 1.3], trex: [0.9, 1.1, 1.7], spinosaurus: [1, 0.9, 1.2],
+};
+const sensDe = t => SENS[t] || [1, 1, 1];
+function porteeVue(t) { // distance à laquelle l'espèce te voit de face, sans obstacle
+  const h = CH.h, fige = CH.v < 0.1; let s = 33 * sensDe(t)[0] * WX.stealth * (CH.lampe && CH.nuit > 0.4 ? 1.7 : 1) * (CH.bas ? (fige ? 0.38 : 0.5) : fige ? 0.75 : CH.court ? 1.35 : 1);
+  if (fige && t === 'trex') s *= 0.45; // le roi repère mal ce qui ne bouge pas
+  return inGrass(h.x, h.z) ? s * (CH.bas ? 0.4 : 0.85) : s;
+}
+const porteeOuie = t => CH.v < 0.3 ? 0 : (CH.court ? 17 : CH.bas ? 2 : 7) * WX.hear * sensDe(t)[1];
+function couvert(u, h) { // part de vue qui passe entre les troncs et les rochers : 1 à découvert, 0 derrière un gros rocher
+  const dx = h.x - u.x, dz = h.z - u.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L; let k = 1;
+  const ecart = o => { const a = (o.x - u.x) * ux + (o.z - u.z) * uz; return a < 1.5 || a > L - 0.3 ? 99 : Math.abs((o.x - u.x) * uz - (o.z - u.z) * ux); };
+  for (const r of rocks) if (r.r > (CH.bas ? 0.75 : 1.35) && ecart(r) < r.r * 0.8) return 0;
+  for (const t of trees) { const e = ecart(t); if (e < 0.55) k *= 0.55; else if (e < 1.5) k *= 0.82; if (k < 0.12) return 0; }
+  return k;
+}
 function sentir(u) { // gain d'alerte par seconde causé par le chasseur
-  const h = CH.h, b = u.b, dx = h.x - u.x, dz = h.z - u.z, d = Math.hypot(dx, dz) || 1; if (!h.alive || d > 48) return 0;
-  const front = (dx * Math.sin(u.rot) + dz * Math.cos(u.rot)) / d; let g = 0, s = 33 * (front > 0.45 ? 1 : front > -0.3 ? 0.55 : 0.15) * WX.stealth * (CH.lampe && CH.nuit > 0.4 ? 1.7 : 1);
-  s *= CH.bas ? (CH.v < 0.1 ? 0.38 : 0.5) : CH.v < 0.1 ? 0.75 : CH.court ? 1.35 : 1; if (inGrass(h.x, h.z)) s *= CH.bas ? 0.4 : 0.85;
-  if (d < s && voit(u, h)) { g = 0.3 + 1.6 * (1 - d / s); b.vu = time; }
-  const ouie = (CH.court ? 17 : CH.bas ? 2 : 7) * WX.hear; if (CH.v > 0.3 && d < ouie) g = Math.max(g, 0.2 + 0.6 * (1 - d / ouie));
-  const flair = 30 * WX.smell; if (d < flair && (-dx * wind.x - dz * wind.z) / d > 0.6) { g = Math.max(g, 0.06 + 0.24 * (1 - d / flair)); b.flaire = time; }
+  const h = CH.h, b = u.b, dx = h.x - u.x, dz = h.z - u.z, d = Math.hypot(dx, dz) || 1; if (!h.alive || d > 64) return 0;
+  const front = (dx * Math.sin(u.rot) + dz * Math.cos(u.rot)) / d; let g = 0, s = porteeVue(u.type) * (front > 0.45 ? 1 : front > -0.3 ? 0.55 : 0.15);
+  if (d < s && voit(u, h) && d < (s *= couvert(u, h))) { g = 0.3 + 1.6 * (1 - d / s); b.vu = time; }
+  const ouie = porteeOuie(u.type); if (d < ouie) g = Math.max(g, 0.2 + 0.6 * (1 - d / ouie));
+  const flair = 30 * WX.smell * sensDe(u.type)[2]; if (d < flair && (-dx * wind.x - dz * wind.z) / d > 0.6) { g = Math.max(g, 0.06 + 0.24 * (1 - d / flair)); b.flaire = time; }
   if (g) { if (d < 16) b.vu = time; b.look = { x: h.x, z: h.z }; }
   return g * CH.D.s * (b.st === 'mange' ? 0.5 : 1);
 }
+const texteSens = t => { const q = v => v >= 1.35 ? 'excellent' : v >= 1.1 ? 'bon' : v >= 0.85 ? 'moyen' : 'faible', S = sensDe(t), f = v => q(v).replace('excellent', 'excellente').replace(/bon$/, 'bonne').replace('moyen', 'moyenne'); return `vue ${f(S[0])}, ouïe ${f(S[1])}, odorat ${q(S[2])}`; };
 function crier(u, v = 1) { snd(u.def.radius > 1.5 ? 'roar' : u.def.radius > 0.9 ? 'moyencri' : 'petitcri', u.x, u.z, v); if (!SIM) { u.anim = 0.5; u.animK = 1; } }
 function etat(u, st, t) { u.b.st = st; u.b.t = t; u.path = null; }
 function reagir(u, src, blesse) {
