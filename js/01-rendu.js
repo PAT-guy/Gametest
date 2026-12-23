@@ -18,7 +18,8 @@ let SIM = false;
 // ================= Rendu pixel art =================
 // La scène est rendue en basse résolution puis agrandie sans lissage. Un shader
 // de sortie ajoute contours, tramage ordonné et palette fixe.
-const PIXEL = Math.min(innerWidth, innerHeight) < 500 ? 2 : 3;
+let PIXEL = 2; // réglable dans les options : 2 fins, 3 moyens, 4 gros
+function setPixel(n) { n = clamp(+n || 2, 2, 4); if (n !== PIXEL) { PIXEL = n; makeTarget(); } }
 const renderer = new THREE.WebGLRenderer({ antialias: false });
 renderer.setPixelRatio(1);
 renderer.setSize(innerWidth, innerHeight);
@@ -77,6 +78,9 @@ const PALETTE_HEX = [
   '#f2c14e', '#ffe08a',
   '#4a4a52', '#6e6e78', '#9a9aa2', '#c8c8cc',
   '#6b5a3e', '#8f7d52', '#4a3a5a', '#ffffff',
+  // demi-teintes : modelé des peaux, des étoffes et des métaux
+  '#744630', '#a26a44', '#cc9862', '#ead09a', '#a8382a', '#4c7a35', '#6d9a41', '#94b957',
+  '#336083', '#4a84a2', '#72b0c8', '#363844', '#5c5c66', '#84848e', '#b2b2b8', '#7c6c48', '#e0a042', '#6c5480',
 ];
 const paletteRGB = PALETTE_HEX.map(h => { const c = parseInt(h.slice(1), 16); return [(c >> 16) & 255, (c >> 8) & 255, c & 255]; });
 const palette = paletteRGB.map(c => new THREE.Vector3(c[0] / 255, c[1] / 255, c[2] / 255));
@@ -108,6 +112,7 @@ const postMat = new THREE.ShaderMaterial({
       bool isU = raw.a < 0.8; float side = 1.0;
       if (isU) c = c * gain + 0.02; else {
         side = min(min(texture2D(tColor, uv + vec2(px.x, 0.0)).a, texture2D(tColor, uv - vec2(px.x, 0.0)).a), min(texture2D(tColor, uv + vec2(0.0, px.y)).a, texture2D(tColor, uv - vec2(0.0, px.y)).a));
+        side = min(side, min(min(texture2D(tColor, uv + px).a, texture2D(tColor, uv - px).a), min(texture2D(tColor, uv + vec2(px.x, -px.y)).a, texture2D(tColor, uv + vec2(-px.x, px.y)).a)));
         if (side < 0.8) { gl_FragColor = vec4(side < 0.3 ? vec3(0.36, 0.86, 1.0) : side < 0.5 ? vec3(1.0, 0.27, 0.2) : vec3(1.0, 0.85, 0.35), 1.0); return; }
       }
       if (diff > 0.012) c *= isU ? 0.5 : 0.42;

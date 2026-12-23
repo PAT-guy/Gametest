@@ -3,42 +3,42 @@
 const DEFS = {
   fusilier: {
     team: 'hunters', label: 'Fusilier', cost: 9, desc: 'Polyvalent. Portée moyenne, tir régulier.',
-    build: () => buildHunter({ vest: 0xe8743b, shirt: 0xf4e8c1, hat: 0xb8814e, hatK: 'stetson', gunLen: 1.15, gunW: 0.09, gun: 'fusil' }),
+    build: () => buildHunter({ face: 'moustache', vest: 0xe8743b, shirt: 0xf4e8c1, hat: 0xb8814e, hatK: 'stetson', gunLen: 1.15, gunW: 0.09, gun: 'fusil' }),
     hp: 4, speed: 2.8, range: 17, damage: 1, cooldown: 1.0, ranged: true, keepAway: 8, accuracy: 0.65, radius: 0.5,
   },
   elite: {
     team: 'hunters', label: "Tireur d'élite", cost: 16, desc: 'Très longue portée, gros dégâts, tir lent. À protéger.',
-    build: () => buildHunter({ vest: 0x3e6b2f, shirt: 0x7fae48, pants: 0x2f4a26, hat: 0x3e6b2f, hatK: 'capuche', pack: 'cape', gunLen: 1.75, gunW: 0.08, gun: 'lunette' }),
+    build: () => buildHunter({ knee: 0x23331f, vest: 0x3e6b2f, shirt: 0x7fae48, pants: 0x2f4a26, hat: 0x3e6b2f, hatK: 'capuche', pack: 'cape', gunLen: 1.75, gunW: 0.08, gun: 'lunette' }),
     hp: 3, speed: 2.4, range: 32, damage: 3, cooldown: 2.6, ranged: true, keepAway: 14, accuracy: 0.85, radius: 0.5,
   },
   pompe: {
     team: 'hunters', label: 'Fusil à pompe', cost: 12, desc: 'Courte portée, dévastateur au contact. Arrête les charges.',
-    build: () => buildHunter({ vest: 0x8e2c25, shirt: 0x3b2a22, pants: 0x3b6d8f, hat: 0xc4452e, hatK: 'casquette', gunLen: 0.95, gunW: 0.13, gun: 'pompe', strap: 0xf2c14e, sleeve: true, big: 1.12 }),
+    build: () => buildHunter({ face: 'barbe', vest: 0x8e2c25, shirt: 0x3b2a22, pants: 0x3b6d8f, hat: 0xc4452e, hatK: 'casquette', gunLen: 0.95, gunW: 0.13, gun: 'pompe', strap: 0xf2c14e, sleeve: true, big: 1.12 }),
     hp: 6, speed: 3.0, range: 8, damage: 3, cooldown: 1.3, ranged: true, keepAway: 2.5, accuracy: 0.9, radius: 0.5, falloff: true,
   },
   lanceflammes: {
     team: 'hunters', label: 'Lance-flammes', tag: 'Zone', cost: 14, desc: 'Portée très courte. Brûle plusieurs ennemis à la fois et ignore les armures.',
-    build: () => buildHunter({ vest: 0xf2c14e, shirt: 0xf2c14e, pants: 0xb8814e, hat: 0x4a4a52, hatK: 'masque', pack: 'cuves', gunLen: 1.0, gunW: 0.13, gun: 'feu' }),
+    build: () => buildHunter({ knee: 0x4a4a52, vest: 0xf2c14e, shirt: 0xf2c14e, pants: 0xb8814e, hat: 0x4a4a52, hatK: 'masque', pack: 'cuves', gunLen: 1.0, gunW: 0.13, gun: 'feu' }),
     hp: 6, speed: 3.0, range: 7, damage: 1, cooldown: 0.5, ranged: true, keepAway: 1.5, accuracy: 0.92, radius: 0.5, splash: 2.2, pierce: true, shotColor: 0xff9a2a,
   },
   mitrailleur: {
     team: 'hunters', label: 'Mitrailleur', tag: 'Cadence', cost: 16, desc: 'Tir très rapide, portée moyenne. Imprécis mais use tout ce qui approche.',
-    build: () => buildHunter({ vest: 0x5d3b2a, shirt: 0x8f7d52, pants: 0x4a4a52, hat: 0x6e6e78, hatK: 'casque', pack: 'sac', packC: 0x3b2a22, gunLen: 1.35, gunW: 0.14, gun: 'lourde', strap: 0xf2c14e, big: 1.22 }),
+    build: () => buildHunter({ face: 'cigare', knee: 0x363844, vest: 0x5d3b2a, shirt: 0x8f7d52, pants: 0x4a4a52, hat: 0x6e6e78, hatK: 'casque', pack: 'sac', packC: 0x3b2a22, gunLen: 1.35, gunW: 0.14, gun: 'lourde', strap: 0xf2c14e, big: 1.22 }),
     hp: 5, speed: 2.4, range: 15, damage: 1, cooldown: 0.28, ranged: true, keepAway: 7, accuracy: 0.5, radius: 0.5,
   },
   roquettes: {
     team: 'hunters', label: 'Lance-roquettes', tag: 'Explosif', cost: 21, desc: 'Longue portée, explosion qui blesse les dinosaures autour de la cible. Lent.',
-    build: () => buildHunter({ vest: 0x8f7d52, shirt: 0xe0b07a, pants: 0x5d3b2a, hat: 0x5a6a3a, hatK: 'casque', pack: 'sac', packC: 0xc4452e, gunLen: 1.2, gunW: 0.2, gun: 'tube' }),
+    build: () => buildHunter({ knee: 0x363844, vest: 0x8f7d52, shirt: 0xe0b07a, pants: 0x5d3b2a, hat: 0x5a6a3a, hatK: 'casque', pack: 'sac', packC: 0xc4452e, gunLen: 1.2, gunW: 0.2, gun: 'tube' }),
     hp: 5, speed: 2.3, range: 22, damage: 5, cooldown: 2.8, ranged: true, keepAway: 10, accuracy: 0.8, radius: 0.5, splash: 3.2, shotColor: 0xffd24a,
   },
   tranq: {
     team: 'hunters', label: 'Tranquilliseur', tag: 'Ralentit', cost: 13, desc: 'Fléchettes : la cible touchée ralentit et ne peut plus attaquer pendant 4 s. Peu de dégâts.',
-    build: () => buildHunter({ vest: 0x5a9ab8, shirt: 0xf4e8c1, pants: 0xe0b07a, hat: 0xf4e8c1, hatK: 'colonial', gunLen: 1.35, gunW: 0.07, gun: 'aiguille', strap: 0x5d3b2a }),
+    build: () => buildHunter({ face: 'lunettes', vest: 0x5a9ab8, shirt: 0xf4e8c1, pants: 0xe0b07a, hat: 0xf4e8c1, hatK: 'colonial', gunLen: 1.35, gunW: 0.07, gun: 'aiguille', strap: 0x5d3b2a }),
     hp: 4, speed: 2.8, range: 20, damage: 0.5, cooldown: 1.4, ranged: true, keepAway: 9, accuracy: 0.78, radius: 0.5, stun: 4, shotColor: 0x7ad0ff,
   },
   medecin: {
     team: 'hunters', label: 'Médecin', tag: 'Soutien', cost: 12, desc: 'Suit l\'armée et soigne les chasseurs proches. Ne tire pas.',
-    build: () => buildHunter({ vest: 0xf4e8c1, shirt: 0xc4452e, pants: 0x9a9aa2, hat: 0xffffff, hatK: 'croix', pack: 'soin', gunLen: 0.4, gunW: 0.1, gun: 'croix' }),
+    build: () => buildHunter({ face: 'lunettes', vest: 0xf4e8c1, shirt: 0xc4452e, pants: 0x9a9aa2, hat: 0xffffff, hatK: 'croix', pack: 'soin', gunLen: 0.4, gunW: 0.1, gun: 'croix' }),
     hp: 4, speed: 3.0, range: 0, damage: 0, cooldown: 99, radius: 0.5, support: true, heal: { radius: 7, rate: 0.35 },
   },
   jeep: {
@@ -51,15 +51,15 @@ const DEFS = {
   },
   raptor: {
     team: 'dinos', label: 'Raptor', cost: 13, desc: 'Rapide et bon marché. Chasse en meute, fuit le T-Rex.',
-    build: () => buildBiped({ skin: 0xd9622b, dark: 0x8e2c25, belly: 0xf4e8c1, acc: 0x3b2a22, mark: 0x3b2a22, pat: 'bandes', legH: 1.15, bw: 0.36, bh: 0.4, bl: 0.8, nl: 0.62, neckAng: 0.45, hw: 0.27, hh: 0.27, hl: 0.62, tl: 2.2, lw: 0.65, teeth: true, plumes: true, nape: true, sickle: true, chest: 1.3 }), hp: 7, speed: 7, range: 1.7, damage: 1, cooldown: 0.6, radius: 0.8, fearsTrex: true,
+    build: () => buildBiped({ tip: 0xf2c14e, skin: 0xd9622b, dark: 0x8e2c25, belly: 0xf4e8c1, acc: 0x3b2a22, mark: 0x3b2a22, pat: 'bandes', legH: 1.15, bw: 0.36, bh: 0.4, bl: 0.8, nl: 0.62, neckAng: 0.45, hw: 0.27, hh: 0.27, hl: 0.62, tl: 2.2, lw: 0.65, teeth: true, plumes: true, nape: true, sickle: true, chest: 1.3 }), hp: 7, speed: 7, range: 1.7, damage: 1, cooldown: 0.6, radius: 0.8, fearsTrex: true,
   },
   triceratops: {
     team: 'dinos', label: 'Tricératops', cost: 22, desc: 'Encaisse énormément. Charge lente mais lourde.',
-    build: () => buildQuad({ skin: 0x8f7d52, dark: 0x6b5a3e, belly: 0xe0b07a, acc: 0xf2c14e, face: 0xb8814e, frill: true, frillC: 0xc4452e, pat: 'taches', legH: 1.15, bw: 1.08, bh: 1.0, bl: 1.75, nl: 0.4, nr: 0.55, neckAng: 1.25, hw: 0.78, hh: 0.75, hl: 1.05, tl: 1.9, lw: 1.2, hump: 0.15, chest: 1.8 }), hp: 16, speed: 3.8, range: 3.0, damage: 3, cooldown: 1.4, radius: 1.7,
+    build: () => buildQuad({ nubs: true, skin: 0x8f7d52, dark: 0x6b5a3e, belly: 0xe0b07a, acc: 0xf2c14e, face: 0xb8814e, frill: true, frillC: 0xc4452e, pat: 'taches', legH: 1.15, bw: 1.08, bh: 1.0, bl: 1.75, nl: 0.4, nr: 0.55, neckAng: 1.25, hw: 0.78, hh: 0.75, hl: 1.05, tl: 1.9, lw: 1.2, hump: 0.15, chest: 1.8 }), hp: 16, speed: 3.8, range: 3.0, damage: 3, cooldown: 1.4, radius: 1.7,
   },
   trex: {
     team: 'dinos', label: 'T-Rex', cost: 46, desc: 'Le plus puissant. Ses propres raptors le craignent.',
-    build: () => buildBiped({ skin: 0x8a5a3a, dark: 0x5d3b2a, belly: 0xe0b07a, acc: 0x3b2a22, mark: 0x3b2a22, pat: 'bandes', legH: 2.7, bw: 1.15, bh: 1.2, bl: 2.1, nl: 1.15, nr: 0.72, neckAng: 0.75, hw: 1.15, hh: 1.05, hl: 1.75, tl: 5.0, lw: 1.9, teeth: true, brow: true, claw: true, armL: 0.55, armW: 0.11, chest: 3.2 }), hp: 30, speed: 4.4, range: 4.0, damage: 5, cooldown: 1.6, radius: 2.3,
+    build: () => buildBiped({ scutes: true, scar: true, skin: 0x8a5a3a, dark: 0x5d3b2a, belly: 0xe0b07a, acc: 0x3b2a22, mark: 0x3b2a22, pat: 'bandes', legH: 2.7, bw: 1.15, bh: 1.2, bl: 2.1, nl: 1.15, nr: 0.72, neckAng: 0.75, hw: 1.15, hh: 1.05, hl: 1.75, tl: 5.0, lw: 1.9, teeth: true, brow: true, claw: true, armL: 0.55, armW: 0.11, chest: 3.2 }), hp: 30, speed: 4.4, range: 4.0, damage: 5, cooldown: 1.6, radius: 2.3,
   },
 };
 Object.assign(DEFS, {
@@ -70,17 +70,17 @@ Object.assign(DEFS, {
   },
   allosaurus: {
     team: 'dinos', label: 'Allosaure', tag: 'Mêlée', cost: 30, desc: 'Prédateur massif. Griffes et mâchoires.',
-    build: () => buildBiped({ skin: 0xc4452e, dark: 0x5a1e1e, belly: 0xe0b07a, acc: 0xf2c14e, mark: 0x5a1e1e, pat: 'taches', legH: 2.0, bw: 0.78, bh: 0.88, bl: 1.75, nl: 1.0, neckAng: 0.6, hw: 0.72, hh: 0.68, hl: 1.35, tl: 3.8, lw: 1.3, teeth: true, horns: true, brow: true, armL: 0.75, chest: 3.0 }),
+    build: () => buildBiped({ scutes: true, skin: 0xc4452e, dark: 0x5a1e1e, belly: 0xe0b07a, acc: 0xf2c14e, mark: 0x5a1e1e, pat: 'taches', legH: 2.0, bw: 0.78, bh: 0.88, bl: 1.75, nl: 1.0, neckAng: 0.6, hw: 0.72, hh: 0.68, hl: 1.35, tl: 3.8, lw: 1.3, teeth: true, horns: true, brow: true, armL: 0.75, chest: 3.0 }),
     hp: 20, speed: 5, range: 3.2, damage: 4, cooldown: 1.4, radius: 1.9,
   },
   dilophosaurus: {
     team: 'dinos', label: 'Dilophosaure', tag: 'Distance', cost: 8, desc: 'Crache du venin à distance. Fragile.',
-    build: () => buildBiped({ skin: 0x3e6b2f, dark: 0x23331f, belly: 0xa8cc62, acc: 0xc4452e, mark: 0xf2c14e, pat: 'fines', legH: 1.35, bw: 0.44, bh: 0.52, bl: 1.05, nl: 0.8, neckAng: 0.45, hw: 0.32, hh: 0.33, hl: 0.72, tl: 2.4, lw: 0.75, crests2: true, teeth: true, chest: 1.9 }),
+    build: () => buildBiped({ scutes: true, skin: 0x3e6b2f, dark: 0x23331f, belly: 0xa8cc62, acc: 0xc4452e, mark: 0xf2c14e, pat: 'fines', legH: 1.35, bw: 0.44, bh: 0.52, bl: 1.05, nl: 0.8, neckAng: 0.45, hw: 0.32, hh: 0.33, hl: 0.72, tl: 2.4, lw: 0.75, crests2: true, teeth: true, chest: 1.9 }),
     hp: 6, speed: 4.5, range: 12, damage: 1, cooldown: 1.2, radius: 0.8, ranged: true, keepAway: 6, accuracy: 0.8, shotColor: 0xa8cc62,
   },
   deinonychus: {
     team: 'dinos', label: 'Deinonychus', tag: 'Meute', cost: 15, desc: 'Plus dangereux en groupe : +20 % de dégâts par congénère proche.',
-    build: () => buildBiped({ skin: 0x6e6e78, dark: 0x1a1c2c, belly: 0xc8c8cc, acc: 0x3b6d8f, mark: 0x1a1c2c, pat: 'taches', legH: 1.05, bw: 0.36, bh: 0.4, bl: 0.8, nl: 0.55, neckAng: 0.5, hw: 0.28, hh: 0.28, hl: 0.6, tl: 1.9, lw: 0.65, teeth: true, plumes: true, nape: true, sickle: true, eye: 0xe8743b, chest: 1.45 }),
+    build: () => buildBiped({ tip: 0x8cc5d6, skin: 0x6e6e78, dark: 0x1a1c2c, belly: 0xc8c8cc, acc: 0x3b6d8f, mark: 0x1a1c2c, pat: 'taches', legH: 1.05, bw: 0.36, bh: 0.4, bl: 0.8, nl: 0.55, neckAng: 0.5, hw: 0.28, hh: 0.28, hl: 0.6, tl: 1.9, lw: 0.65, teeth: true, plumes: true, nape: true, sickle: true, eye: 0xe8743b, chest: 1.45 }),
     hp: 8, speed: 6.5, range: 1.7, damage: 1, cooldown: 0.5, radius: 0.8, pack: 0.2,
   },
   stegosaurus: {
@@ -100,7 +100,7 @@ Object.assign(DEFS, {
   },
   parasaurolophus: {
     team: 'dinos', label: 'Parasaurolophus', tag: 'Soutien', cost: 16, desc: 'Son cri accélère de 30 % les dinosaures alliés proches.',
-    build: () => buildQuad({ skin: 0x3b6d8f, dark: 0x2a4a6b, belly: 0xf4e8c1, acc: 0xf2c14e, mark: 0x8cc5d6, pat: 'bandes', legH: 1.4, bw: 0.75, bh: 0.8, bl: 1.6, nl: 1.05, nr: 0.27, neckAng: 0.7, neckY: 0.25, hw: 0.45, hh: 0.48, hl: 0.9, tl: 2.5, lw: 0.9, drop: 0.04, duckbill: true, crest: true, chest: 2.2 }),
+    build: () => buildQuad({ ridge: true, skin: 0x3b6d8f, dark: 0x2a4a6b, belly: 0xf4e8c1, acc: 0xf2c14e, mark: 0x8cc5d6, pat: 'bandes', legH: 1.4, bw: 0.75, bh: 0.8, bl: 1.6, nl: 1.05, nr: 0.27, neckAng: 0.7, neckY: 0.25, hw: 0.45, hh: 0.48, hl: 0.9, tl: 2.5, lw: 0.9, drop: 0.04, duckbill: true, crest: true, chest: 2.2 }),
     hp: 14, speed: 4.2, range: 2.4, damage: 1, cooldown: 1.8, radius: 1.4, aura: { radius: 11, speed: 1.3 },
   },
   iguanodon: {
@@ -110,17 +110,17 @@ Object.assign(DEFS, {
   },
   gallimimus: {
     team: 'dinos', label: 'Gallimimus', tag: 'Éclaireur', cost: 10, desc: 'Le plus rapide du champ de bataille. Peu de dégâts.',
-    build: () => buildBiped({ skin: 0xe0b07a, dark: 0x8a5a3a, belly: 0xf4e8c1, acc: 0x5d3b2a, pat: 'fines', legH: 1.8, bw: 0.42, bh: 0.48, bl: 0.85, nl: 1.35, nr: 0.15, neckAng: 0.22, hw: 0.24, hh: 0.24, hl: 0.5, tl: 2.1, lw: 0.7, beak: true, plumes: true, armL: 0.55, chest: 2.35 }),
+    build: () => buildBiped({ tip: 0xf4e8c1, skin: 0xe0b07a, dark: 0x8a5a3a, belly: 0xf4e8c1, acc: 0x5d3b2a, pat: 'fines', legH: 1.8, bw: 0.42, bh: 0.48, bl: 0.85, nl: 1.35, nr: 0.15, neckAng: 0.22, hw: 0.24, hh: 0.24, hl: 0.5, tl: 2.1, lw: 0.7, beak: true, plumes: true, armL: 0.55, chest: 2.35 }),
     hp: 4, speed: 10, range: 1.6, damage: 1, cooldown: 1.0, radius: 0.7,
   },
   oviraptor: {
     team: 'dinos', label: 'Oviraptor', tag: 'Essaim', cost: 6, desc: 'Petit et bon marché. Crête, bec, griffes.',
-    build: () => buildBiped({ skin: 0x3b6d8f, dark: 0x2a4a6b, belly: 0xf4e8c1, acc: 0xe8743b, pat: 'fines', legH: 1.05, bw: 0.34, bh: 0.38, bl: 0.6, nl: 0.55, neckAng: 0.25, hw: 0.28, hh: 0.3, hl: 0.36, tl: 1.1, lw: 0.55, crest: true, beak: true, plumes: true, chest: 1.35 }),
+    build: () => buildBiped({ tip: 0xf2c14e, wattle: true, skin: 0x3b6d8f, dark: 0x2a4a6b, belly: 0xf4e8c1, acc: 0xe8743b, pat: 'fines', legH: 1.05, bw: 0.34, bh: 0.38, bl: 0.6, nl: 0.55, neckAng: 0.25, hw: 0.28, hh: 0.3, hl: 0.36, tl: 1.1, lw: 0.55, crest: true, beak: true, plumes: true, chest: 1.35 }),
     hp: 3, speed: 6, range: 1.4, damage: 1, cooldown: 0.8, radius: 0.55,
   },
   brachiosaurus: {
     team: 'dinos', label: 'Brachiosaure', tag: 'Géant', cost: 30, desc: 'Colosse lent. Piétine tout autour de sa cible.',
-    build: () => buildQuad({ skin: 0x9a9aa2, dark: 0x6e6e78, belly: 0xe0b07a, acc: 0xb8814e, mark: 0x4a4a52, pat: 'taches', legH: 2.8, bw: 1.35, bh: 1.4, bl: 2.4, nl: 4.6, nr: 0.44, neckAng: 0.32, neckY: 0.3, bend: 0.25, hw: 0.62, hh: 0.62, hl: 0.95, tl: 3.6, lw: 1.6, hump: 0.1, chest: 4.3 }),
+    build: () => buildQuad({ ridge: true, skin: 0x9a9aa2, dark: 0x6e6e78, belly: 0xe0b07a, acc: 0xb8814e, mark: 0x4a4a52, pat: 'taches', legH: 2.8, bw: 1.35, bh: 1.4, bl: 2.4, nl: 4.6, nr: 0.44, neckAng: 0.32, neckY: 0.3, bend: 0.25, hw: 0.62, hh: 0.62, hl: 0.95, tl: 3.6, lw: 1.6, hump: 0.1, chest: 4.3 }),
     hp: 42, speed: 2.3, range: 4.5, damage: 4, cooldown: 2.2, radius: 2.9, cleave: 4.0,
   },
   pteranodon: {
@@ -140,7 +140,7 @@ Object.assign(DEFS, {
   },
   spinosaurus: {
     team: 'dinos', label: 'Spinosaure', tag: 'Nageur', cost: 36, desc: 'Grande voile dorsale. Traverse l\'eau sans être ralenti.',
-    build: () => buildBiped({ skin: 0x5a9ab8, dark: 0x2a4a6b, belly: 0xf4e8c1, acc: 0xc4452e, pat: 'bandes', legH: 1.8, bw: 0.78, bh: 0.85, bl: 1.85, nl: 1.0, neckAng: 0.7, hw: 0.45, hh: 0.45, hl: 1.55, snout: 1.15, tl: 3.4, lw: 1.15, sail: 1.7, teeth: true, armL: 0.95, armW: 0.16, chest: 2.7 }),
+    build: () => buildBiped({ scar: true, skin: 0x5a9ab8, dark: 0x2a4a6b, belly: 0xf4e8c1, acc: 0xc4452e, pat: 'bandes', legH: 1.8, bw: 0.78, bh: 0.85, bl: 1.85, nl: 1.0, neckAng: 0.7, hw: 0.45, hh: 0.45, hl: 1.55, snout: 1.15, tl: 3.4, lw: 1.15, sail: 1.7, teeth: true, armL: 0.95, armW: 0.16, chest: 2.7 }),
     hp: 26, speed: 4.4, range: 3.4, damage: 4, cooldown: 1.5, radius: 2.1, swimmer: true,
   },
   mosasaurus: {
@@ -172,7 +172,7 @@ Object.assign(DEFS, {
   },
   titan: {
     team: 'dinos', label: 'Titan', tag: 'Boss', cost: 100, desc: 'Prédateur géant.', scale: 1.55,
-    build: () => buildBiped({ skin: 0xc8c8cc, dark: 0x9a9aa2, belly: 0xffffff, acc: 0x8e2c25, mark: 0x8e2c25, eye: 0xc4452e, spikes: true, pat: 'bandes', legH: 2.7, bw: 1.15, bh: 1.2, bl: 2.1, nl: 1.15, nr: 0.72, neckAng: 0.75, hw: 1.15, hh: 1.05, hl: 1.75, tl: 5.0, lw: 1.9, teeth: true, brow: true, claw: true, armL: 0.55, armW: 0.11, chest: 3.2 }), hp: 62, speed: 4.4, range: 5.5, damage: 5, cooldown: 1.3, radius: 3.2, cleave: 4, boss: true,
+    build: () => buildBiped({ scar: true, skin: 0xc8c8cc, dark: 0x9a9aa2, belly: 0xffffff, acc: 0x8e2c25, mark: 0x8e2c25, eye: 0xc4452e, spikes: true, pat: 'bandes', legH: 2.7, bw: 1.15, bh: 1.2, bl: 2.1, nl: 1.15, nr: 0.72, neckAng: 0.75, hw: 1.15, hh: 1.05, hl: 1.75, tl: 5.0, lw: 1.9, teeth: true, brow: true, claw: true, armL: 0.55, armW: 0.11, chest: 3.2 }), hp: 62, speed: 4.4, range: 5.5, damage: 5, cooldown: 1.3, radius: 3.2, cleave: 4, boss: true,
   },
   char: {
     team: 'hunters', label: 'Char lourd', tag: 'Boss', cost: 100, desc: 'Blindage épais, canon à explosion.',
@@ -183,7 +183,7 @@ Object.assign(DEFS, {
   convoi: { team: 'hunters', label: 'Convoi', cost: 0, desc: 'Chariot à escorter.', build: buildConvoy, hp: 32, speed: 3, range: 0, damage: 0, cooldown: 99, radius: 1.8, passive: true, convoy: true },
   matriarche: {
     team: 'dinos', label: 'Matriarche', cost: 0, desc: 'Vieille femelle à conduire en lieu sûr.', scale: 1.1,
-    build: () => buildQuad({ skin: 0xf2c14e, dark: 0xb8814e, belly: 0xf4e8c1, acc: 0xc4452e, mark: 0x8a5a3a, pat: 'bandes', legH: 1.4, bw: 0.75, bh: 0.8, bl: 1.6, nl: 1.05, nr: 0.27, neckAng: 0.7, neckY: 0.25, hw: 0.45, hh: 0.48, hl: 0.9, tl: 2.5, lw: 0.9, drop: 0.04, duckbill: true, crest: true, chest: 2.3 }),
+    build: () => buildQuad({ ridge: true, skin: 0xf2c14e, dark: 0xb8814e, belly: 0xf4e8c1, acc: 0xc4452e, mark: 0x8a5a3a, pat: 'bandes', legH: 1.4, bw: 0.75, bh: 0.8, bl: 1.6, nl: 1.05, nr: 0.27, neckAng: 0.7, neckY: 0.25, hw: 0.45, hh: 0.48, hl: 0.9, tl: 2.5, lw: 0.9, drop: 0.04, duckbill: true, crest: true, chest: 2.3 }),
     hp: 32, speed: 3, range: 0, damage: 0, cooldown: 99, radius: 1.6, passive: true, convoy: true,
   },
   caisse: { team: 'hunters', label: 'Caisse de ravitaillement', cost: 0, desc: '', build: buildCaisse, hp: 1, speed: 0, range: 0, damage: 0, cooldown: 99, radius: 0.8, passive: true, fixed: true },

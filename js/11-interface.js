@@ -1,5 +1,5 @@
 // ================= Portraits =================
-const IC = 64, icons = {}, iconScene = new THREE.Scene(), iconRT = new THREE.WebGLRenderTarget(IC, IC, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), iconCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
+const IC = 96, icons = {}, iconScene = new THREE.Scene(), iconRT = new THREE.WebGLRenderTarget(IC, IC, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), iconCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
 iconScene.add(new THREE.HemisphereLight(0xffffff, 0x6a6a5a, 1.6)); { const l = new THREE.DirectionalLight(0xfff0d0, 2.4); l.position.set(3, 5, 4); iconScene.add(l); }
 function icon(type) {
   if (icons[type]) return icons[type];
@@ -234,12 +234,12 @@ function showPalmares() {
 }
 function showOptions() {
   const yn = [['1', 'Oui'], ['0', 'Non']], v = k => OPT[k] ? '1' : '0', vol = [['0', 'Coupé'], ['0.2', 'Bas'], ['0.4', 'Moyen'], ['0.7', 'Fort'], ['1', 'Max']];
-  show('options', `<h2>Options</h2><h3>Bruitages</h3>${opts('fx', vol, String(OPT.fx))}<h3>Musique</h3>${opts('mus', vol, String(OPT.mus))}<h3>Capacités lancées automatiquement</h3>${opts('autoAbil', yn, v('autoAbil'))}<h3>Renforts pendant la bataille</h3>${opts('reinf', yn, v('reinf'))}<h3>Barres de vie</h3>${opts('bars', yn, v('bars'))}<h3>Chiffres de dégâts</h3>${opts('numbers', yn, v('numbers'))}<h3>Mesures de performance</h3>${opts('fps', yn, v('fps'))}<div class="pied"><button class="pxb" id="retour">Retour</button></div>`, true);
-  const o = {}; bindOpts(o, k => { OPT[k] = k === 'fx' || k === 'mus' ? +o[k] : o[k] === '1'; VOL.fx = OPT.fx; VOL.mus = OPT.mus; setVolumes(); save(); showOptions(); }); on('retour', showMenu);
+  show('options', `<h2>Options</h2><h3>Taille des pixels</h3>${opts('pix', [['2', 'Fins'], ['3', 'Moyens'], ['4', 'Gros']], String(OPT.pix))}<h3>Bruitages</h3>${opts('fx', vol, String(OPT.fx))}<h3>Musique</h3>${opts('mus', vol, String(OPT.mus))}<h3>Capacités lancées automatiquement</h3>${opts('autoAbil', yn, v('autoAbil'))}<h3>Renforts pendant la bataille</h3>${opts('reinf', yn, v('reinf'))}<h3>Barres de vie</h3>${opts('bars', yn, v('bars'))}<h3>Chiffres de dégâts</h3>${opts('numbers', yn, v('numbers'))}<h3>Mesures de performance</h3>${opts('fps', yn, v('fps'))}<div class="pied"><button class="pxb" id="retour">Retour</button></div>`, true);
+  const o = {}; bindOpts(o, k => { OPT[k] = k === 'fx' || k === 'mus' || k === 'pix' ? +o[k] : o[k] === '1'; VOL.fx = OPT.fx; VOL.mus = OPT.mus; setPixel(OPT.pix); setVolumes(); save(); showOptions(); }); on('retour', showMenu);
 }
 function showSave() {
   show('save', `<h2>Sauvegarde</h2><p>La progression est gardée dans ce navigateur seulement. Pour la déplacer sur un autre appareil ou la mettre à l'abri, copie ce code.</p><textarea id="code" style="width:100%;height:110px;box-sizing:border-box" spellcheck="false"></textarea><p id="sMsg" class="or"></p><div class="rang" style="justify-content:center"><button class="pxb" id="sCopy">Copier mon code</button><button class="pxb" id="sLoad">Charger le code collé</button></div><div class="pied"><button class="pxb" id="retour">Retour</button></div>`, true);
   $('code').value = btoa(unescape(encodeURIComponent(JSON.stringify(SAVE))));
   on('sCopy', () => { $('code').select(); const ok = () => { $('sMsg').textContent = 'Code copié.'; }, ko = () => { $('sMsg').textContent = 'Copie refusée : sélectionne le texte et copie-le à la main.'; }; try { navigator.clipboard.writeText($('code').value).then(ok, ko); } catch (e) { ko(); } });
-  on('sLoad', () => { try { const o = JSON.parse(decodeURIComponent(escape(atob($('code').value.trim())))); if (!o || !o.stats) throw 0; SAVE = mergeSave(o); Object.assign(OPT, SAVE.opt); SAVE.opt = OPT; save(); $('sMsg').textContent = 'Progression chargée.'; } catch (e) { $('sMsg').textContent = 'Ce code n\'est pas valide.'; } }); on('retour', showMenu);
+  on('sLoad', () => { try { const o = JSON.parse(decodeURIComponent(escape(atob($('code').value.trim())))); if (!o || !o.stats) throw 0; SAVE = mergeSave(o); Object.assign(OPT, SAVE.opt); SAVE.opt = OPT; setPixel(OPT.pix); save(); $('sMsg').textContent = 'Progression chargée.'; } catch (e) { $('sMsg').textContent = 'Ce code n\'est pas valide.'; } }); on('retour', showMenu);
 }
