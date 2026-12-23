@@ -7,7 +7,8 @@ function frame(now) {
     const n = Math.max(1, gameSpeed), d = gameSpeed < 1 ? dt * gameSpeed : dt;
     for (let k = 0; k < n; k++) { stepBattle(d); const w = outcome(); if (w) { endBattle(w); break; } }
   } else if (phase === 'over') { overT -= dt; if (overT > 0) step(dt * 0.3); else { if (overRes) { showResult(); overRes = null; } step(dt * 0.3); } } // ralenti final
-  if (phase !== 'battle' || !paused) stepEffects(phase === 'over' ? dt * 0.4 : dt * Math.max(0.5, gameSpeed > 1 ? 1.5 : gameSpeed));
+  chasseFrame(dt);
+  if (phase === 'chasse' ? !CH.pause : phase !== 'battle' || !paused) stepEffects(phase === 'over' ? dt * 0.4 : dt * Math.max(0.5, gameSpeed > 1 ? 1.5 : gameSpeed));
   if ((hudT -= dt) <= 0) { hudT = 0.15; updateHud(); stepTuto(); }
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').textContent = '';
   stepMusic(dt); renderScene(); drawOverlay(dt); requestAnimationFrame(frame);

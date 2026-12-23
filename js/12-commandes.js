@@ -87,6 +87,7 @@ let drag = null, pinch = null, lastTap = 0, lastTapU = null;
 function pan(dx, dy) { const k = viewH / innerHeight; const X = -dx * k, Z = dy * k * 1.5; camTarget.x += Math.cos(camYaw) * X - Math.sin(camYaw) * Z; camTarget.z += -Math.sin(camYaw) * X - Math.cos(camYaw) * Z; placeCamera(); }
 cvs.addEventListener('contextmenu', e => e.preventDefault());
 cvs.addEventListener('pointerdown', e => {
+  if (phase === 'chasse') return;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { cvs.setPointerCapture(e.pointerId); } catch (_) { }
   if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(a.y - b.y, a.x - b.x), v: viewH, w: camYaw }; drag = null; boxRect = null; return; }
@@ -122,7 +123,7 @@ function pointerEnd(e) {
   else if (foe && !selection.size) orderAttack(foe); else if (!e.shiftKey) select([]);
 }
 cvs.addEventListener('pointerup', pointerEnd); cvs.addEventListener('pointercancel', pointerEnd);
-cvs.addEventListener('wheel', e => { e.preventDefault(); viewH = clamp(viewH * (e.deltaY > 0 ? 1.1 : 0.9), 12, 78); placeCamera(); }, { passive: false });
+cvs.addEventListener('wheel', e => { e.preventDefault(); if (phase === 'chasse') return; viewH = clamp(viewH * (e.deltaY > 0 ? 1.1 : 0.9), 12, 78); placeCamera(); }, { passive: false });
 const keys = new Set();
 const typing = e => /INPUT|TEXTAREA/.test(e.target.tagName);
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
@@ -136,6 +137,7 @@ addEventListener('keydown', e => {
   const a = ['KeyZ', 'KeyX', 'KeyV', 'KeyB', 'KeyN'].indexOf(e.code); if (a >= 0) { const ids = [...new Set([...selection].filter(mineOK).map(u => u.def.abil).filter(Boolean))]; if (ids[a]) useAbility(ids[a]); }
 });
 function cameraKeys(dt) {
+  if (phase === 'chasse') return;
   const s = innerHeight * 0.9 * dt; let x = 0, y = 0;
   if (keys.has('ArrowLeft') || keys.has('KeyA')) x += s; if (keys.has('ArrowRight') || keys.has('KeyD')) x -= s; if (keys.has('ArrowUp') || keys.has('KeyW')) y += s; if (keys.has('ArrowDown') || keys.has('KeyS')) y -= s;
   if (x || y) pan(x, y);
@@ -146,6 +148,7 @@ const OWN = { player: '#5cdbff', ai: '#ff4533', wild: '#ffd95a', neutral: '#ffd9
 const drops = Array.from({ length: 90 }, () => [Math.random(), Math.random(), rnd(0.8, 1.3)]);
 function ring2D(x, z, r, c) { ox.strokeStyle = c; ox.beginPath(); for (let i = 0; i <= 26; i++) { const a = i / 26 * 6.283, p = toScreen(x + Math.cos(a) * r, floorY(x, z) + 0.2, z + Math.sin(a) * r); i ? ox.lineTo(p.x, p.y) : ox.moveTo(p.x, p.y); } ox.stroke(); }
 function drawOverlay(dt) {
+  if (phase === 'chasse') { drawChasse(dt); return; }
   ox.clearRect(0, 0, ov.width, ov.height); ox.lineWidth = 1.5; ox.textAlign = 'center';
   const act = phase === 'battle' || phase === 'deploy', px = innerHeight / viewH / OVS; // pixels du calque par mètre
   drawVision();

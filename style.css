@@ -88,3 +88,18 @@ body { font-family: var(--txt); }
   #help.bas { display: none !important; } #tuto { top: 190px; left: 8px; right: 8px; width: auto; box-sizing: border-box; font-size: 13px; } #help:not(.bas) { bottom: 210px; right: 8px; } #selbox { bottom: 118px; font-size: 13px; left: 8px; right: 8px; max-width: none; } #ruses { bottom: 250px; } #cards { max-height: 136px; } .card { width: 112px; }
 }
 .card b.long { font-size: 9.5px; line-height: 13px; letter-spacing: -.2px; }
+
+/* ===== V0.21 : chasse à pied ===== */
+#chasse { display: none; font: 13px/1.45 var(--txt); color: var(--creme); } #chasse .panel { position: fixed; padding: 8px 12px; background: rgba(26,28,44,.86); pointer-events: none; }
+#chBut { left: 12px; top: 12px; } #chBut img { width: 26px; height: 26px; vertical-align: middle; image-rendering: pixelated; } #chVie { left: 12px; bottom: 12px; width: 220px; } #chVie .l { display: flex; justify-content: space-between; gap: 8px; }
+#chVie i { display: block; height: 10px; margin: 5px 0; background: #3a4060; } #chVie i::before { content: ''; display: block; height: 100%; width: var(--v); background: #a8dc62; } #chVie i.souffle { height: 5px; } #chVie i.souffle::before { background: #72b0c8; }
+#chArme { right: 12px; bottom: 12px; text-align: right; } #chArme span { display: block; } #chArme b { font-size: 28px; line-height: 1.15; } #chArme small { font-size: 15px; color: #b9bdd2; }
+#chInvite { display: none; position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); padding: 9px 16px; background: #a8dc62; color: #16240c; border: 2px solid #dcf7b4; font: bold 15px var(--txt); cursor: pointer; }
+body.achasse #vue { cursor: none; } #chDoigt { display: none; }
+#ecran.salon { justify-content: flex-start; background: none; } #ecran.salon #page { max-width: min(560px, 58vw); background: rgba(26,28,44,.96); } .onglets { margin-bottom: 4px; }
+.tn { width: 32px; height: 32px; padding: 0; border: 2px solid #7a82a6; cursor: pointer; } .tn.on { border-color: #ffd35c; outline: 2px solid #ffd35c; } .tn:focus-visible { outline: 3px solid #8cc5d6; }
+@media (pointer: coarse) {
+  #chDoigt { display: grid; position: fixed; right: 10px; bottom: 126px; grid-template-columns: repeat(3, auto); gap: 8px; justify-items: stretch; } #chDoigt .pxb { padding: 12px 8px; font-size: 12px; touch-action: none; background: rgba(43,48,72,.8); } #chDoigt .d-pause { position: fixed; right: 10px; top: 58px; } #chDoigt .d-feu { grid-column: 1 / 4; padding: 20px; font-size: 16px; background: rgba(196,69,46,.88); }
+  #chArme { padding: 4px 10px; } #chVie { width: 150px; } #chInvite { bottom: auto; top: 150px; }
+}
+@media (max-width: 720px) { #ecran.salon { top: 44%; overflow: hidden; } #ecran.salon #page { max-width: 100%; max-height: 100%; } #chBut { top: 40px; } #chasse { font-size: 12px; } }

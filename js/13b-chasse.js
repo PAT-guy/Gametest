@@ -1,0 +1,298 @@
+// ================= Chasse à pied : règles, armes, comportement des animaux =================
+// Le joueur incarne un chasseur (CH.h). Les animaux n'utilisent pas l'IA de bataille :
+// chacun a un petit cerveau (u.b) avec un état et un niveau d'alerte.
+const ARMES = {
+  fusil: { nom: 'Fusil de chasse', desc: 'Polyvalent. Cinq coups, bon à toute distance.', gun: 'fusil', len: 1.15, w: 0.09, dmg: 4, mag: 5, res: 25, cd: 0.95, rec: 2, disp: 0.022, vise: 0.0015, zoom: 36, bruit: 42, son: 'lourd', recul: 0.035 },
+  lunette: { nom: 'Fusil à lunette', desc: 'Neuf de dégâts, perce les cuirasses. Lent, et inutilisable sans viser.', gun: 'lunette', len: 1.6, w: 0.08, dmg: 9, mag: 3, res: 12, cd: 1.7, rec: 2.8, disp: 0.06, vise: 0, zoom: 13, lunette: true, perce: true, bruit: 55, son: 'lourd', recul: 0.06 },
+  pompe: { nom: 'Fusil à pompe', desc: 'Huit plombs. Arrête une charge à dix pas, inutile au delà de vingt-cinq mètres.', gun: 'pompe', len: 0.95, w: 0.13, dmg: 1.4, plombs: 8, mag: 6, res: 30, cd: 0.85, rec: 2.4, disp: 0.05, vise: 0.032, zoom: 48, portee: 26, bruit: 38, son: 'pompe', recul: 0.05 },
+  aiguille: { nom: 'Fusil hypodermique', desc: 'Silencieux. Endort au lieu de tuer : une capture rapporte 60 % de points en plus, mais il faut plusieurs fléchettes.', gun: 'aiguille', len: 1.35, w: 0.07, dmg: 0.2, dose: 1, mag: 4, res: 28, cd: 1, rec: 2, disp: 0.02, vise: 0.002, zoom: 32, bruit: 6, son: 'flechette', recul: 0.012, trace: 0x7ad0ff },
+};
+const CONTRATS = {
+  repas: { nom: 'Viande pour le camp', risque: 'Facile', desc: 'Quatre gallimimus, rapides et craintifs. Approche contre le vent.', cible: { gallimimus: 4 }, faune: { gallimimus: 2, iguanodon: 1, oviraptor: 2, compy: 3 } },
+  cretes: { nom: 'Les crêtes bleues', risque: 'Facile', desc: 'Deux parasaurolophus. Leur troupeau est surveillé par un prédateur.', cible: { parasaurolophus: 2 }, faune: { parasaurolophus: 2, gallimimus: 2, dilophosaurus: 1, compy: 2 } },
+  meute: { nom: 'La meute', risque: 'Dangereux', desc: 'Six raptors en deux bandes. En blesser un prévient les autres.', cible: { raptor: 6 }, faune: { iguanodon: 2, gallimimus: 3 } },
+  cornes: { nom: 'Trois cornes', risque: 'Dangereux', desc: 'Un tricératops. Il prévient avant de charger, puis renverse tout. Esquive de côté.', cible: { triceratops: 1 }, faune: { triceratops: 1, pachycephalosaurus: 2, gallimimus: 2, dilophosaurus: 2 } },
+  roi: { nom: 'Le roi', risque: 'Mortel', desc: 'Un T-Rex qui chasse lui aussi. Deux morsures suffisent à te tuer. Des raptors suivent ses traces.', cible: { trex: 1 }, faune: { parasaurolophus: 2, gallimimus: 3, raptor: 2 } },
+  safari: { nom: 'Safari', risque: 'À toi de voir', desc: 'Aucune cible imposée : tout rapporte des points. Rentre au camp quand tu veux.', cible: null, faune: { gallimimus: 3, parasaurolophus: 2, triceratops: 1, raptor: 2, stegosaurus: 1, allosaurus: 1, compy: 2 } },
+};
+const CH_DIFF = { facile: { nom: 'Facile', d: 0.65, s: 0.75, p: 0.8 }, normal: { nom: 'Normal', d: 1, s: 1, p: 1 }, difficile: { nom: 'Difficile', d: 1.45, s: 1.3, p: 1.35 } };
+// Tempérament : 'fuit' détale, 'garde' menace puis charge, 'chasse' attaque ce qu'il repère.
+const TEMPER = { gallimimus: 'fuit', parasaurolophus: 'fuit', iguanodon: 'fuit', oviraptor: 'fuit', compy: 'fuit', triceratops: 'garde', stegosaurus: 'garde', ankylosaurus: 'garde', pachycephalosaurus: 'garde', brachiosaurus: 'garde', raptor: 'chasse', deinonychus: 'chasse', dilophosaurus: 'chasse', allosaurus: 'chasse', trex: 'chasse', spinosaurus: 'chasse' };
+
+// ---- Personnage ----
+const LOOK0 = { nom: 'Chasseur', skin: 0xe0b07a, hair: 0x3b2a22, coupe: 'court', face: 'rien', hatK: 'stetson', hat: 0xb8814e, vest: 0x6b5a3e, shirt: 0xf4e8c1, pants: 0x4a4a52, carrure: 'moyenne', sac: 0x8e2c25 };
+const REG0 = { contrat: 'repas', arme: 'fusil', carte: 'vallee', meteo: 'clair', diff: 'normal', vue: '1' };
+let LOOK = Object.assign({}, LOOK0, SAVE.chasse.look), REG = Object.assign({}, REG0, SAVE.chasse.reg);
+function heroModel() {
+  const A = ARMES[REG.arme] || ARMES.fusil;
+  return buildHunter({ skin: LOOK.skin, hair: LOOK.hair, long: LOOK.coupe === 'long', face: LOOK.face === 'rien' ? '' : LOOK.face, hatK: LOOK.hatK, hat: LOOK.hat, vest: LOOK.vest, shirt: LOOK.shirt, pants: LOOK.pants, knee: 0x23262f, sleeve: true, big: { fine: 0.88, moyenne: 1, large: 1.18 }[LOOK.carrure] || 1, pack: 'sac', packC: LOOK.sac, strap: REG.arme === 'pompe' ? 0xf2c14e : 0, gunLen: A.len, gunW: A.w, gun: A.gun });
+}
+DEFS.chasseur = { key: 'chasseur', team: 'hunters', label: 'Chasseur', cost: 0, desc: '', build: heroModel, hp: 14, speed: 4, range: 0, damage: 0, cooldown: 99, radius: 0.45, passive: true };
+function heroMesh() { delete protos.chasseur; return makeMesh('chasseur'); }
+
+let CH = null; // chasse en cours
+const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+// ---- Mise en place ----
+function terrainLibre(x, z, r) {
+  if (Math.abs(x) > 41 || Math.abs(z) > 41 || nBlock[nav(x, z)] || bridgeAt(x, z)) return false;
+  for (let a = 0; a < 6.28; a += 0.8) if (groundY(x + Math.cos(a) * r, z + Math.sin(a) * r) < WATER_Y + 0.15) return false;
+  if (Math.abs(groundY(x + r, z) - groundY(x - r, z)) + Math.abs(groundY(x, z + r) - groundY(x, z - r)) > r) return false;
+  return !trees.some(t => Math.hypot(t.x - x, t.z - z) < r + 0.9) && !rocks.some(t => Math.hypot(t.x - x, t.z - z) < r + t.r);
+}
+function placeLibre(f, r, n = 300) { let p = null; for (let i = 0; i < n; i++) { p = f(i); if (terrainLibre(p[0], p[1], r)) return p; } return null; }
+function campPos() { return placeLibre(i => [rnd(-1, 1) * (4 + i * 0.12), clamp(34 + rnd(-1, 1) * i * 0.05, 20, 40)], 3) || placeLibre(() => [rnd(-38, 38), rnd(-38, 38)], 2) || [0, 34]; }
+function ajouteBete(type, x, z, troupe) {
+  const u = addUnit(type, x, z, 'wild'); u.rot = rnd(6.28); if (u.mesh) u.mesh.userData.mat.userData.tag.value = 1;
+  u.hp = u.maxHp = u.maxHp * (type === 'trex' ? 2.5 : u.def.radius >= 1.6 ? 2.2 : 1.3); // un seul fusil, mais bien plus précis qu'une armée
+  u.b = { st: 'calme', al: 0, t: rnd(2, 6), troupe, sx: x, sz: z, gx: x, gz: z, vu: -99, faim: rnd(15, 45), sensT: rnd(0.2), dose: 0, sang: 0, side: Math.random() < 0.5 ? -1 : 1, tmp: TEMPER[type] || 'fuit' };
+  return u;
+}
+function ajouteTroupe(type, n, bord) {
+  const C = CH.camp, P = placeLibre(i => { if (bord) { const a = rnd(6.28), m = 40 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return [Math.cos(a) * m, Math.sin(a) * m]; } const p = [rnd(-38, 38), rnd(-38, 38)]; return Math.hypot(p[0] - C.x, p[1] - C.z) > (i < 200 ? 34 : 24) ? p : [99, 0]; }, DEFS[type].radius) || [-C.x, -C.z];
+  const id = type + (CH.nTroupe = (CH.nTroupe || 0) + 1);
+  for (let k = 0; k < n; k++) { const q = placeLibre(i => [P[0] + rnd(-1, 1) * (3 + i * 0.06), P[1] + rnd(-1, 1) * (3 + i * 0.06)], DEFS[type].radius * 0.8, 120) || P; ajouteBete(type, q[0], q[1], id); }
+}
+function lanceChasse(reg) {
+  const C = CONTRATS[reg.contrat], A = ARMES[reg.arme];
+  clearAll(); gameMode = 'chasse'; heat = 0; newWind(); B = { player: 'hunters', enemy: 'dinos' };
+  CH = { reg: Object.assign({}, reg), C, A, D: CH_DIFF[reg.diff] || CH_DIFF.normal, mag: A.mag, res: A.res, cd: 0, rec: 0, vise: false, visK: 0, bas: false, court: false, esq: 0, souffle: 100, soins: 2, yaw: Math.PI, pitch: 0, v: 0, vue: +reg.vue || 1, journal: [], fait: {}, tirs: 0, touches: 0, indice: null, indT: 0, fin: 0, pause: false, camp: null };
+  const c = campPos(); CH.camp = { x: c[0], z: c[1] };
+  if (!SIM) poseCamp();
+  delete protos.chasseur; const s = placeLibre(i => [c[0] + rnd(-1, 1) * (3 + i * 0.03), c[1] - 4 - rnd(2)], 0.7) || [c[0], c[1] - 4];
+  const h = CH.h = addUnit('chasseur', s[0], s[1], 'player'); if (h.mesh) h.mesh.userData.mat.userData.tag.value = 1; h.rot = CH.yaw = Math.atan2(-c[0] * 0.5 - s[0] * 0.5, -s[1]);
+  for (const [t, n] of Object.entries(C.cible || {})) { const N = n + (C.faune[t] || 0); if (N > 5) { ajouteTroupe(t, N >> 1); ajouteTroupe(t, N - (N >> 1)); } else ajouteTroupe(t, N); }
+  for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n);
+}
+
+// ---- Le chasseur ----
+function pente(x0, z0, x1, z1) { // vrai si le pas est trop raide (falaise, bord de pont)
+  const d = Math.hypot(x1 - x0, z1 - z0) || 1, k = 0.5 / d; return Math.abs(floorY(x0 + (x1 - x0) * k, z0 + (z1 - z0) * k) - floorY(x0, z0)) > 0.8;
+}
+function bouge(h, dx, dz) {
+  let nx = clamp(h.x + dx, -42.5, 42.5), nz = clamp(h.z + dz, -42.5, 42.5);
+  if (pente(h.x, h.z, nx, nz)) { if (Math.abs(dx) > 1e-4 && !pente(h.x, h.z, nx, h.z)) nz = h.z; else if (Math.abs(dz) > 1e-4 && !pente(h.x, h.z, h.x, nz)) nx = h.x; else return; }
+  const push = (x, z, r) => { const ex = nx - x, ez = nz - z, d = Math.hypot(ex, ez); if (d < r && d > 0.001) { nx = x + ex / d * r; nz = z + ez / d * r; } };
+  for (const t of trees) push(t.x, t.z, 0.85); for (const t of rocks) push(t.x, t.z, t.r * 0.85 + 0.4); push(CH.camp.x, CH.camp.z, 2.3);
+  for (const u of units) if (u !== h && u.alive && !u.capt && !u.def.fly) push(u.x, u.z, u.def.radius * 0.8 + 0.4);
+  h.x = clamp(nx, -42.5, 42.5); h.z = clamp(nz, -42.5, 42.5);
+}
+function stepHero(dt, I) {
+  const h = CH.h; CH.cd -= dt; CH.esq -= dt; CH.soinT = (CH.soinT || 0) - dt;
+  if (CH.rec > 0 && (CH.rec -= dt) <= 0) { const n = Math.min(CH.A.mag - CH.mag, CH.res); CH.mag += n; CH.res -= n; snd('clic'); }
+  const L = Math.hypot(I.x, I.y), av = L > 0.1;
+  CH.court = I.court && av && I.y > 0.3 && !CH.vise && CH.souffle > 0 && !CH.essouffle; if (CH.court) CH.bas = false;
+  CH.souffle = clamp(CH.souffle + dt * (CH.court ? -19 : av ? 11 : 18), 0, 100); if (CH.souffle <= 0) CH.essouffle = true; if (CH.souffle > 30) CH.essouffle = false;
+  const eau = inWaterAt(h.x, h.z); let sp = (CH.court ? 6.3 : CH.bas ? 1.9 : 3.6) * (CH.vise ? 0.5 : 1) * (eau ? 0.55 : 1) * (CH.rec > 0 ? 0.8 : 1) * Math.min(1, L);
+  const fx = Math.sin(CH.yaw), fz = Math.cos(CH.yaw); let dx = 0, dz = 0;
+  if (CH.esq > 0) { dx = CH.ex; dz = CH.ez; sp = 11; } else if (av) { dx = (fx * I.y - fz * I.x) / L; dz = (fz * I.y + fx * I.x) / L; } else sp = 0;
+  const x0 = h.x, z0 = h.z; if (sp > 0) bouge(h, dx * sp * dt, dz * sp * dt);
+  CH.v = Math.hypot(h.x - x0, h.z - z0) / Math.max(dt, 1e-4); h.speedNow = Math.min(CH.v, 6.5); h.rot = CH.yaw;
+  if (CH.v > 0.5) { CH.pasD = (CH.pasD || 0) + CH.v * dt; if (CH.pasD > (CH.court ? 2.3 : 1.7)) { CH.pasD = 0; if (!CH.bas) snd(eau ? 'plouf' : 'marche', h.x, h.z, CH.court ? 0.9 : 0.5); } }
+  h.flash -= 0; h.stunT = 0; const y = h.y; pose(h, dt); h.y = Math.max(floorY(h.x, h.z), WATER_Y - 1.25); if (Math.abs(h.y - y) < 2) h.y = lerp(y, h.y, Math.min(1, dt * 16));
+  if (h.mesh) { h.mesh.position.y = h.y; h.mesh.scale.y = lerp(h.mesh.scale.y, CH.bas ? 0.72 : 1, Math.min(1, dt * 10)); h.mesh.rotation.x = 0; }
+  if (fire[nav(h.x, h.z)] > 0) { h.burnT = (h.burnT || 0) - dt; if (h.burnT <= 0) { h.burnT = 0.7; hurt(h, 1, null); } }
+}
+function esquive(I) {
+  if (!CH || CH.esq > -0.25 || CH.souffle < 28 || !CH.h.alive) return false;
+  const L = Math.hypot(I.x, I.y), x = L > 0.1 ? I.x / L : 0, y = L > 0.1 ? I.y / L : -1, fx = Math.sin(CH.yaw), fz = Math.cos(CH.yaw);
+  CH.ex = fx * y - fz * x; CH.ez = fz * y + fx * x; CH.esq = 0.32; CH.souffle -= 28; dust(CH.h.x, CH.h.z, 3); return true;
+}
+function recharger() { if (CH.rec > 0 || CH.mag >= CH.A.mag || !CH.res) return false; CH.rec = CH.A.rec; CH.vise = false; snd('recharge'); return true; }
+function soigner() { const h = CH.h; if (!h.alive || CH.soins <= 0 || CH.soinT > 0 || h.hp >= h.maxHp) return false; CH.soins--; CH.soinT = 1; h.hp = Math.min(h.maxHp, h.hp + 6); snd('ordre'); say('Bandage posé. Il t\'en reste ' + CH.soins + '.'); return true; }
+
+// ---- Tir : rayon contre le sol, les troncs, les rochers et la forme réelle des animaux ----
+const _ray = new THREE.Raycaster(), _hit = new THREE.Vector3();
+function rayon(o, d, t0, max) {
+  let end = max, sol = false;
+  for (let t = t0; t < max; t += 0.5) { const x = o.x + d.x * t, z = o.z + d.z * t; if (Math.abs(x) > 60 || Math.abs(z) > 60) break; if (Math.abs(x) < MAP && Math.abs(z) < MAP && o.y + d.y * t < floorY(x, z)) { end = t; sol = true; break; } }
+  const D2 = d.x * d.x + d.z * d.z;
+  if (D2 > 1e-4) for (const s of trees) { const t = ((s.x - o.x) * d.x + (s.z - o.z) * d.z) / D2; if (t > t0 && t < end && Math.hypot(o.x + d.x * t - s.x, o.z + d.z * t - s.z) < 0.36 && o.y + d.y * t < groundY(s.x, s.z) + 5) { end = t; sol = true; } }
+  for (const s of rocks) { const y = groundY(s.x, s.z) + 0.2, t = (s.x - o.x) * d.x + (y - o.y) * d.y + (s.z - o.z) * d.z; if (t > t0 && t < end && Math.hypot(o.x + d.x * t - s.x, o.y + d.y * t - y, o.z + d.z * t - s.z) < s.r * 0.85) { end = t; sol = true; } }
+  let best = null; _ray.set(o, d); _ray.near = t0;
+  for (const u of units) {
+    if (!u.alive || u === CH.h || u.tunnel > 0) continue;
+    const cy = u.y + u.ud.chest, t = (u.x - o.x) * d.x + (cy - o.y) * d.y + (u.z - o.z) * d.z, R = u.def.radius * 2.4 + 1; if (t < t0 - R || t > end + R) continue;
+    const gap = Math.hypot(o.x + d.x * t - u.x, o.y + d.y * t - cy, o.z + d.z * t - u.z); if (gap > R) continue;
+    let q = null, zone = 'corps';
+    if (u.mesh) {
+      u.mesh.updateMatrixWorld(true); _ray.far = end; const I = _ray.intersectObject(u.mesh, true)[0];
+      if (I) { q = I.distance; for (let n = I.object; n && n !== u.mesh; n = n.parent) { if (n === u.ud.head || n === u.ud.jaw) { zone = 'tete'; break; } if (n === u.ud.tail) zone = 'queue'; else if (u.ud.legs.includes(n)) zone = 'patte'; } }
+    }
+    if (q === null && gap < u.def.radius * 0.45 + 0.08 && t > t0 && t < end) q = t; // tolérance pour les petites cibles
+    if (q !== null && q < end) { end = q; best = { u, zone }; sol = false; }
+  }
+  return { t: end, u: best && best.u, zone: best && best.zone, sol };
+}
+function tirer(o, d, t0, bouche) {
+  const A = CH.A, h = CH.h; if (CH.cd > 0 || CH.rec > 0 || !h.alive || CH.esq > 0) return false;
+  if (!CH.mag) { CH.cd = 0.3; if (!recharger()) { snd('vide'); if (!CH.res) say('Plus de munitions. Le camp en a.'); } return false; }
+  CH.mag--; CH.cd = A.cd; CH.tirs++; h.anim = 0.18; h.animK = -1; snd(A.son, h.x, h.z, 1);
+  const disp = lerp(A.disp, A.vise, CH.visK) * (CH.v > 4 ? 1.8 : CH.v > 0.5 ? 1.25 : 1) * (CH.bas ? 0.75 : 1), n = A.plombs || 1, sum = new Map();
+  for (let i = 0; i < n; i++) {
+    const v = d.clone(); v.x += rnd(-disp, disp); v.y += rnd(-disp, disp); v.z += rnd(-disp, disp); v.normalize();
+    const r = rayon(o, v, t0, A.portee ? A.portee * 1.4 : 120); _hit.copy(o).addScaledVector(v, r.t);
+    if (!SIM && (n < 3 || i % 2 === 0)) tracer(bouche || o, _hit, A.trace || 0xffe08a);
+    if (r.u) { const m = { tete: 2.2, corps: 1, queue: 0.55, patte: 0.7 }[r.zone], f = A.portee ? clamp(1.35 - r.t / A.portee, 0.15, 1) : 1, q = sum.get(r.u) || { dmg: 0, tete: 0, t: r.t }; q.dmg += A.dmg * m * f; if (r.zone === 'tete') q.tete++; sum.set(r.u, q); }
+    else if (r.sol && !SIM) puff(_hit.x, _hit.y + 0.05, _hit.z, MAPCFG.dust || 0xb8814e, 2);
+  }
+  if (sum.size) { CH.touches++; CH.marque = 0.18; }
+  for (const [u, q] of sum) toucher(u, q);
+  bruit(h.x, h.z, A.bruit * WX.hear);
+  if (!CH.mag && CH.res) later(0.35, () => { if (CH && CH.h.alive) recharger(); });
+  return true;
+}
+function toucher(u, q) {
+  const b = u.b, h = CH.h, A = CH.A, calme = b.st === 'calme' || b.st === 'guet' || b.st === 'mange'; b.surpris = calme; b.tete = q.tete * 2 > (A.plombs || 1); b.dist = Math.hypot(u.x - h.x, u.z - h.z);
+  if (A.dose) { b.dose += b.tete ? 1.5 : 1; if (b.dose >= Math.ceil(u.maxHp / 5.5)) { capture(u); return; } u.slowT = 3; }
+  hurt(u, q.dmg * (calme ? 1.5 : 1), h, { ranged: true, pierce: A.perce });
+  CH.marque = 0.18; CH.marqueT = b.tete;
+  if (!u.alive) { compter(u, false); return; }
+  b.al = 1.2; b.look = { x: h.x, z: h.z }; reagir(u, h, true);
+  if (b.tete && q.dmg > 5 && isBig(u) && time > (b.chancT || 0)) { b.chancT = time + 5; b.mord = 0; u.stunT = 1; u.cool = Math.max(u.cool, 1); floatText(u, 'IL CHANCELLE', '#ffe08a'); }
+}
+function capture(u) { u.capt = true; u.target = null; u.awareState = null; u.b.st = 'dort'; if (!SIM) floatText(u, 'ENDORMI', '#8cc5d6'); compter(u, true); }
+function compter(u, capt) {
+  const b = u.b, base = Math.max(20, u.def.cost * 10), p = Math.round(base * (b.tete ? 1.4 : 1) * (b.surpris ? 1.25 : 1) * (capt ? 1.6 : 1) * CH.D.p + Math.min(60, b.dist)), C = CH.C.cible;
+  CH.journal.push({ type: u.type, pts: p, tete: b.tete, dist: b.dist, capt, surpris: b.surpris }); CH.fait[u.type] = (CH.fait[u.type] || 0) + 1;
+  say(u.def.label + (capt ? ' endormi' : ' abattu') + (b.tete && !capt ? ', en pleine tête' : '') + ' : ' + p + ' points.');
+  if (C && !CH.rempli && Object.keys(C).every(t => (CH.fait[t] || 0) >= C[t])) { CH.rempli = true; later(1.6, () => { say('Contrat rempli. Rentre au camp.', 4); snd('renfort'); }); }
+}
+const pointsChasse = () => CH.journal.reduce((s, j) => s + j.pts, 0);
+
+// ---- Sens et réactions des animaux ----
+function voit(u, h) { // le relief cache-t-il le chasseur ?
+  const ya = u.y + u.ud.chest * 1.3, yb = h.y + (CH.bas ? 1.1 : 2); for (let k = 0.15; k < 0.95; k += 0.14) if (groundY(lerp(u.x, h.x, k), lerp(u.z, h.z, k)) > lerp(ya, yb, k)) return false; return true;
+}
+function sentir(u) { // gain d'alerte par seconde causé par le chasseur
+  const h = CH.h, b = u.b, dx = h.x - u.x, dz = h.z - u.z, d = Math.hypot(dx, dz) || 1; if (!h.alive || d > 48) return 0;
+  const front = (dx * Math.sin(u.rot) + dz * Math.cos(u.rot)) / d; let g = 0, s = 33 * (front > 0.45 ? 1 : front > -0.3 ? 0.55 : 0.15) * WX.stealth;
+  s *= CH.bas ? (CH.v < 0.1 ? 0.38 : 0.5) : CH.v < 0.1 ? 0.75 : CH.court ? 1.35 : 1; if (inGrass(h.x, h.z)) s *= CH.bas ? 0.4 : 0.85;
+  if (d < s && voit(u, h)) { g = 0.3 + 1.6 * (1 - d / s); b.vu = time; }
+  const ouie = (CH.court ? 17 : CH.bas ? 2 : 7) * WX.hear; if (CH.v > 0.3 && d < ouie) g = Math.max(g, 0.2 + 0.6 * (1 - d / ouie));
+  const flair = 30 * WX.smell; if (d < flair && (-dx * wind.x - dz * wind.z) / d > 0.6) { g = Math.max(g, 0.06 + 0.24 * (1 - d / flair)); b.flaire = time; }
+  if (g) { if (d < 16) b.vu = time; b.look = { x: h.x, z: h.z }; }
+  return g * CH.D.s * (b.st === 'mange' ? 0.5 : 1);
+}
+function crier(u, v = 1) { snd(u.def.radius > 1.5 ? 'roar' : u.def.radius > 0.9 ? 'moyencri' : 'petitcri', u.x, u.z, v); if (!SIM) { u.anim = 0.5; u.animK = 1; } }
+function etat(u, st, t) { u.b.st = st; u.b.t = t; u.path = null; }
+function reagir(u, src, blesse) {
+  const b = u.b; if (u.capt || b.st === 'fuite' && !blesse) return; const deja = b.st === 'attaque' || b.st === 'charge';
+  if (!deja) b.alerteT = time;
+  if (b.tmp === 'fuit') { b.men = src; etat(u, 'fuite', rnd(7, 10)); b.gT = 0; if (!deja) crier(u, 0.6); }
+  else if (b.tmp === 'chasse') { if (blesse && u.def.radius < 1.2 && u.hp < u.maxHp * 0.35) { b.men = src; etat(u, 'fuite', 6); b.gT = 0; return; } if (b.cible !== src || !deja) { b.cible = src; etat(u, 'attaque', 0); crier(u); } b.vu = time; }
+  else if (b.st !== 'charge') { b.cible = src; if (blesse && hyp(u, src) < 34) preparerCharge(u); else if (b.st !== 'menace') { etat(u, 'menace', 4); crier(u, 0.8); } }
+  for (const o of units) if (o !== u && o.alive && o.b && !o.capt && o.b.troupe === b.troupe && o.b.al < 1 && hyp(o, u) < 20) { o.b.al = 1; later(rnd(0.3, 1.1), () => { if (o.alive && !o.capt && CH) reagir(o, src); }); }
+}
+function preparerCharge(u) { etat(u, 'elan', 0.75); crier(u, 1); }
+function bruit(x, z, r) {
+  for (const u of units) {
+    if (!u.alive || !u.b || u.capt) continue; const b = u.b, d = Math.hypot(u.x - x, u.z - z); if (d > r) continue;
+    b.al += 0.35 + 0.9 * (1 - d / r); b.look = { x, z };
+    if (b.st === 'calme' || b.st === 'guet' || b.st === 'mange') { if (b.al >= 1 || b.tmp === 'fuit' && d < r * 0.6) { b.al = Math.max(1, b.al); if (b.tmp === 'chasse' && d > 12) { b.gx = x; b.gz = z; etat(u, 'cherche', 9); } else if (b.tmp === 'garde' && d > 16) etat(u, 'guet', 4); else later(rnd(0.1, 0.5), () => { if (u.alive && !u.capt && CH) reagir(u, CH.h); }); } else etat(u, 'guet', 3); }
+  }
+}
+function pointFuite(u, m) { let g = null, gs = -1e9; for (let a = 0; a < 6.28; a += 0.45) { const x = u.x + Math.cos(a) * 15, z = u.z + Math.sin(a) * 15; if (Math.abs(x) > 41 || Math.abs(z) > 41 || nBlock[nav(x, z)]) continue; const s = Math.hypot(x - m.x, z - m.z) - (inWaterAt(x, z) ? 6 : 0) - Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - 34) * 0.7 + rnd(2); if (s > gs) { gs = s; g = { x, z }; } } return g || { x: -m.x, z: -m.z }; }
+const vCourse = u => clamp(u.def.speed * 1.15, 4.7, 8.6);
+function frapper(u, t, k = 1) {
+  const deg = u.def.damage * 1.5 * k * (t === CH.h ? CH.D.d : 1.3); if (!SIM) { u.anim = 0.3; u.animK = 1; snd('morsure', u.x, u.z, 0.6 + u.def.radius * 0.3); }
+  if (t === CH.h) { if (CH.esq > 0) { say('Esquivé !', 1); return; } CH.coup = { x: u.x, z: u.z, t: 1.1 }; shake = Math.max(shake, 0.12 + u.def.radius * 0.12); CH.vise = false; heat = Math.min(1, heat + 0.3); CH.tueur = u; }
+  hurt(t, deg, u); if (t.b && t.alive) reagir(t, u, true);
+  if (t.b && !t.alive) { etat(u, 'mange', rnd(16, 26)); u.b.cible = null; u.b.gx = t.x; u.b.gz = t.z; u.b.faim = rnd(50, 90); }
+}
+function stepBete(u, dt) {
+  const b = u.b, def = u.def, h = CH.h; u.cool -= dt; u.stunT -= dt; u.slowT -= dt; b.t -= dt;
+  if (u.capt) { u.speedNow = 0; poseBete(u, dt); return; }
+  if (u.tunnel > 0) { u.tunnel -= dt; if (u.mesh) u.mesh.visible = u.tunnel <= 0; if (u.tunnel <= 0) { u.x = u.tx; u.z = u.tz; } return; }
+  if ((b.sensT -= dt) <= 0) {
+    b.sensT = 0.16; const g = sentir(u); b.al = clamp(b.al + (g ? g : -0.09) * 0.16, 0, 1.4);
+    if (b.st === 'calme' || b.st === 'guet' || b.st === 'mange' || b.st === 'cherche') {
+      if (b.al >= 1 && g) reagir(u, h); else if (b.al > 0.4 && b.st === 'calme') etat(u, 'guet', 2.5);
+      if (b.tmp === 'fuit') for (const o of units) if (o.b && o.alive && o.b.tmp === 'chasse' && !o.capt && hyp(o, u) < (o.b.cible === u ? 15 : o.def.radius > 1.5 ? 10 : 6) && o.b.st !== 'mange') { reagir(u, o); break; }
+    }
+  }
+  let gx = 0, gz = 0, sp = 0, face = null, direct = false; const D = (o, f = 1) => { gx = o.x; gz = o.z; sp = f; };
+  if (b.st === 'calme') {
+    if (b.t <= 0) { if (Math.random() < 0.45) { b.t = rnd(3, 7); b.gx = u.x; b.gz = u.z; } else { const q = placeLibre(() => [clamp(b.sx + rnd(-13, 13), -40, 40), clamp(b.sz + rnd(-13, 13), -40, 40)], 0.6, 12); b.t = rnd(6, 12); if (q) { b.gx = q[0]; b.gz = q[1]; if (Math.random() < 0.25) { b.sx = q[0]; b.sz = q[1]; } } } }
+    if (Math.hypot(b.gx - u.x, b.gz - u.z) > 1.2) D({ x: b.gx, z: b.gz }, Math.min(1.4, def.speed * 0.28));
+    if (b.tmp === 'chasse' && (b.faim -= dt) <= 0) { let p = null, m = 34; for (const o of units) if (o.b && o.alive && !o.capt && o.b.tmp === 'fuit' && o.def.radius <= def.radius + 0.7 && hyp(o, u) < m) { m = hyp(o, u); p = o; } b.faim = rnd(25, 50); if (p) { b.cible = p; etat(u, 'attaque', 0); b.vu = time + 6; crier(u, 0.8); } }
+  } else if (b.st === 'guet') { face = b.look; if (b.t <= 0) { if (b.al < 0.4) etat(u, 'calme', 1); else b.t = 1; } }
+  else if (b.st === 'mange') { if (b.t <= 0) etat(u, 'calme', 2); const c = Math.hypot(b.gx - u.x, b.gz - u.z); if (c > def.radius + 1.2) D({ x: b.gx, z: b.gz }, 1.2); else { face = { x: b.gx, z: b.gz }; if (!SIM && Math.random() < dt * 1.2) { u.anim = 0.3; u.animK = 1; } } }
+  else if (b.st === 'cherche') { if (Math.hypot(b.gx - u.x, b.gz - u.z) > 3) D({ x: b.gx, z: b.gz }, def.speed * 0.6); else face = { x: u.x + Math.sin(time * 1.2 + u.id), z: u.z + Math.cos(time * 1.2 + u.id) }; if (b.t <= 0) { b.al = 0.3; b.sx = u.x; b.sz = u.z; etat(u, 'calme', 2); } }
+  else if (b.st === 'fuite') {
+    const m = b.men || h; if ((b.gT = (b.gT || 0) - dt) <= 0 || Math.hypot((b.fx || 0) - u.x, (b.fz || 0) - u.z) < 2.5) { b.gT = 1.6; const q = pointFuite(u, m); b.fx = q.x; b.fz = q.z; }
+    D({ x: b.fx, z: b.fz }, vCourse(u) * (u.hp < u.maxHp * 0.4 ? 0.7 : 1)); if (b.t <= 0) { if (hyp(u, m) > 24 || !m.alive) { b.al = 0.25; b.sx = u.x; b.sz = u.z; etat(u, 'calme', 1); } else b.t = 2; }
+  } else if (b.st === 'attaque') {
+    const t = b.cible, d = t ? hyp(u, t) : 99, port = def.range + t?.def.radius * 0.8;
+    if (!t || !t.alive || t.capt) { b.cible = null; etat(u, 'calme', 2); if (t === h) { b.gx = h.x; b.gz = h.z; etat(u, 'mange', 20); } }
+    else if (time - b.vu > (t === h ? 9 : 7) || d > 55) { b.gx = t.x; b.gz = t.z; b.cible = null; b.al = 0.6; etat(u, 'cherche', 6); }
+    else if (b.mord > 0) { face = t; b.mord -= dt; if (b.mord <= 0) { const fr = ((t.x - u.x) * Math.sin(u.rot) + (t.z - u.z) * Math.cos(u.rot)) / (d || 1); if (d < port * 1.12 && fr > 0.3) frapper(u, t); u.cool = def.cooldown * 1.5 * rnd(0.9, 1.2); } }
+    else if (def.ranged && d < def.range && d > 4 && t === h) { face = t; if (u.cool <= 0 && voit(u, t)) { u.cool = 2.6; if (!SIM) { _a.set(u.x, u.y + u.ud.chest * 1.4, u.z); _b.set(t.x + rnd(-0.4, 0.4), t.y + 1.4, t.z + rnd(-0.4, 0.4)); tracer(_a, _b, def.shotColor); u.anim = 0.3; u.animK = 1; } snd('crachat', u.x, u.z); if (CH.esq <= 0 && Math.random() < (CH.v > 3 ? 0.35 : 0.7)) frapper(u, t); } }
+    else if (d < port) { face = t; if (u.cool <= 0) { b.mord = isBig(u) ? 0.62 : 0.34; if (!SIM) { u.anim = b.mord; u.animK = 1; if (isBig(u)) snd('moyencri', u.x, u.z, 1.1); } } }
+    else { // approche ; les petits prédateurs arrivent par les flancs
+      const fl = def.radius < 1.2 && d > 6 ? Math.min(7, d * 0.45) * b.side : 0, ux = (t.x - u.x) / d, uz = (t.z - u.z) / d; D({ x: clamp(t.x - uz * fl, -41, 41), z: clamp(t.z + ux * fl, -41, 41) }, vCourse(u) * (u.cool > 0 && d < 5 ? 0.6 : 1)); direct = d < 7;
+      if (def.pack === undefined && !def.ranged && isBig(u) && d < 14 && time - (b.rugi || -99) > 14) { b.rugi = time; crier(u, 1.2); shake = Math.max(shake, 0.15); }
+    }
+  } else if (b.st === 'menace') { const t = b.cible || h, d = hyp(u, t); face = t; if (d < 8 + def.radius || (b.t <= 0 && d < 15)) preparerCharge(u); else if (b.t <= 0) { if (d > 22) { b.al = 0.3; etat(u, 'calme', 2); } else { b.t = 2.5; crier(u, 0.6); } } }
+  else if (b.st === 'elan') { const t = b.cible || h; face = t; if (!SIM && Math.random() < dt * 9) dust(u.x, u.z, 1); if (b.t <= 0) { const d = hyp(u, t) || 1; b.dx = (t.x - u.x) / d; b.dz = (t.z - u.z) / d; etat(u, 'charge', clamp(d / 8.5 + 0.7, 1, 2.6)); b.touche = false; } }
+  else if (b.st === 'charge') {
+    const t = b.cible || h; gx = u.x + b.dx * 5; gz = u.z + b.dz * 5; sp = 9; direct = true;
+    if (!b.touche && hyp(u, t) < def.radius + t.def.radius + 1.1) { b.touche = true; frapper(u, t, 1.35); b.t = Math.min(b.t, 0.4); }
+    if (b.t <= 0 || Math.abs(u.x + b.dx) > 41.5 || Math.abs(u.z + b.dz) > 41.5) { etat(u, 'menace', 2.2); u.stunT = 0.9; }
+  }
+  if (u.stunT > 0) sp = 0;
+  marcher(u, gx, gz, sp, face, direct, dt);
+}
+function marcher(u, gx, gz, sp, face, direct, dt) {
+  const def = u.def; mv.x = mv.z = 0; const x0 = u.x, z0 = u.z;
+  if (sp > 0) direct ? toward(u, gx, gz) : steer(u, gx, gz);
+  for (const o of units) { if (o === u || !o.alive || o === CH.h) continue; const dx = u.x - o.x, dz = u.z - o.z, m = (def.radius + o.def.radius) * 0.95, d = Math.hypot(dx, dz); if (d > 0.001 && d < m) add(dx / d, dz / d, (m - d) * 1.5); }
+  const L = Math.hypot(mv.x, mv.z); if (u.tunnel > 0) return;
+  if (L > 0.02) {
+    let v = Math.max(sp, L > 0.4 ? 0.8 : 0) * Math.min(1, L) * (u.slowT > 0 ? 0.55 : 1) * (inWaterAt(u.x, u.z) && !def.swimmer ? 0.6 : 1); const dx = mv.x / L, dz = mv.z / L;
+    let nx = clamp(u.x + dx * v * dt, -42, 42), nz = clamp(u.z + dz * v * dt, -42, 42);
+    if (!nBlock[nav(u.x, u.z)] && nBlock[nav(nx, nz)]) { if (!nBlock[nav(nx, u.z)]) nz = u.z; else if (!nBlock[nav(u.x, nz)]) nx = u.x; else { nx = u.x; nz = u.z; } }
+    u.x = nx; u.z = nz; turn(u, face ? face.x - u.x : dx, face ? face.z - u.z : dz, dt * (sp > 2 ? 1 : 0.35));
+  } else if (face) turn(u, face.x - u.x, face.z - u.z, dt * 0.6);
+  for (const tr of trees) { const dx = u.x - tr.x, dz = u.z - tr.z; if (Math.abs(dx) > 3 || Math.abs(dz) > 3) continue; const d = Math.hypot(dx, dz), m = tr.r + def.radius * 0.6; if (d < m) { if (isBig(u) && sp > 3) { fellTree(tr, -dx, -dz); snd('arbre', tr.x, tr.z); break; } if (d > 0.001) { u.x = tr.x + dx / d * m; u.z = tr.z + dz / d * m; } } }
+  u.speedNow = Math.hypot(u.x - x0, u.z - z0) / Math.max(dt, 1e-4);
+  if (sp > 3 && u.speedNow < sp * 0.15) { u.b.coince = (u.b.coince || 0) + dt; if (u.b.coince > 0.8) { u.b.coince = 0; u.path = null; u.b.gT = 0; u.b.side *= -1; } } else u.b.coince = 0;
+  if (u.hp < u.maxHp * 0.65 && (u.b.sang += u.speedNow * dt) > 2.2) { u.b.sang = 0; if (!SIM) decal(u.x + rnd(-0.3, 0.3), u.z + rnd(-0.3, 0.3), 0.22 + def.radius * 0.12, 0x8e2c25); }
+  poseBete(u, dt);
+}
+function poseBete(u, dt) { // foulée accordée à la taille : un géant ne trottine pas
+  const v = u.speedNow; u.phase += dt * (v * 2.9 / u.ud.chest - v * 2.2 - 1.2); pose(u, dt); if (!u.mesh) return;
+  const b = u.b; if (u.capt) { u.mesh.rotation.z = lerp(u.mesh.rotation.z || 0, 0, 1); b.couche = Math.min(1, (b.couche || 0) + dt * 0.8); u.mesh.rotation.z = b.couche * 1.45 * u.fallSide; u.mesh.position.y = u.y + b.couche * Math.min(0.9, u.def.radius * 0.35); }
+  else if (u.ud.head) { if (b.st === 'calme' && v < 0.2 && b.tmp !== 'chasse' || b.st === 'mange') u.ud.head.rotation.x = 0.55 + Math.sin(time * 3 + u.id) * 0.08; else if (b.st === 'elan') u.ud.head.rotation.x = 0.4; }
+}
+
+// ---- Un pas de chasse ----
+function stepChasse(dt, I) {
+  time += dt; for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); }
+  if (fireCount) stepFire(dt); else flames.count = 0;
+  const h = CH.h; if (h.alive) stepHero(dt, I);
+  for (const u of units.slice()) if (u !== h || !h.alive) { if (u.alive) stepBete(u, dt); else { if (u.b) u.dead = Math.min(u.dead, 20); if (!SIM) stepCorpse(u, dt); } }
+  CH.marque = (CH.marque || 0) - dt; if (CH.coup && (CH.coup.t -= dt) <= 0) CH.coup = null;
+  CH.menace = 0; for (const u of units) if (u.b && u.alive && !u.capt) { const b = u.b, k = b.cible === h && (b.st === 'attaque' || b.st === 'charge' || b.st === 'elan' || b.st === 'menace') ? 2 : b.al; if (k > CH.menace) CH.menace = k; if (k === 2 && hyp(u, h) < 20) heat = Math.min(1, heat + dt * 0.3); }
+  // une piste vague vers la cible la plus proche, rafraîchie de temps en temps
+  if ((CH.indT -= dt) <= 0) {
+    CH.indT = 7; CH.indice = null; const C = CH.C.cible, L = units.filter(u => u.b && u.alive && !u.capt && (!C || C[u.type] && (CH.fait[u.type] || 0) < C[u.type]));
+    if (!CH.rempli && L.length) { const q = L.reduce((a, u) => hyp(u, h) < hyp(a, h) ? u : a); CH.indice = { x: q.x + rnd(-5, 5), z: q.z + rnd(-5, 5) }; }
+    if (C && !CH.rempli) for (const t in C) { const reste = C[t] - (CH.fait[t] || 0), la = units.filter(u => u.type === t && u.alive && !u.capt).length; if (la < reste) { ajouteTroupe(t, reste - la, true); say('Un autre animal recherché entre dans la vallée.'); } }
+  }
+  CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
+  if (!h.alive) { CH.fin += dt; if (CH.fin > 3) return finChasse(false); }
+  return null;
+}
+// Au camp : le plein se fait tout seul si rien ne te poursuit. On rentre quand le contrat est rempli.
+const peutRentrer = () => CH.auCamp && (CH.rempli || (!CH.C.cible && CH.journal.length > 0));
+const agirCamp = () => peutRentrer() ? finChasse(true) : null;
+function pleinCamp() {
+  const h = CH.h; if (CH.menace >= 2 || time < (CH.pleinT || 0) || (CH.res + CH.mag >= CH.A.res + CH.A.mag && CH.soins >= 2 && h.hp >= h.maxHp)) return;
+  CH.pleinT = time + 6; CH.res = CH.A.res + CH.A.mag - CH.mag; CH.soins = 2; h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages et repos.');
+}
+function finChasse(ok) {
+  const S = SAVE.chasse, k = CH.reg.contrat, brut = pointsChasse(), pts = ok ? brut : Math.round(brut * 0.4), r = { ok, pts, brut, journal: CH.journal, tirs: CH.tirs, touches: CH.touches, time, contrat: k, record: false, tueur: CH.tueur };
+  if (!SIM) { S.n++; if (ok) { r.record = pts > (S.rec[k] || 0); if (r.record) S.rec[k] = pts; for (const j of CH.journal) S.troph[j.type] = (S.troph[j.type] || 0) + 1; } r.succes = checkAch({}); save(); }
+  return CH.res2 = r;
+}

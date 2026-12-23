@@ -1,6 +1,6 @@
 // ================= Sauvegarde =================
 const SAVE_KEY = 'bataille-dinos-1';
-const SAVE0 = () => ({ v: 1, opt: {}, stats: { games: 0, wins: 0, kills: 0, lost: 0, time: 0, by: {}, modes: {}, maps: {} }, ach: {}, armies: {}, maps: [null, null, null], hist: { hunters: [], dinos: [] }, camp: null, daily: {}, tuto: false });
+const SAVE0 = () => ({ v: 1, opt: {}, stats: { games: 0, wins: 0, kills: 0, lost: 0, time: 0, by: {}, modes: {}, maps: {} }, ach: {}, armies: {}, maps: [null, null, null], hist: { hunters: [], dinos: [] }, camp: null, daily: {}, tuto: false, chasse: { look: null, reg: null, rec: {}, troph: {}, n: 0 } });
 let SAVE = SAVE0(), saveOk = true;
 function mergeSave(o) { const s = SAVE0(); for (const k in s) if (o && o[k] !== undefined && o[k] !== null) s[k] = typeof s[k] === 'object' && s[k] && !Array.isArray(s[k]) ? Object.assign(s[k], o[k]) : o[k]; return s; }
 try { SAVE = mergeSave(JSON.parse(localStorage.getItem(SAVE_KEY) || 'null')); } catch (e) { saveOk = false; }
@@ -17,6 +17,8 @@ const ACH = {
   modes: ['Touche à tout', 'Gagner dans les sept modes.', () => Object.keys(MODES).every(m => SAVE.stats.modes[m])],
   cartes: ['Géographe', 'Gagner sur les cinq cartes écrites.', () => Object.keys(MAPS).every(m => SAVE.stats.maps[m])],
   fantome: ['Fantôme', 'Gagner une embuscade avec moins de 20 % de pertes.', r => r.won && r.mode === 'ambush' && r.lost <= r.total * 0.2],
+  pisteur: ['Pisteur', 'Remplir un contrat de chasse à pied.', () => Object.keys(SAVE.chasse.rec).length > 0],
+  roiapied: ['Face au roi', 'Abattre ou endormir le roi à pied.', () => SAVE.chasse.rec.roi > 0],
   silence: ['Pas un bruit', 'Éliminer ou neutraliser trois gardes en silence et gagner l\'embuscade.', r => r.won && r.silent >= 3],
   intact: ['Sans une égratignure', 'Gagner sans perdre une unité.', r => r.won && r.lost === 0 && r.total >= 3],
   eclair: ['Guerre éclair', 'Gagner en moins de 30 s.', r => r.won && r.time < 30],

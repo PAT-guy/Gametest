@@ -57,7 +57,7 @@ const BASS = [55, 55, 65.4, 49], MEL = [220, 0, 261.6, 0, 329.6, 0, 293.7, 261.6
 function stepMusic(dt) {
   heat = Math.max(0, heat - dt * 0.09);
   if (!AC || VOL.mus <= 0 || AC.state !== 'running') return;
-  const inB = phase === 'battle' || phase === 'over', k = inB ? heat : 0, len = 60 / (inB ? 96 + k * 34 : 72) / 4;
+  const inB = phase === 'battle' || phase === 'over' || (phase === 'chasse' && heat > 0.3), k = inB ? heat : 0, len = 60 / (inB ? 96 + k * 34 : 72) / 4;
   if (musNext < AC.currentTime) musNext = AC.currentTime + 0.05;
   while (musNext < AC.currentTime + 0.15) {
     const s = musStep % 16, bar = (musStep >> 4) % 4, t = musNext;

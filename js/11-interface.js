@@ -32,11 +32,12 @@ function showMenu() {
   const w = Object.keys(SAVE.ach).length;
   show('menu', `<h1>BATAILLE DE DINOSAURES</h1><p class="dim">Compose ton armée, place-la, commande-la.</p><div class="menu">
     <button class="pxb large go" id="mLibre">Bataille libre</button>
+    <button class="pxb large" id="mChasse">Partir en chasse (à pied)</button>
     <button class="pxb" id="mCamp">Campagne${SAVE.camp && !SAVE.camp.over ? ' (tour ' + SAVE.camp.turn + ')' : ''}</button><button class="pxb" id="mDefi">Défi du jour</button>
     <button class="pxb" id="mTuto">Apprendre à jouer</button><button class="pxb" id="mFiches">Fiches des unités</button>
     <button class="pxb" id="mEdit">Éditeur de carte</button><button class="pxb" id="mPalm">Palmarès (${w}/${Object.keys(ACH).length})</button>
     <button class="pxb" id="mOpt">Options</button><button class="pxb" id="mSave">Sauvegarde</button></div>${saveOk ? '' : '<p class="mal">Ce navigateur refuse la sauvegarde : ta progression sera perdue à la fermeture.</p>'}`, true);
-  on('mLibre', showSkirmish); on('mCamp', showCampaign); on('mDefi', showDaily); on('mTuto', startTuto); on('mFiches', () => showCodex()); on('mEdit', openEditor); on('mPalm', showPalmares); on('mOpt', showOptions); on('mSave', showSave);
+  on('mLibre', showSkirmish); on('mChasse', () => showChasse()); on('mCamp', showCampaign); on('mDefi', showDaily); on('mTuto', startTuto); on('mFiches', () => showCodex()); on('mEdit', openEditor); on('mPalm', showPalmares); on('mOpt', showOptions); on('mSave', showSave);
 }
 let mapReady = false;
 function applyMap(c) {

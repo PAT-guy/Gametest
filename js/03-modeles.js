@@ -108,11 +108,13 @@ function eyes(part, M, head, x, y, z, e, c) { const w = M(c || 0xffe08a), b = M(
 
 // ================= Chasseurs =================
 // Huit métiers, huit silhouettes : la coiffe, le sac et l'arme suffisent à les distinguer.
-function headgear(part, M, h, kind, c, face = '') {
-  const m = M(c), d = M(0x1a1c2c), skin = M(0xe0b07a), hair = M(0x3b2a22);
+function headgear(part, M, h, kind, c, face = '', sk = 0xe0b07a, hr = 0x3b2a22, long = false) {
+  const m = M(c), d = M(0x1a1c2c), skin = M(sk), hair = M(hr);
+  if (long) { part(Box(0.44, 0.52, 0.14), hair, 0, 0.08, -0.17, h); [-0.2, 0.2].forEach(x => part(Box(0.08, 0.34, 0.2), hair, x, 0.14, -0.06, h)); }
+  if (kind === 'aucun') { part(Box(0.42, 0.14, 0.42), hair, 0, 0.42, -0.02, h); part(Box(0.38, 0.09, 0.12), hair, 0, 0.38, 0.17, h); }
   part(Box(0.36, 0.38, 0.36), skin, 0, 0.2, 0, h); part(Box(0.1, 0.1, 0.1), skin, 0, 0.17, 0.21, h);
   if (kind !== 'masque') { [-0.09, 0.09].forEach(x => part(Box(0.07, 0.08, 0.04), d, x, 0.24, 0.18, h)); part(Box(0.4, 0.26, 0.2), hair, 0, 0.22, -0.12, h); [-0.1, 0.1].forEach(x => part(Box(0.1, 0.03, 0.04), hair, x, 0.3, 0.185, h)); [-0.2, 0.2].forEach(x => part(Box(0.05, 0.1, 0.09), skin, x, 0.2, 0.02, h)); part(Box(0.12, 0.03, 0.03), M(0x8e2c25), 0, 0.07, 0.18, h); }
-  if (face === 'barbe') { const g = M(0x744630); part(Box(0.38, 0.17, 0.12), g, 0, 0.04, 0.15, h); part(Box(0.24, 0.12, 0.12), g, 0, -0.08, 0.15, h); }
+  if (face === 'barbe') { const g = M(hr === 0x3b2a22 ? 0x744630 : hr); part(Box(0.38, 0.17, 0.12), g, 0, 0.04, 0.15, h); part(Box(0.24, 0.12, 0.12), g, 0, -0.08, 0.15, h); }
   if (face === 'moustache') part(Box(0.24, 0.06, 0.07), M(0x9a9aa2), 0, 0.11, 0.2, h);
   if (face === 'cigare') { limb(part, M(0x744630), V3(0.06, 0.08, 0.18), V3(0.12, 0.06, 0.36), 0.03, 0.03, h, 4); part(Box(0.05, 0.05, 0.04), M(0xe8743b), 0.125, 0.06, 0.37, h); part(Box(0.37, 0.1, 0.37), M(0x744630), 0, 0.04, 0, h); }
   if (face === 'lunettes') [-0.1, 0.1].forEach(x => part(Box(0.13, 0.12, 0.05), M(0x72b0c8), x, 0.24, 0.2, h));
@@ -127,7 +129,7 @@ function headgear(part, M, h, kind, c, face = '') {
 function buildHunter(o) {
   const g = new THREE.Group(), b = new THREE.Group(), K = 1.2; b.scale.setScalar(K); g.add(b);
   const { mats, M, part } = kit();
-  const vest = M(o.vest), shirt = M(o.shirt || 0xe0b07a), pants = M(o.pants || 0x6b5a3e), boot = M(0x3b2a22), belt = M(0x1a1c2c), skin = M(0xe0b07a), gun = M(0x23262f), steel = M(0x6e6e78), wood = M(0x8a5a3a);
+  const vest = M(o.vest), shirt = M(o.shirt || 0xe0b07a), pants = M(o.pants || 0x6b5a3e), boot = M(0x3b2a22), belt = M(0x1a1c2c), skin = M(o.skin || 0xe0b07a), gun = M(0x23262f), steel = M(0x6e6e78), wood = M(0x8a5a3a);
   const big = o.big || 1, legs = [];
   [-1, 1].forEach(s => {
     const hip = newGroup(s * 0.15 * big, 0.92, 0, b);
@@ -159,7 +161,7 @@ function buildHunter(o) {
   if (o.pack === 'soin') { const w = M(0xf4e8c1), r = M(0xc4452e); part(Box(0.58, 0.62, 0.32), w, 0, 1.32, -0.4, b); part(Box(0.36, 0.12, 0.04), r, 0, 1.34, -0.57, b); part(Box(0.12, 0.36, 0.04), r, 0, 1.34, -0.57, b); }
   if (o.pack === 'cape') { const c = M(o.vest), c2 = M(0x5a8a3a); part(Cone(0.52, 0.95, 7), c, 0, 1.2, -0.12, b).scale.z = 0.75; [[-0.3, 1.1, -0.35], [0.3, 1.25, -0.3], [0, 0.9, -0.45], [0.34, 0.95, -0.05]].forEach(p => part(Box(0.14, 0.16, 0.12), c2, ...p, b)); }
   if (o.strap) { const s = part(Box(0.12, 0.82, 0.06), M(nuance(o.strap, 0.55)), 0, 1.3, 0.27 * big, b); s.rotation.z = 0.7; const c = M(o.strap); for (let i = 0; i < 6; i++) { const k = -0.32 + i * 0.128; part(Box(0.05, 0.13, 0.06), c, -k * 0.64, 1.3 + k * 0.76, 0.31 * big, b).rotation.z = -0.87; } }
-  const head = newGroup(0, 1.6, 0.02, b); headgear(part, M, head, o.hatK, o.hat, o.face);
+  const head = newGroup(0, 1.6, 0.02, b); headgear(part, M, head, o.hatK, o.hat, o.face, o.skin, o.hair, o.long);
   g.userData = { legs, mats, head, muzzle: V3(x * K, y * K, (o.gun === 'tube' ? 1.2 : L * 1.05) * K), chest: 1.3 };
   return g;
 }

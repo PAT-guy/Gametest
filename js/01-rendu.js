@@ -43,6 +43,7 @@ scene.background = new THREE.Color(0x2a4a6b);
 
 let viewH = 30, camYaw = Math.PI / 4, camPitch = 0.68, shake = 0;
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 5, 160);
+let vueCam = camera; // caméra affichée : celle du dessus, ou celle du chasseur à pied
 const camTarget = new THREE.Vector3(0, 0, 0);
 function placeCamera() {
   const a = innerWidth / innerHeight;
@@ -89,13 +90,13 @@ const postMat = new THREE.ShaderMaterial({
   uniforms: {
     tColor: { value: null }, tDepth: { value: null },
     res: { value: new THREE.Vector2() }, palette: { value: palette },
-    fog: { value: 0 }, flash: { value: 0 }, gain: { value: 1.12 },
+    fog: { value: 0 }, flash: { value: 0 }, gain: { value: 1.12 }, persp: { value: new THREE.Vector3(0, 0, 0) },
   },
   defines: { PN: palette.length },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
     uniform sampler2D tColor; uniform sampler2D tDepth;
-    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash; uniform float gain;
+    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash; uniform float gain; uniform vec3 persp;
     varying vec2 vUv;
     float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
     float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -106,7 +107,12 @@ const postMat = new THREE.ShaderMaterial({
       float dr = texture2D(tDepth, uv + vec2(px.x, 0.0)).r;
       float du = texture2D(tDepth, uv + vec2(0.0, px.y)).r;
       float dd = texture2D(tDepth, uv - vec2(0.0, px.y)).r;
-      float diff = max(max(d - dl, d - dr), max(d - du, d - dd));
+      float trait = 0.42; bool edge = max(max(d - dl, d - dr), max(d - du, d - dd)) > 0.012;
+      if (persp.x > 0.0) { // en perspective, la profondeur est affine sur un plan : seule une cassure compte
+        float k = persp.x * persp.y / (persp.y - persp.x), z = k / max(1e-6, persp.y / (persp.y - persp.x) - d);
+        edge = max(2.0 * d - dl - dr, 2.0 * d - du - dd) * z / k > 0.09;
+        trait = mix(trait, 1.0, smoothstep(0.35, 0.8, z / persp.z)); // la brume efface aussi les contours
+      }
       vec4 raw = texture2D(tColor, uv); vec3 c = pow(raw.rgb, vec3(1.0 / 2.2));
       // l'alpha porte le camp de l'unité : 0.2 joueur, 0.4 adversaire, 0.6 neutre, 1 décor
       bool isU = raw.a < 0.8; float side = 1.0;
@@ -115,7 +121,7 @@ const postMat = new THREE.ShaderMaterial({
         side = min(side, min(min(texture2D(tColor, uv + px).a, texture2D(tColor, uv - px).a), min(texture2D(tColor, uv + vec2(px.x, -px.y)).a, texture2D(tColor, uv + vec2(-px.x, px.y)).a)));
         if (side < 0.8) { gl_FragColor = vec4(side < 0.3 ? vec3(0.36, 0.86, 1.0) : side < 0.5 ? vec3(1.0, 0.27, 0.2) : vec3(1.0, 0.85, 0.35), 1.0); return; }
       }
-      if (diff > 0.012) c *= isU ? 0.5 : 0.42;
+      if (edge) c *= isU ? 0.5 : trait;
       if (fog > 0.0) {
         float k = fog * clamp(length(vUv - 0.5) * 1.5 + (d - 0.35) * 0.8, 0.0, 1.0);
         c = mix(c, vec3(0.62, 0.64, 0.66), step(bayer4(p), k * 1.05) * 0.75 + k * 0.2);
@@ -138,14 +144,14 @@ function sizeOverlay() { ov.width = Math.ceil(innerWidth / OVS); ov.height = Mat
 sizeOverlay();
 const _pv = new THREE.Vector3();
 function toScreen(x, y, z) { // coordonnées en pixels du calque
-  _pv.set(x, y, z).project(camera);
-  return { x: (_pv.x + 1) / 2 * ov.width, y: (1 - _pv.y) / 2 * ov.height };
+  _pv.set(x, y, z).project(vueCam);
+  return { hors: _pv.z > 1, x: (_pv.x + 1) / 2 * ov.width, y: (1 - _pv.y) / 2 * ov.height };
 }
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); makeTarget(); sizeOverlay(); placeCamera(); });
 
 function renderScene() {
   renderer.setRenderTarget(rt);
-  renderer.render(scene, camera);
+  renderer.render(scene, vueCam);
   renderer.setRenderTarget(null);
   postMat.uniforms.tColor.value = rt.texture;
   postMat.uniforms.tDepth.value = rt.depthTexture;
