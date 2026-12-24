@@ -61,10 +61,10 @@ function lanceChasse(reg) {
   if (!SIM) poseCamp();
   delete protos.chasseur; const s = placeLibre(i => [c[0] + rnd(-1, 1) * (3 + i * 0.03), c[1] - 4 - rnd(2)], 0.7) || [c[0], c[1] - 4];
   const h = CH.h = addUnit('chasseur', s[0], s[1], 'player'); if (h.mesh) h.mesh.userData.mat.userData.tag.value = 1; h.rot = CH.yaw = Math.atan2(-c[0] * 0.5 - s[0] * 0.5, -s[1]);
-  for (const [t, n] of Object.entries(C.cible || {})) { const N = n + (C.faune[t] || 0); if (N > 5) { ajouteTroupe(t, N >> 1); ajouteTroupe(t, N - (N >> 1)); } else ajouteTroupe(t, N); }
+  for (const [t, n] of Object.entries(C.cible || {})) { const N = n + (C.faune[t] || 0); if (C.seuls) for (let i = 0; i < N; i++) ajouteTroupe(t, 1); else if (N > 5) { ajouteTroupe(t, N >> 1); ajouteTroupe(t, N - (N >> 1)); } else ajouteTroupe(t, N); }
   for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n);
   if (MAP > 60) for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n); // territoire plus grand, faune doublée
-  placeLieux(); initPistage(); initRecit();
+  placeLieux(); initPistage(); initRecit(); initPort(); if (chapitre() && chapitre().debut) chapitre().debut();
 }
 
 // ---- Le chasseur ----
@@ -75,7 +75,7 @@ function bouge(h, dx, dz) {
   let nx = clamp(h.x + dx, -MAP + 3.5, MAP - 3.5), nz = clamp(h.z + dz, -MAP + 3.5, MAP - 3.5);
   if (pente(h.x, h.z, nx, nz)) { if (Math.abs(dx) > 1e-4 && !pente(h.x, h.z, nx, h.z)) nz = h.z; else if (Math.abs(dz) > 1e-4 && !pente(h.x, h.z, h.x, nz)) nx = h.x; else return; }
   const push = (x, z, r) => { const ex = nx - x, ez = nz - z, d = Math.hypot(ex, ez); if (d < r && d > 0.001) { nx = x + ex / d * r; nz = z + ez / d * r; } };
-  for (const t of trees) push(t.x, t.z, 0.85); for (const t of rocks) push(t.x, t.z, t.r * 0.85 + 0.4); push(CH.camp.x, CH.camp.z, 2.3); for (const l of CH.lieux) if (l.k === 'cache' || l.k === 'cairn') push(l.x, l.z, 1.15);
+  for (const t of trees) push(t.x, t.z, 0.85); for (const t of rocks) push(t.x, t.z, t.r * 0.85 + 0.4); push(CH.camp.x, CH.camp.z, 2.3); if (CH.auto) push(CH.auto.x, CH.auto.z, 2.1); for (const l of CH.lieux) if (l.k === 'cache' || l.k === 'cairn') push(l.x, l.z, 1.15);
   for (const u of units) if (u !== h && u.alive && !u.capt && !u.def.fly) push(u.x, u.z, u.def.radius * 0.8 + 0.4);
   h.x = clamp(nx, -MAP + 3.5, MAP - 3.5); h.z = clamp(nz, -MAP + 3.5, MAP - 3.5);
 }
@@ -84,7 +84,7 @@ function stepHero(dt, I) {
   if (CH.rec > 0 && (CH.rec -= dt) <= 0) { const n = Math.min(CH.A.mag - CH.mag, CH.res); CH.mag += n; CH.res -= n; snd('clic'); }
   const L = Math.hypot(I.x, I.y), av = L > 0.1;
   CH.court = I.court && av && I.y > 0.3 && !CH.vise && CH.souffle > 0 && !CH.essouffle; if (CH.court) CH.bas = false;
-  CH.souffle = clamp(CH.souffle + dt * (CH.court ? CH.menace < 1 && MAP > 60 ? -8 : -19 : av ? 11 : 18), 0, 100); if (CH.souffle <= 0) CH.essouffle = true; if (CH.souffle > 30) CH.essouffle = false;
+  CH.souffle = clamp(CH.souffle + dt * (CH.court ? (CH.menace < 1 && MAP > 60 ? -8 : -19) * (CH.soupe > 0 ? 0.65 : 1) : av ? 11 : 18), 0, 100); if (CH.souffle <= 0) CH.essouffle = true; if (CH.souffle > 30) CH.essouffle = false;
   const eau = inWaterAt(h.x, h.z); let sp = (CH.court ? 6.3 : CH.bas ? 1.9 : 3.6) * (CH.vise ? 0.5 : 1) * (eau ? 0.55 : 1) * (CH.rec > 0 ? 0.8 : 1) * Math.min(1, L);
   const fx = Math.sin(CH.yaw), fz = Math.cos(CH.yaw); let dx = 0, dz = 0;
   if (CH.esq > 0) { dx = CH.ex; dz = CH.ez; sp = 11; } else if (av) { dx = (fx * I.y - fz * I.x) / L; dz = (fz * I.y + fx * I.x) / L; } else sp = 0;
@@ -191,7 +191,7 @@ function sentir(u) { // gain d'alerte par seconde causé par le chasseur
   const front = (dx * Math.sin(u.rot) + dz * Math.cos(u.rot)) / d; let g = 0, s = porteeVue(u.type) * (front > 0.45 ? 1 : front > -0.3 ? 0.55 : 0.15);
   if (d < s && voit(u, h) && d < (s *= couvert(u, h))) { g = 0.3 + 1.6 * (1 - d / s); b.vu = time; }
   const ouie = porteeOuie(u.type); if (d < ouie) g = Math.max(g, 0.2 + 0.6 * (1 - d / ouie));
-  const flair = 30 * WX.smell * sensDe(u.type)[2]; if (d < flair && (-dx * wind.x - dz * wind.z) / d > 0.6) { g = Math.max(g, 0.06 + 0.24 * (1 - d / flair)); b.flaire = time; }
+  const flair = 30 * WX.smell * sensDe(u.type)[2] * (CH.marc > 0 ? 0.35 : 1); if (d < flair && (-dx * wind.x - dz * wind.z) / d > 0.6) { g = Math.max(g, 0.06 + 0.24 * (1 - d / flair)); b.flaire = time; }
   if (g) { if (d < 16) b.vu = time; b.look = { x: h.x, z: h.z }; }
   return g * CH.D.s * (b.st === 'mange' ? 0.5 : 1);
 }
@@ -305,16 +305,16 @@ function stepChasse(dt, I) {
     if (!CH.rempli && L.length) { CH.indT = MAP > 60 ? 20 : 7; const q = L.reduce((a, u) => hyp(u, h) < hyp(a, h) ? u : a); CH.indice = { r: clamp(hyp(q, h) * 0.3, 6, 34), x: 0, z: 0 }; const I = CH.indice; I.x = q.x + rnd(-0.7, 0.7) * I.r; I.z = q.z + rnd(-0.7, 0.7) * I.r; }
     if (C && !CH.rempli) for (const t in C) { const reste = C[t] - (CH.fait[t] || 0), la = units.filter(u => u.type === t && u.alive && !u.capt).length; if (la < reste) { ajouteTroupe(t, reste - la, true); say('Un autre animal recherché entre dans la vallée.'); } }
   }
-  stepLieux(dt); stepPistage(dt); stepRecit(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
+  stepLieux(dt); stepPistage(dt); stepRecit(dt); stepPort(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
   if (!h.alive) { CH.fin += dt; if (CH.fin > 3) return finChasse(false); }
   return null;
 }
 // Au camp : le plein se fait tout seul si rien ne te poursuit. On rentre quand le contrat est rempli.
 const peutRentrer = () => CH.auCamp && (CH.rempli || (!CH.C.cible && !CH.C.lieux && CH.journal.length > 0));
-const agirCamp = () => CH.pres ? (agirLieu(CH.pres), null) : peutRentrer() ? finChasse(true) : CH.voisin ? (parleVoisin(), null) : null;
+const agirCamp = () => CH.carte && motoPrete() ? (appelMoto(), null) : CH.pres ? (agirLieu(CH.pres), null) : peutRentrer() ? finChasse(true) : CH.voisin ? (parleVoisin(), null) : CH.auMoteur ? (rouler(), null) : null;
 function pleinCamp() {
-  const h = CH.h; if (CH.menace >= 2 || time < (CH.pleinT || 0) || (CH.res + CH.mag >= CH.A.res + CH.A.mag && CH.soins >= 2 && CH.pieges >= 2 && CH.appats >= 2 && h.hp >= h.maxHp)) return;
-  CH.pleinT = time + 6; CH.res = CH.A.res + CH.A.mag - CH.mag; CH.soins = CH.pieges = CH.appats = 2; h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages, pièges, appâts et repos.');
+  const h = CH.h; if (CH.menace >= 2 || time < (CH.pleinT || 0) || (CH.res + CH.mag >= CH.A.res + CH.A.mag && CH.soins >= 2 && CH.pieges >= nPieges() && CH.appats >= nAppats() && h.hp >= h.maxHp)) return;
+  CH.pleinT = time + 6; CH.res = CH.A.res + CH.A.mag - CH.mag; CH.soins = 2; CH.pieges = nPieges(); CH.appats = nAppats(); h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages, pièges, appâts et repos.');
 }
 function finChasse(ok) {
   const S = SAVE.chasse, k = CH.reg.contrat, brut = pointsChasse(), pts = ok ? brut : Math.round(brut * 0.4), r = { ok, pts, brut, journal: CH.journal, tirs: CH.tirs, touches: CH.touches, time, contrat: k, record: false, bonus: CH.bonus, tueur: CH.tueur };

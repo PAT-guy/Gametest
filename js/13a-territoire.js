@@ -52,6 +52,7 @@ function placeLieux() {
 }
 function poseLieu(l) {
   const M = [], put = (g, c, x, y, z) => { const m = new THREE.Mesh(g, lambert(c)); m.position.set(x, y, z); M.push(m); return m; }, os = 0xf4e8c1;
+  if (LIEUX[l.k].forme) LIEUX[l.k].forme(put);
   if (l.k === 'cairn') { [[0.75, 0.35], [0.58, 1], [0.42, 1.5], [0.28, 1.9]].forEach(([r, y], i) => { put(new THREE.DodecahedronGeometry(r, 0), i % 2 ? 0x8a8a92 : 0x6e6e78, 0, y, 0).scale.y = 0.65; }); put(new THREE.BoxGeometry(0.09, 3.4, 0.09), 0x5d3b2a, 0.5, 1.7, 0); put(new THREE.BoxGeometry(0.9, 0.5, 0.05), 0xc4452e, 1, 3.1, 0); }
   if (l.k === 'cache') { put(new THREE.BoxGeometry(1.5, 0.8, 0.9), 0x744630, 0, 0.4, 0); put(new THREE.BoxGeometry(1.56, 0.14, 0.96), 0xe0a042, 0, 0.55, 0); put(new THREE.BoxGeometry(0.7, 0.6, 0.7), 0x8a5a3a, 0.2, 1.1, 0).rotation.y = 0.4; put(new THREE.BoxGeometry(0.09, 3, 0.09), 0x5d3b2a, -0.95, 1.5, 0); put(new THREE.BoxGeometry(0.8, 0.5, 0.05), 0x3b6d8f, -0.5, 2.7, 0); }
   if (l.k === 'os') {
@@ -72,9 +73,9 @@ function stepLieux(dt) {
   }
 }
 function agirLieu(l) {
-  l.fait = true; CH.pres = null; const h = CH.h;
+  l.fait = true; CH.pres = null; const h = CH.h; if (LIEUX[l.k].agir) { LIEUX[l.k].agir(l); return; }
   if (l.k === 'page') { if (l.m) scene.remove(l.m); prendsPage(); return; }
-  if (l.k === 'cache') { CH.res = CH.A.res + CH.A.mag - CH.mag; CH.soins = CH.pieges = CH.appats = 2; h.hp = Math.min(h.maxHp, h.hp + 6); snd('recharge'); say('Cache vidée : munitions, bandages, pièges et appâts.'); }
+  if (l.k === 'cache') { CH.res = CH.A.res + CH.A.mag - CH.mag; CH.soins = 2; CH.pieges = nPieges(); CH.appats = nAppats(); h.hp = Math.min(h.maxHp, h.hp + 6); snd('recharge'); say('Cache vidée : munitions, bandages, pièges et appâts.'); }
   else { CH.bonus += 180; snd('petitcri', l.x, l.z, 1); say('Œuf volé : 180 points, si tu rentres vivant. Les parents arrivent.', 4); for (const u of units) if (u.alive && u.b && !u.capt && u.b.troupe === 'nid') { u.b.al = 1.3; u.b.vu = time + 8; reagir(u, h); } }
 }
 

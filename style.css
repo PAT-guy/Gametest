@@ -116,3 +116,5 @@ body.achasse #vue { cursor: none; } #chDoigt { display: none; }
 .portrait { width: 64px; height: 64px; flex: 0 0 64px; image-rendering: pixelated; background: #3b6d8f; border: 2px solid #7a82a6; }
 .replique { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0; text-align: left; } .replique p { margin: 3px 0 0; line-height: 1.45; } .page { border-left: 3px solid #e0b07a; padding-left: 10px; line-height: 1.5; }
 .achasse #msg { max-width: min(640px, 86vw); }
+/* V0.28 : sections repliables du récit */
+details { margin: 10px 0; border-top: 2px solid #3a3f5c; padding-top: 8px; } summary { cursor: pointer; color: #ffd35c; font-weight: bold; padding: 6px 0; } summary:hover { color: #ffffff; }

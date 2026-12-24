@@ -167,6 +167,7 @@ function buildHunter(o) {
   if (o.pack === 'cape') { const c = M(o.vest), c2 = M(0x5a8a3a); part(Cone(0.52, 0.95, 7), c, 0, 1.2, -0.12, b).scale.z = 0.75; [[-0.3, 1.1, -0.35], [0.3, 1.25, -0.3], [0, 0.9, -0.45], [0.34, 0.95, -0.05]].forEach(p => part(Box(0.14, 0.16, 0.12), c2, ...p, b)); }
   if (o.strap) { const s = part(Box(0.12, 0.82, 0.06), M(nuance(o.strap, 0.55)), 0, 1.3, 0.27 * big, b); s.rotation.z = 0.7; const c = M(o.strap); for (let i = 0; i < 6; i++) { const k = -0.32 + i * 0.128; part(Box(0.05, 0.13, 0.06), c, -k * 0.64, 1.3 + k * 0.76, 0.31 * big, b).rotation.z = -0.87; } }
   const head = newGroup(0, 1.6, 0.02, b); headgear(part, M, head, o.hatK, o.hat, o.face, o.skin, o.hair, o.long);
+  if (o.plus) o.plus(part, M, b, head);
   g.userData = { legs, mats, head, muzzle: V3(x * K, y * K, (o.gun === 'tube' ? 1.2 : L * 1.05) * K), chest: 1.3 };
   return g;
 }

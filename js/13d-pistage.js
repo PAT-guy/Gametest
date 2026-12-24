@@ -24,7 +24,7 @@ function laissePas(u, dt) { // appelé quand un animal avance
   const e = u.def.radius * 0.35 * b.pied; empreinte(u.x + Math.cos(u.rot) * e, u.z - Math.sin(u.rot) * e, u.rot, u.type, b.troupe);
 }
 function initPistage() {
-  Object.assign(CH, { pas: [], pasI: 0, pasM: null, pasT: 0, coulT: 0, lu: null, luT: 0, pieges: 2, appats: 2, objets: [], appelT: 0, lampe: false, nuit: WX.id === 'nuit' ? 1 : 0, feuL: null, torche: null, ambT: 4 });
+  Object.assign(CH, { pas: [], pasI: 0, pasM: null, pasT: 0, coulT: 0, lu: null, luT: 0, pieges: nPieges(), appats: nAppats(), objets: [], appelT: 0, lampe: false, nuit: WX.id === 'nuit' ? 1 : 0, feuL: null, torche: null, ambT: 4 });
   CH.cycle = CH.reg.meteo === 'cycle'; if (CH.cycle) { WX = Object.assign({}, WEATHER.clair); CH.h0 = 15; }
   if (!SIM) {
     const im = CH.pasM = new THREE.InstancedMesh(pasGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), NPAS); im.count = 0; im.frustumCulled = false; im.receiveShadow = true; scene.add(im); campObj.push(im);
@@ -62,13 +62,13 @@ function objetMesh(k) {
 }
 function pose2(k) { // 'piege' ou 'appat', posé devant soi
   const h = CH.h, n = k === 'piege' ? 'pieges' : 'appats', x = h.x + Math.sin(CH.yaw) * 1.6, z = h.z + Math.cos(CH.yaw) * 1.6; if (!CH[n]) { say('Plus de ' + (k === 'piege' ? 'pièges' : 'viande') + '. Le camp en a.'); return false; }
-  if (inWaterAt(x, z) || nBlock[nav(x, z)]) { say('Pas ici.', 1.2); return false; } CH[n]--; const o = { k, x, z, t: 0, vie: k === 'piege' ? 1e9 : 25, m: null }; CH.objets.push(o); if (!SIM) { o.m = objetMesh(k); o.m.position.set(x, floorY(x, z), z); scene.add(o.m); campObj.push(o.m); } snd('clic');
+  if (inWaterAt(x, z) || nBlock[nav(x, z)]) { say('Pas ici.', 1.2); return false; } CH[n]--; const o = { k, x, z, t: 0, vie: k === 'piege' ? 1e9 : quete('jonah') ? 45 : 25, m: null }; CH.objets.push(o); if (!SIM) { o.m = objetMesh(k); o.m.position.set(x, floorY(x, z), z); scene.add(o.m); campObj.push(o.m); } snd('clic');
   say(k === 'piege' ? 'Piège armé. Il retient la première bête qui passe.' : 'Appât posé. Les prédateurs du coin vont le sentir.', 2.5); return true;
 }
 function stepObjets(dt) {
   for (let i = CH.objets.length - 1; i >= 0; i--) {
     const o = CH.objets[i]; let fini = false; o.t -= dt;
-    if (o.k === 'piege') { for (const u of units) if (u.b && u.alive && !u.capt && !u.def.fly && !(u.tunnel > 0) && Math.hypot(u.x - o.x, u.z - o.z) < 0.7 + u.def.radius * 0.5) { fini = true; u.stunT = isBig(u) ? 4 : 7; u.slowT = u.stunT + 8; u.b.mord = 0; if (u.b.st === 'charge') etat(u, 'menace', 3); snd('machoire', o.x, o.z, 1); floatText(u, 'PRIS', '#ffe08a'); dust(o.x, o.z, 4); u.b.surpris = u.b.tete = false; u.b.dist = hyp(u, CH.h); hurt(u, 2, CH.h); if (!u.alive) compter(u, false); else { u.b.al = 1; if (hyp(u, CH.h) < 30) reagir(u, CH.h, true); } break; } }
+    if (o.k === 'piege') { for (const u of units) if (u.b && u.alive && !u.capt && !u.def.fly && !(u.tunnel > 0) && Math.hypot(u.x - o.x, u.z - o.z) < 0.7 + u.def.radius * 0.5) { fini = true; u.stunT = (isBig(u) ? 4 : 7) * (quete('damien') ? 1.7 : 1); u.slowT = u.stunT + 8; u.b.mord = 0; if (u.b.st === 'charge') etat(u, 'menace', 3); snd('machoire', o.x, o.z, 1); floatText(u, 'PRIS', '#ffe08a'); dust(o.x, o.z, 4); u.b.surpris = u.b.tete = false; u.b.dist = hyp(u, CH.h); hurt(u, 2, CH.h); if (!u.alive) compter(u, false); else { u.b.al = 1; if (hyp(u, CH.h) < 30) reagir(u, CH.h, true); } break; } }
     else {
       let mangeurs = 0; for (const u of units) { const b = u.b; if (!b || !u.alive || u.capt || b.tmp !== 'chasse') continue; const d = Math.hypot(u.x - o.x, u.z - o.z);
         if (b.st === 'mange' && d < u.def.radius + 3) mangeurs++; else if ((b.st === 'calme' || b.st === 'cherche' || b.st === 'guet' && b.al < 0.6) && d < u.def.radius + 2.2) { b.gx = o.x; b.gz = o.z; b.al = Math.min(b.al, 0.5); etat(u, 'mange', o.vie); } else if (o.t <= 0 && b.st === 'calme' && d < 60 * WX.smell + 12) { b.gx = o.x; b.gz = o.z; etat(u, 'cherche', d / Math.max(1, u.def.speed * 0.5) + 6); } }
