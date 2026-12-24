@@ -149,7 +149,7 @@ function stepPort(dt) {
 }
 function jumelles(cx, cy) { // en visant : espèce, distance et humeur de l'animal le plus proche du centre
   if (!quete('guylain') || CH.visK < 0.6) return; let best = null, m = 60; for (const u of units) { if (!u.b || !u.alive || u.capt || hyp(u, CH.h) > 110) continue; const p = toScreen(u.x, u.y + u.ud.chest, u.z), d = p.hors ? 1e9 : Math.hypot(p.x - cx, p.y - cy); if (d < m && voit(u, CH.h)) { m = d; best = u; } } if (!best) return;
-  const e = { calme: 'tranquille', guet: 'aux aguets', mange: 'mange', cherche: 'cherche', repos: 'se repose', fuite: 'fuit', menace: 'menace', elan: 'va charger', charge: 'charge', attaque: 'attaque' }[best.b.st] || 'en alerte'; texte(best.def.label + ', ' + Math.round(hyp(best, CH.h)) + ' m, ' + e, cx, cy + 46, '#ffe08a', 'bold 11px monospace');
+  const e = { calme: 'tranquille', guet: 'aux aguets', mange: 'mange', cherche: 'cherche', repos: 'se repose', bluff: 'te teste', fuite: 'fuit', menace: 'menace', elan: 'va charger', charge: 'charge', attaque: 'attaque' }[best.b.st] || 'en alerte'; texte(best.def.label + ', ' + Math.round(hyp(best, CH.h)) + ' m, ' + e, cx, cy + 46, '#ffe08a', 'bold 11px monospace');
 }
 
 // ---- Veillées : une scène autour du feu après chaque sortie réussie ----

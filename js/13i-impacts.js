@@ -62,6 +62,7 @@ function montreImpact(u, q) { // un mot, un son, un éclat : on sait ce qu'on a 
 function blesse(u, q) { // ce qui reste après le coup
   const b = u.b; b.zone = q.zone; b.perte = (b.perte || 0) + q.perte * (b.surpris ? 1.25 : 1); b.taux = Math.max(b.taux || 0, 0) + q.taux; b.pat = (b.pat || 0) + q.patte;
   if (!b.boite && b.pat > u.maxHp * 0.09) { b.boite = true; floatText(u, 'IL BOITE', '#ffe08a'); if (b.st === 'charge' || b.st === 'elan') { etat(u, 'menace', 3); u.stunT = Math.max(u.stunT, 1.2); } }
+  if (u.juv) { const g = groupeDe(u); if (g) for (const o of g.L) if (!o.juv && hyp(o, u) < 18) { o.b.cible = CH.h; o.b.vu = time; if (o.b.tmp === 'garde') { if (o.b.st !== 'charge' && o.b.st !== 'elan') preparerCharge(o); } else { o.b.acc2 = true; etat(o, 'attaque', 0); } } }
   if (!isBig(u) && q.zone !== 'ricochet') u.stunT = Math.max(u.stunT, 0.22); // sursaut
 }
 function saigne(u, dt) { // hémorragie : la bête peut tomber longtemps après le tir. Vrai si elle vient de mourir

@@ -103,7 +103,7 @@ function dessineBruits(cx, y) {
 // ---- Première chasse, guidée par Barnabé : une consigne à la fois ----
 CONTRATS.apprendre = { nom: 'Première chasse', recit: true, risque: 'Facile', desc: 'Barnabé t\'apprend le métier.', cible: { gallimimus: 1 }, faune: { gallimimus: 2 } };
 if (SAVE.guide === undefined) SAVE.guide = false;
-const visee = () => { let b = null; for (const u of units) if (u.b && u.alive && !u.capt && u.type === 'gallimimus' && (!b || hyp(u, CH.h) < hyp(b, CH.h))) b = u; return b; };
+const visee = () => { let b = null; for (const u of units) if (u.b && u.alive && !u.capt && !u.juv && u.type === 'gallimimus' && (!b || hyp(u, CH.h) < hyp(b, CH.h))) b = u; return b; };
 const ETAPES = [
   { t: () => auDoigt() ? 'Pouce gauche pour marcher, pouce droit pour regarder. Avance de quelques pas.' : `Bouge la souris pour regarder. Marche avec ${kb('avant')}${kb('gauche')}${kb('arriere')}${kb('droite')}.`, ok: G => Math.hypot(CH.h.x - G.x, CH.h.z - G.z) > 6 },
   { t: () => auDoigt() ? 'Touche « Baissé ». Accroupi, on te voit et on t\'entend moins.' : `Accroupis-toi avec ${kb('bas')}. L'œil en bas à gauche te dit si on t'a vu.`, ok: () => CH.bas },
