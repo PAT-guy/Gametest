@@ -114,8 +114,9 @@ function feu() {
 // ---- Commandes : clavier et souris, ou doigts ----
 const cht = new Set(); let gachette = false, coupDu = false, verrou = false, libre = false, stick = null, vueDoigt = null;
 const enJeu = () => phase === 'chasse' && CH && !CH.pause;
+let repriseT = -1e9; // une libération signalée juste après la reprise vient de la pause précédente
 function verrouille() { if (matchMedia('(pointer: coarse)').matches) return; try { const p = cvs.requestPointerLock(); if (p && p.catch) p.catch(() => { libre = true; }); } catch (e) { libre = true; } }
-document.addEventListener('pointerlockchange', () => { const v = document.pointerLockElement === cvs; if (v && !enJeu()) { verrou = false; document.exitPointerLock(); return; } if (verrou && !v && enJeu()) pauseChasse(true); verrou = v; if (v) libre = false; });
+document.addEventListener('pointerlockchange', () => { const v = document.pointerLockElement === cvs; if (v && !enJeu()) { verrou = false; document.exitPointerLock(); return; } if (verrou && !v && enJeu()) { if (performance.now() - repriseT < 1000) { verrou = false; libre = true; verrouille(); return; } pauseChasse(true); } verrou = v; if (v) libre = false; });
 document.addEventListener('pointerlockerror', () => { libre = true; });
 function tourne(dx, dy) { const k = 0.0023 * fovNow / 62 * (OPT.sens || 1); CH.yaw = angle(CH.yaw - dx * k); CH.pitch = clamp(CH.pitch - dy * k * (OPT.inv ? -1 : 1), -1.25, 1.25); }
 addEventListener('mousemove', e => { if (enJeu() && CH.h.alive && (verrou || libre) && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) tourne(e.movementX, e.movementY); }); // au delà de 400 : saut parasite du navigateur
@@ -244,7 +245,7 @@ function demarreChasse() {
   phase = 'chasse'; setBars(); for (const k in htmlDe) delete htmlDe[k]; cht.clear(); gachette = coupDu = false; stick = vueDoigt = null; camY = 0; $('chasse').style.display = 'block'; document.body.classList.add('achasse'); verrouille(); majChasse(); say((chapitre() ? 'Chapitre ' + (REG.recit + 1) + ', ' + chapitre().titre : CH.C.nom) + '. ' + (chapitre() ? chapitre().but : CH.C.cible ? 'Le « ? » de la boussole est vague : cherche des empreintes et garde le vent de face.' : 'Rapporte ce que tu veux.'), 5);
 }
 function pauseChasse(v) {
-  if (!CH || phase !== 'chasse') return; CH.pause = v; gachette = false; cht.clear(); stick = null; if (!v) { hideScreen(); verrouille(); return; } if (document.exitPointerLock && verrou) { verrou = false; document.exitPointerLock(); }
+  if (!CH || phase !== 'chasse') return; CH.pause = v; gachette = false; cht.clear(); stick = null; if (!v) { hideScreen(); repriseT = performance.now(); verrouille(); return; } if (document.exitPointerLock && verrou) { verrou = false; document.exitPointerLock(); }
   const touch = matchMedia('(pointer: coarse)').matches;
   show('chpause', `<h2>Pause</h2><p>${touch ? 'Pouce gauche : marcher, à fond pour courir. Pouce droit : regarder.' : '<b>ZQSD</b> marcher · <b>Maj</b> courir · <b>C</b> s\'accroupir · <b>Espace</b> esquiver<br><b>Clic</b> tirer · <b>Clic droit</b> viser · <b>R</b> recharger · <b>F</b> bandage<br><b>V</b> première ou troisième personne · <b>Tab</b> ou <b>M</b> carte · <b>E</b> agir, terminer au camp<br><b>G</b> appeau · <b>T</b> piège · <b>H</b> appât · <b>L</b> lampe'}</p><p class="dim">Les animaux te voient mal si tu es accroupi, dans les herbes ou derrière eux. Ils te sentent quand le vent souffle de toi vers eux. Chaque espèce a ses propres sens ; troncs et rochers te cachent. « Vu à » et « Bruit » valent pour ta cible, de face. Marche sur des empreintes pour les lire : elles précisent la piste.</p>
     <h3>Sensibilité</h3>${opts('sens', [['0.5', 'Lente'], ['1', 'Normale'], ['1.6', 'Rapide']], String(OPT.sens || 1))}<div class="pied"><button class="pxb non" id="chStop">Abandonner la chasse</button><button class="pxb go" id="chRep">Reprendre</button></div>`, true);
