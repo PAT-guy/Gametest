@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Verrouilleur</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1a1c2c;color:#fbf3d9;font:17px/1.5 system-ui,sans-serif}main{width:min(520px,90vw);padding:20px 0}h1{font-size:26px;margin:0 0 8px;color:#ffe08a}label{display:block;margin:14px 0 6px}input,button{box-sizing:border-box;font:inherit;padding:11px;border:2px solid #59608a;background:#2a2d45;color:#fbf3d9}input{width:100%}button{cursor:pointer;margin:10px 8px 0 0}button.go{background:#a8dc62;color:#1a1c2c;font-weight:700;border-color:#d6f5a6}:focus-visible{outline:3px solid #ffd35c;outline-offset:2px}#e{min-height:1.5em}.non{color:#ff8a75}.oui{color:#a8dc62}</style></head>
+<body><main><h1>Verrouiller le jeu</h1><p>Choisis un mot de passe. Tu obtiens un seul fichier chiffré, à envoyer à tes amis ou à mettre en ligne.</p>
+<form id="f"><label for="a">Mot de passe, douze caractères au moins</label><input id="a" type="text" autocomplete="off" spellcheck="false"><button type="button" id="p">En proposer un</button><button class="go" id="b">Créer le fichier protégé</button></form><p id="e" role="status"></p>
+<p>Garde ce mot de passe : personne ne peut le retrouver à ta place. N'envoie pas la présente page, car elle contient le jeu en clair.</p></main>
+<script>
+const JEU = "@JEU@", PAGE = "@PAGE@", $ = i => document.getElementById(i), alea = n => crypto.getRandomValues(new Uint8Array(n));
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+const dis = (t, c) => { $('e').textContent = t; $('e').className = c; };
+$('p').onclick = () => { const L = 'abcdefghijkmnpqrstuvwxyz23456789'; $('a').value = [...alea(16)].map((v, i) => (i && i % 4 === 0 ? '-' : '') + L[v & 31]).join(''); };
+async function chiffre(mot) {
+  const sel = alea(16), iv = alea(12), tours = 600000, base = await crypto.subtle.importKey('raw', new TextEncoder().encode(mot.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  const cle = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: sel, iterations: tours }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const texte = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cle, new TextEncoder().encode(JEU)));
+  return PAGE.replace('"@DONNEES@"', () => JSON.stringify({ sel: b64(sel), iv: b64(iv), tours, texte: b64(texte) }));
+}
+$('f').onsubmit = async ev => {
+  ev.preventDefault(); const m = $('a').value; if (m.length < 12) return dis('Trop court : douze caractères au moins.', 'non'); if (m !== m.trim()) return dis('Retire l\'espace au début ou à la fin.', 'non');
+  dis('Chiffrement...', ''); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await chiffre(m)], { type: 'text/html' })); a.download = 'Bataille_de_dinosaures_protegee.html'; a.click(); dis('Fichier créé, dans tes téléchargements.', 'oui');
+};
+</script></body></html>

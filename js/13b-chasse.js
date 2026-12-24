@@ -2,10 +2,10 @@
 // Le joueur incarne un chasseur (CH.h). Les animaux n'utilisent pas l'IA de bataille :
 // chacun a un petit cerveau (u.b) avec un état et un niveau d'alerte.
 const ARMES = {
-  fusil: { nom: 'Fusil de chasse', desc: 'Polyvalent. Cinq coups, bon à toute distance.', gun: 'fusil', len: 1.15, w: 0.09, dmg: 4, mag: 5, res: 25, cd: 0.95, rec: 2, disp: 0.022, vise: 0.0015, zoom: 36, bruit: 42, son: 'lourd', recul: 0.035 },
-  lunette: { nom: 'Fusil à lunette', desc: 'Neuf de dégâts, perce les cuirasses. Lent, et inutilisable sans viser.', gun: 'lunette', len: 1.6, w: 0.08, dmg: 9, mag: 3, res: 12, cd: 1.7, rec: 2.8, disp: 0.06, vise: 0, zoom: 13, lunette: true, perce: true, bruit: 55, son: 'lourd', recul: 0.06 },
-  pompe: { nom: 'Fusil à pompe', desc: 'Huit plombs. Arrête une charge à dix pas, inutile au delà de vingt-cinq mètres.', gun: 'pompe', len: 0.95, w: 0.13, dmg: 1.4, plombs: 8, mag: 6, res: 30, cd: 0.85, rec: 2.4, disp: 0.05, vise: 0.032, zoom: 48, portee: 26, bruit: 38, son: 'pompe', recul: 0.05 },
-  aiguille: { nom: 'Fusil hypodermique', desc: 'Silencieux. Endort au lieu de tuer : une capture rapporte 60 % de points en plus, mais il faut plusieurs fléchettes.', gun: 'aiguille', len: 1.35, w: 0.07, dmg: 0.2, dose: 1, mag: 4, res: 28, cd: 1, rec: 2, disp: 0.02, vise: 0.002, zoom: 32, bruit: 6, son: 'flechette', recul: 0.012, trace: 0x7ad0ff },
+  fusil: { nom: 'Fusil de chasse', desc: 'Polyvalent. Cinq coups, bon à toute distance.', gun: 'fusil', pen: 1.15, len: 1.15, w: 0.09, dmg: 4, mag: 5, res: 25, cd: 0.95, rec: 2, disp: 0.022, vise: 0.0015, zoom: 36, bruit: 42, son: 'lourd', recul: 0.035 },
+  lunette: { nom: 'Fusil à lunette', desc: 'Neuf de dégâts, perce les cuirasses. Lent, et inutilisable sans viser.', gun: 'lunette', pen: 2.6, len: 1.6, w: 0.08, dmg: 9, mag: 3, res: 12, cd: 1.7, rec: 2.8, disp: 0.06, vise: 0, zoom: 13, lunette: true, perce: true, bruit: 55, son: 'lourd', recul: 0.06 },
+  pompe: { nom: 'Fusil à pompe', desc: 'Huit plombs. Arrête une charge à dix pas, inutile au delà de vingt-cinq mètres.', gun: 'pompe', pen: 0.5, len: 0.95, w: 0.13, dmg: 1.4, plombs: 8, mag: 6, res: 30, cd: 0.85, rec: 2.4, disp: 0.05, vise: 0.032, zoom: 48, portee: 26, bruit: 38, son: 'pompe', recul: 0.05 },
+  aiguille: { nom: 'Fusil hypodermique', desc: 'Silencieux. Endort au lieu de tuer : une capture rapporte 60 % de points en plus, mais il faut plusieurs fléchettes.', gun: 'aiguille', pen: 0.3, len: 1.35, w: 0.07, dmg: 0.2, dose: 1, mag: 4, res: 28, cd: 1, rec: 2, disp: 0.02, vise: 0.002, zoom: 32, bruit: 6, son: 'flechette', recul: 0.012, trace: 0x7ad0ff },
 };
 const CONTRATS = {
   repas: { nom: 'Viande pour le camp', risque: 'Facile', desc: 'Quatre gallimimus, rapides et craintifs. Approche contre le vent.', cible: { gallimimus: 4 }, faune: { gallimimus: 2, iguanodon: 1, oviraptor: 2, compy: 3 } },
@@ -24,8 +24,8 @@ const LOOK0 = { nom: 'Chasseur', skin: 0xe0b07a, hair: 0x3b2a22, coupe: 'court',
 const REG0 = { contrat: 'repas', arme: 'fusil', carte: 'vallee', meteo: 'cycle', diff: 'normal', vue: '1', taille: 'vaste' };
 let LOOK = Object.assign({}, LOOK0, SAVE.chasse.look), REG = Object.assign({}, REG0, SAVE.chasse.reg);
 function heroModel() {
-  const A = ARMES[REG.arme] || ARMES.fusil;
-  return buildHunter({ skin: LOOK.skin, hair: LOOK.hair, long: LOOK.coupe === 'long', face: LOOK.face === 'rien' ? 'rase' : LOOK.face, hatK: LOOK.hatK, hat: LOOK.hat, vest: LOOK.vest, shirt: LOOK.shirt, pants: LOOK.pants, knee: 0x23262f, sleeve: true, big: { fine: 0.88, moyenne: 1, large: 1.18 }[LOOK.carrure] || 1, pack: 'sac', packC: LOOK.sac, strap: REG.arme === 'pompe' ? 0xf2c14e : 0, gunLen: A.len, gunW: A.w, gun: A.gun });
+  const A = armeDe(ARMES[REG.arme] ? REG.arme : 'fusil', cfgVue(REG.arme));
+  return buildHunter({ skin: LOOK.skin, hair: LOOK.hair, long: LOOK.coupe === 'long', face: LOOK.face === 'rien' ? 'rase' : LOOK.face, hatK: LOOK.hatK, hat: LOOK.hat, vest: LOOK.vest, shirt: LOOK.shirt, pants: LOOK.pants, knee: 0x23262f, sleeve: true, big: { fine: 0.88, moyenne: 1, large: 1.18 }[LOOK.carrure] || 1, pack: 'sac', packC: LOOK.sac, strap: REG.arme === 'pompe' ? 0xf2c14e : 0, gunLen: A.len, gunW: A.w, gun: A.gun, bois: A.look.bois, metal: A.look.metal, lunette: A.lunette, sil: A.sil });
 }
 DEFS.chasseur = { key: 'chasseur', team: 'hunters', label: 'Chasseur', cost: 0, desc: '', build: heroModel, hp: 14, speed: 4, range: 0, damage: 0, cooldown: 99, radius: 0.45, passive: true };
 function heroMesh() { delete protos.chasseur; return makeMesh('chasseur'); }
@@ -54,7 +54,7 @@ function ajouteTroupe(type, n, bord) {
   for (let k = 0; k < n; k++) { const q = placeLibre(i => [P[0] + rnd(-1, 1) * (3 + i * 0.06), P[1] + rnd(-1, 1) * (3 + i * 0.06)], DEFS[type].radius * 0.8, 120) || P; ajouteBete(type, q[0], q[1], id); }
 }
 function lanceChasse(reg) {
-  const C = CONTRATS[reg.contrat], A = ARMES[reg.arme];
+  const C = CONTRATS[reg.contrat], A = armeDe(reg.arme);
   clearAll(); gameMode = 'chasse'; heat = 0; newWind(); B = { player: 'hunters', enemy: 'dinos' };
   CH = { reg: Object.assign({}, reg), C, A, D: CH_DIFF[reg.diff] || CH_DIFF.normal, mag: A.mag, res: A.res, cd: 0, rec: 0, vise: false, visK: 0, bas: false, court: false, esq: 0, souffle: 100, soins: 2, yaw: Math.PI, pitch: 0, v: 0, vue: +reg.vue || 1, journal: [], fait: {}, tirs: 0, touches: 0, indice: null, indT: 0, fin: 0, pause: false, camp: null };
   const c = campPos(); CH.camp = { x: c[0], z: c[1] };
@@ -85,7 +85,7 @@ function stepHero(dt, I) {
   const L = Math.hypot(I.x, I.y), av = L > 0.1;
   CH.court = I.court && av && I.y > 0.3 && !CH.vise && CH.souffle > 0 && !CH.essouffle; if (CH.court) CH.bas = false;
   CH.souffle = clamp(CH.souffle + dt * (CH.court ? (CH.menace < 1 && MAP > 60 ? -8 : -19) * (CH.soupe > 0 ? 0.65 : 1) : av ? 11 : 18), 0, 100); if (CH.souffle <= 0) CH.essouffle = true; if (CH.souffle > 30) CH.essouffle = false;
-  const eau = inWaterAt(h.x, h.z); let sp = (CH.court ? 6.3 : CH.bas ? 1.9 : 3.6) * (CH.vise ? 0.5 : 1) * (eau ? 0.55 : 1) * (CH.rec > 0 ? 0.8 : 1) * Math.min(1, L);
+  const eau = inWaterAt(h.x, h.z); let sp = (CH.court ? 6.3 : CH.bas ? 1.9 : 3.6) * (CH.vise ? 0.5 : 1) * (eau ? 0.55 : 1) * (CH.rec > 0 ? 0.8 : 1) * (CH.A.poids || 1) * Math.min(1, L);
   const fx = Math.sin(CH.yaw), fz = Math.cos(CH.yaw); let dx = 0, dz = 0;
   if (CH.esq > 0) { dx = CH.ex; dz = CH.ez; sp = 11; } else if (av) { dx = (fx * I.y - fz * I.x) / L; dz = (fz * I.y + fx * I.x) / L; } else sp = 0;
   const x0 = h.x, z0 = h.z; if (sp > 0) bouge(h, dx * sp * dt, dz * sp * dt);
@@ -130,7 +130,7 @@ function rayon(o, d, t0, max) {
 function tirer(o, d, t0, bouche) {
   const A = CH.A, h = CH.h; if (CH.cd > 0 || CH.rec > 0 || !h.alive || CH.esq > 0) return false;
   if (!CH.mag) { CH.cd = 0.3; if (!recharger()) { snd('vide'); if (!CH.res) say('Plus de munitions. Le camp en a.'); } return false; }
-  CH.mag--; CH.cd = A.cd; CH.tirs++; h.anim = 0.18; h.animK = -1; snd(A.son, h.x, h.z, 1);
+  CH.mag--; CH.cd = A.cd; CH.tirs++; h.anim = 0.18; h.animK = -1; snd(A.sil ? 'sourd' : A.son, h.x, h.z, 1);
   const disp = lerp(A.disp, A.vise, CH.visK) * (CH.v > 4 ? 1.8 : CH.v > 0.5 ? 1.25 : 1) * (CH.bas ? 0.75 : 1), n = A.plombs || 1, sum = new Map();
   for (let i = 0; i < n; i++) {
     const v = d.clone(); v.x += rnd(-disp, disp); v.y += rnd(-disp, disp); v.z += rnd(-disp, disp); v.normalize();
@@ -147,7 +147,7 @@ function tirer(o, d, t0, bouche) {
 }
 function toucher(u, q) {
   const b = u.b, h = CH.h, A = CH.A, calme = b.st === 'calme' || b.st === 'guet' || b.st === 'mange' || b.st === 'repos'; b.surpris = calme; b.tete = q.tete * 2 > (A.plombs || 1); b.dist = Math.hypot(u.x - h.x, u.z - h.z);
-  montreImpact(u, q); if (A.dose) { b.dose += q.dose; if (b.dose >= Math.ceil(u.maxHp / 5.5)) { capture(u); return; } u.slowT = 3; }
+  montreImpact(u, q); if (A.dose) { b.dose += q.dose * A.dose; if (b.dose >= Math.ceil(u.maxHp / 5.5)) { capture(u); return; } u.slowT = 3; }
   hurt(u, q.dmg * (calme ? 1.5 : 1), h, { ranged: true, pierce: true });
   CH.marque = 0.18; blesse(u, q);
   if (!u.alive) { compter(u, false); return; }
@@ -323,6 +323,6 @@ function pleinCamp() {
 }
 function finChasse(ok) {
   const S = SAVE.chasse, k = CH.reg.contrat, brut = pointsChasse(), pts = ok ? brut : Math.round(brut * 0.4), r = { ok, pts, brut, journal: CH.journal, tirs: CH.tirs, touches: CH.touches, time, contrat: k, record: false, bonus: CH.bonus, tueur: CH.tueur };
-  if (!SIM) { S.n++; if (ok) { r.record = pts > (S.rec[k] || 0); if (r.record) S.rec[k] = pts; for (const j of CH.journal) S.troph[j.type] = (S.troph[j.type] || 0) + 1; } r.succes = checkAch({}); save(); }
+  if (!SIM) { S.n++; if (ok) { r.record = pts > (S.rec[k] || 0); if (r.record) S.rec[k] = pts; for (const j of CH.journal) S.troph[j.type] = (S.troph[j.type] || 0) + 1; } r.succes = checkAch({}); r.solde = armu().pts += pts; save(); }
   return CH.res2 = r;
 }

@@ -1,6 +1,6 @@
 # Bataille de dinosaures
 
-Version V0.32. Jeu de stratégie tactique en 3D pixel art : chasseurs contre dinosaures. On peut aussi partir en chasse à pied, en première ou troisième personne.
+Version V0.33. Jeu de stratégie tactique en 3D pixel art : chasseurs contre dinosaures. On peut aussi partir en chasse à pied, en première ou troisième personne.
 
 Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 
@@ -23,6 +23,8 @@ Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 | `js/13g-humour.js` | compagnon, visites au camp, réactions, saynètes, bestiaire |
 | `js/13h-confort.js` | icônes, cartes de choix, commandes modifiables, options, bruits écrits, première chasse guidée |
 | `js/13i-impacts.js` | organes, protections, ricochets, hémorragies, boiterie |
+| `outils/verrou.js` | fabrique la page qui chiffre le jeu par mot de passe, vérifiée par `tests/verrou.js` |
+| `js/13j-armurerie.js` | calibres, munitions, optique, canon, crosse, apparence, achats |
 | `js/11` à `14` | interface, commandes, éditeur, boucle |
 
-Tests (Node et Playwright) : `node tests/parcours.js ordres` (aussi `modes`, `capacites`, `terrain`, `ruses`, `ecrans`, `editeur`, `campagne`, `veterans`, `tutoriel`, `mobile`, `chasse`, `chasse2`, `vaste`, `pistage`, `sens`, `recit`, `port`, `humour`, `confort`, `impacts`, `chassemob`), `node tests/robustesse.js`, `node tests/equilibrage.js elim 60`, `node tests/valeur.js 600`, `node tests/embuscade.js 80`, `node tests/ruse_bot.js 80`, `node tests/campagne_auto.js hunters normal 5`.
+Tests (Node et Playwright) : `node tests/parcours.js ordres` (aussi `modes`, `capacites`, `terrain`, `ruses`, `ecrans`, `editeur`, `campagne`, `veterans`, `tutoriel`, `mobile`, `chasse`, `chasse2`, `vaste`, `pistage`, `sens`, `recit`, `port`, `humour`, `confort`, `impacts`, `armurerie`, `chassemob`), `node tests/robustesse.js`, `node tests/equilibrage.js elim 60`, `node tests/valeur.js 600`, `node tests/embuscade.js 80`, `node tests/ruse_bot.js 80`, `node tests/campagne_auto.js hunters normal 5`.

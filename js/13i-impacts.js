@@ -15,7 +15,6 @@ const ZONES_TIR = {
   collerette: { nom: 'COLLERETTE', au: 'dans la collerette', m: 0.3, p: 0, s: 1, d: 0.2, os: true, dur: true }, dome: { nom: 'DÔME', au: 'sur le dôme', m: 0.15, p: 0, s: 1, d: 0.1, os: true, dur: true }, cuirasse: { nom: 'CUIRASSE', au: 'dans la cuirasse', m: 0.35, p: 0, s: 1, d: 0.15, os: true, dur: true },
   plaque: { nom: 'PLAQUE', au: 'dans une plaque', m: 0.3, p: 0, s: 1, d: 0.3, os: true }, voile: { nom: 'VOILE', au: 'dans la voile', m: 0.25, p: 0.5, s: 20, d: 0.3 }, ricochet: { nom: 'RICOCHET', au: 'par ricochet', m: 0.05, p: 0, s: 1, d: 0, os: true },
 };
-const PENETRE = { fusil: 1.15, lunette: 2.6, pompe: 0.5, aiguille: 0.3 }; // mètres de chair traversés
 const POINT_FAIBLE = {
   gallimimus: 'Derrière l\'épaule. Le cou est vital, mais très fin.', parasaurolophus: 'Les poumons, larges, derrière l\'épaule. La crête est creuse.', iguanodon: 'Derrière l\'épaule, sous la ligne du dos.', oviraptor: 'Le corps. À cette taille, tout compte.', compy: 'Le toucher suffit.',
   triceratops: 'Le flanc, derrière l\'épaule. De face, la collerette est un mur d\'os.', stegosaurus: 'Le bas du flanc. Les plaques du dos arrêtent les balles.', ankylosaurus: 'Le ventre, en tirant accroupi. La cuirasse fait ricocher tout ce qui frôle.', pachycephalosaurus: 'Le flanc. Surtout pas le dôme.', brachiosaurus: 'Le cœur est loin sous la peau : fusil à lunette.',
@@ -33,7 +32,8 @@ function entreeOrgane(obj, o, d, E, q) { // distance à laquelle le rayon entre 
   const A = dx * dx + dy * dy + dz * dz, B = ox1 * dx + oy * dy + oz * dz, D = B * B - A * (ox1 * ox1 + oy * oy + oz * oz - 1); if (D < 0) return null; const s = Math.sqrt(D), t1 = (-B - s) / A, t2 = (-B + s) / A; return t2 < q ? null : Math.max(t1, q);
 }
 function analyseImpact(u, zone, I, o, d) { // zone : tete, corps, patte ou queue d'après la pièce touchée
-  const a = u.ud.anat, arme = CH.A.gun, perce = !!CH.A.perce, prof = PENETRE[arme]; if (!a || !I) return zone === 'tete' ? 'crane' : zone;
+  const a = u.ud.anat, perce = !!CH.A.perce, prof = CH.A.pen; // mètres de chair traversés
+  if (!a || !I) return zone === 'tete' ? 'crane' : zone;
   const tete = u.ud.head, atteint = (obj, E, max) => { const t = entreeOrgane(obj, o, d, E, I.distance); return t !== null && t - I.distance <= max; };
   _in.copy(I.face.normal).transformDirection(I.object.matrixWorld); const cos = Math.abs(_in.dot(d));
   _ip.copy(I.point).applyMatrix4(_im.copy((zone === 'tete' ? tete : u.mesh).matrixWorld).invert()); const { x, y, z } = _ip;
@@ -50,7 +50,7 @@ function analyseImpact(u, zone, I, o, d) { // zone : tete, corps, patte ou queue
 }
 // Un projectile s'ajoute au bilan du tir (les plombs en font huit d'un coup).
 function ajouteImpact(q, r, dmg) {
-  const Z = ZONES_TIR[r.zone], k = Z.dur && CH.A.perce ? 0.7 : Z.m * (r.zone === 'crane' && r.u.def.radius < 1.2 ? 1.4 : 1), v = dmg * k; q.dmg += v; if (Z.p) { q.perte += dmg * Z.p; q.taux += dmg * Z.p / Z.s; }
+  const Z = ZONES_TIR[r.zone], P = Z.p * (CH.A.sang || 1), k = (Z.os ? CH.A.os || 1 : 1) * ( Z.dur && CH.A.perce ? 0.7 : Z.m * (r.zone === 'crane' && r.u.def.radius < 1.2 ? 1.4 : 1)), v = dmg * k; q.dmg += v; if (P) { q.perte += dmg * P; q.taux += dmg * P / Z.s; }
   if (r.zone === 'patte') q.patte += v; if (r.zone === 'crane' || r.zone === 'cerveau') q.tete++; q.dose = Math.max(q.dose, Z.d); if (v + dmg * Z.p > q.top) { q.top = v + dmg * Z.p; q.zone = r.zone; q.pt = r.pt; }
 }
 const nouvelImpact = r => ({ dmg: 0, tete: 0, t: r.t, perte: 0, taux: 0, patte: 0, dose: 0, top: -1, zone: 'corps', pt: null });

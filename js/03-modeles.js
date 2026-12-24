@@ -129,7 +129,7 @@ function headgear(part, M, h, kind, c, face = '', sk = 0xe0b07a, hr = 0x3b2a22, 
 function buildHunter(o) {
   const g = new THREE.Group(), b = new THREE.Group(), K = 1.2; b.scale.setScalar(K); g.add(b);
   const { mats, M, part } = kit();
-  const vest = M(o.vest), shirt = M(o.shirt || 0xe0b07a), pants = M(o.pants || 0x6b5a3e), boot = M(0x3b2a22), belt = M(0x1a1c2c), skin = M(o.skin || 0xe0b07a), gun = M(0x23262f), steel = M(0x6e6e78), wood = M(0x8a5a3a);
+  const vest = M(o.vest), shirt = M(o.shirt || 0xe0b07a), pants = M(o.pants || 0x6b5a3e), boot = M(0x3b2a22), belt = M(0x1a1c2c), skin = M(o.skin || 0xe0b07a), gun = M(0x23262f), steel = M(0x6e6e78), wood = M(o.bois || 0x8a5a3a);
   const big = o.big || 1, legs = [];
   [-1, 1].forEach(s => {
     const hip = newGroup(s * 0.15 * big, 0.92, 0, b);
@@ -155,7 +155,7 @@ function buildHunter(o) {
   else if (o.gun === 'croix') { part(Box(0.42, 0.3, 0.2), M(0xf4e8c1), x, y - 0.15, 0.5, b); part(Box(0.24, 0.08, 0.05), M(0xc4452e), x, y - 0.14, 0.62, b); part(Box(0.08, 0.22, 0.05), M(0xc4452e), x, y - 0.14, 0.62, b); }
   else {
     const w = o.gunW; part(Box(0.1, 0.2, 0.42), wood, x, y - 0.06, 0.08, b); bar(w * 1.3, L * 0.45, 0.28 + L * 0.18, gun); bar(w * 0.8, L * 0.7, L * 0.68, steel, 0.02);
-    if (o.gun === 'lunette') part(Box(0.09, 0.09, 0.38), gun, x, y + 0.15, 0.42, b);
+    if (o.sil) bar(0.1, 0.3, L * 0.98, gun, 0.02); if (o.gun === 'lunette' || o.lunette) part(Box(0.09, 0.09, 0.38), gun, x, y + 0.15, 0.42, b);
     if (o.gun === 'pompe') bar(0.17, 0.26, 0.62, wood, -0.05);
     if (o.gun === 'lourde') { part(Box(0.24, 0.26, 0.24), M(0x8f7d52), x - 0.05, y - 0.2, 0.42, b); [-1, 1].forEach(s => limb(part, gun, V3(x, y, L * 0.9), V3(x + s * 0.16, y - 0.24, L * 0.95), 0.03, 0.03, b, 4)); }
     if (o.gun === 'feu') { part(Cone(0.12, 0.24, 6), M(0xf2c14e), x, y + 0.02, L * 1.1, b).rotation.x = Math.PI / 2; limb(part, gun, V3(0.18, 1.2, -0.3), V3(x + 0.16, y - 0.1, 0.35), 0.04, 0.04, b, 4); }
