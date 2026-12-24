@@ -120,3 +120,35 @@ body.achasse #vue { cursor: none; } #chDoigt { display: none; }
 details { margin: 10px 0; border-top: 2px solid #3a3f5c; padding-top: 8px; } summary { cursor: pointer; color: #ffd35c; font-weight: bold; padding: 6px 0; } summary:hover { color: #ffffff; }
 /* V0.29 */
 .note { color: #e0b07a; font-style: italic; } .note::before { content: 'Guylain : '; font-weight: bold; }
+
+/* ===== V0.31 : lisibilité et confort ===== */
+:root { --ech: 1; }
+#page, #chasse > .panel, #chInvite, #msg, #tuto, #hud, #help, #fiche, #selbox, #battlebar, #ruses, #renforts, #deploy { zoom: var(--ech); }
+#page { line-height: 1.55; } .rang .pxb { min-height: 38px; } .pied .pxb { min-height: 44px; } button:focus-visible, summary:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+#page:has(> .corps) { display: flex; flex-direction: column; overflow: hidden; } #page > .corps { flex: 0 1 auto; min-height: 0; overflow: auto; touch-action: pan-y; margin-right: -14px; padding-right: 14px; } #page > .pied { flex: none; margin: 0 -24px -6px; padding: 12px 24px 0; border-top: 2px solid #3a3f5c; }
+.pied .go { font-size: 16px; padding: 10px 22px; }
+.ic { width: 18px; height: 18px; vertical-align: -4px; fill: currentColor; } .ic.gros { width: 34px; height: 34px; vertical-align: middle; }
+kbd { display: inline-block; min-width: 12px; padding: 0 6px; margin: 1px 2px; text-align: center; font: bold 12px/1.6 var(--txt); color: var(--creme); background: #3a4060; border: 1px solid #b9bdd2; border-bottom-width: 3px; }
+/* menu à deux portes */
+.portes { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 16px 0; } .portes > div { display: flex; flex-direction: column; gap: 8px; } .portes .rang { margin: 0; } .portes .rang .pxb { flex: 1; }
+.porte { font: 15px/1.45 var(--txt); color: var(--creme); background: var(--bleu); border: 2px solid #7a82a6; padding: 0 0 14px; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.5); } .porte:hover { background: #3d4468; border-color: #a8dc62; } .porte b { display: block; font-size: 24px; color: #a8dc62; margin-top: 10px; } .porte small { display: block; font-size: 14px; padding: 2px 14px 0; }
+.scene { display: flex; justify-content: center; align-items: flex-end; height: 150px; background: linear-gradient(#72b0c8 62%, #3e6b2f 62%); } .scene img { width: 150px; height: 150px; image-rendering: pixelated; }
+.outils { justify-content: center; border-top: 2px solid #3a3f5c; padding-top: 12px; } .outils .pxb { box-shadow: none; } .neuf { border-color: #ffd35c; color: #ffd35c; }
+/* cartes de choix */
+.cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 8px; margin: 6px 0; } .carte { font: 13px/1.3 var(--txt); color: var(--creme); background: var(--bleu); border: 2px solid #59608a; padding: 6px 4px 8px; cursor: pointer; min-height: 44px; } .carte:hover { background: #3d4468; }
+.carte img, .carte svg { display: block; margin: 0 auto 4px; width: 64px; height: 64px; image-rendering: pixelated; } .carte svg { width: 88px; height: 33px; } .carte .portrait { width: 52px; height: 52px; border: 0; } .carte .vide { display: block; margin: 0 auto 4px; font: bold 30px/52px monospace; text-align: center; } .carte b { display: block; } .carte small { font-size: 12px; }
+.carte.on { background: #ffd35c; color: var(--nuit); border-color: #fff1c2; } .carte.on small { color: var(--nuit); }
+.sens { display: flex; flex-wrap: wrap; gap: 4px 18px; } .but2 { border-left: 4px solid #ffd35c; padding: 6px 12px; background: var(--bleu); font-size: 16px; }
+/* touches, options */
+.touches { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 22px; } .touches p { margin: 3px 0; } .cmd { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 5px 0; } .cmd .pxb { min-width: 76px; }
+.opt2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 30px; } #page .opt2 h2 { font-size: 18px; margin: 12px 0 0; border-bottom: 2px solid #3a3f5c; }
+/* affichage de chasse */
+#chasse { font-size: 14px; } #chVie { width: 236px; } #chVie .etat { display: flex; align-items: center; gap: 8px; font-size: 17px; } #chVie i.vie { height: 12px; margin: 3px 0 4px; } #chVie i.basse::before { background: #ff6a55; }
+.sac { display: flex; justify-content: space-between; margin-top: 8px; } .sac .nul { opacity: .5; } .sac b { margin: 0 2px; } #chArme .ic { width: 22px; height: 22px; vertical-align: -1px; }
+#guide { display: none; left: 50%; top: 96px; transform: translateX(-50%); width: min(520px, 90vw); box-sizing: border-box; gap: 12px; align-items: center; background: rgba(26,28,44,.94) !important; border-color: #ffd35c; font-size: 16px; } #guide p { margin: 2px 0 0; }
+body.contraste { --nuit: #0b0c14; --bleu: #14172a; --creme: #ffffff; } .contraste .panel, .contraste #chasse .panel, .contraste #hud .camp, .contraste #hud .but, .contraste #msg, .contraste #renforts, .contraste #battlebar { background: #0b0c14 !important; border-width: 3px; border-color: #ffffff; } .contraste .pxb:not(.on):not(.go):not(.non), .contraste .carte:not(.on) { border-color: #ffffff; } .contraste .dim { color: #ffffff; }
+@media (pointer: coarse) { .rang .pxb { min-height: 44px; } .tn { width: 44px; height: 44px; } kbd { display: none; } #chVie { width: 190px; } #guide { top: 60px; font-size: 14px; } }
+@media (max-width: 720px) { .portes, .opt2 { grid-template-columns: minmax(0, 1fr); gap: 12px; } .scene { height: 84px; } .scene img { width: 84px; height: 84px; } .porte b { font-size: 20px; margin-top: 6px; } #page > .pied { margin: 0 -12px; padding: 10px 12px 0; } #page > .corps { margin-right: -8px; padding-right: 8px; } .cartes { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } #guide .portrait { display: none; } }
+#ecran { z-index: 5; } .carte svg.cairn { width: 64px; height: 64px; }
+@media (pointer: coarse) { #chVie { font-size: 12px; padding: 5px 9px; } #chVie .l { display: none; } #chVie .etat { font-size: 14px; } #chVie .ic.gros { width: 24px; height: 24px; } .sac { margin-top: 4px; } #chVie > div { white-space: nowrap; } .lecon #chBut { display: none !important; } .lecon #guide { top: 44px; left: 8px; right: 84px; width: auto; transform: none; } .lecon #chInvite { top: 190px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -15,7 +15,7 @@ const PERSOS = {
   guylain: { nom: 'Guylain', role: 'Chasseur, passionné de dinosaures', c: '#a8dc62', bio: 'Il part à l\'aube dans son Kurwa, un 4x4 qui a plus de bosses que de tôle, et rentre avec de la viande pour les gars et des bouteilles pour aller avec. Il reconnaît une espèce à sa crotte. Tout son matériel vient du magasin Action. Il dit « votez bien » pour dire au revoir et « bwarhh » pour le reste.', o: { skin: 0xf4d3b0, hair: 0x8a5a3a, hatK: 'casquette', hat: 0xc4452e, face: 'rase', vest: 0x5a8a3a, shirt: 0xf2c14e, pants: 0x3b6d8f, pack: 'sac', packC: 0x3b6d8f, gun: 'fusil' } },
 };
 for (const k in PERSOS) DEFS['p_' + k] = { key: 'p_' + k, team: 'hunters', label: PERSOS[k].nom, cost: 0, desc: '', build: () => { const g = buildHunter(Object.assign({ gunLen: 1, gunW: 0.09, sleeve: true, plus: TENUES[k].f }, PERSOS[k].o)); if (PERSOS[k].haut) g.children[0].scale.y *= PERSOS[k].haut; return g; }, hp: 1, speed: 0, range: 0, damage: 0, cooldown: 99, radius: 0.45, passive: true };
-const portrait = k => `<img class="portrait" src="${k === 'toi' ? (delete icons.chasseur, delete protos.chasseur, icon('chasseur', true)) : icon('p_' + k, true)}" alt="">`;
+const portrait = k => `<img class="portrait" src="${k === 'toi' ? (delete icons.chasseur_buste, delete protos.chasseur, icon('chasseur', true)) : icon('p_' + k, true)}" alt="">`;
 
 // Contrat sans gibier imposé : on cherche des lieux.
 CONTRATS.expedition = { nom: 'Expédition', risque: 'Exploration', desc: 'Pas de gibier demandé. Atteins les deux promontoires et les ossements de géant, puis rentre. Territoire vaste obligatoire.', cible: null, lieux: { cairn: 2, os: 1 }, faune: { gallimimus: 2, parasaurolophus: 2, triceratops: 1, raptor: 3, dilophosaurus: 1 } };
@@ -119,13 +119,14 @@ Object.assign(SND, {
 
 // ---- Écrans ----
 const dialogue = L => '<div class="dialogue">' + L.map(([k, t]) => `<div class="replique">${portrait(k)}<div><b style="color:${PERSOS[k].c}">${PERSOS[k].nom}</b><p>${t}</p></div></div>`).join('') + '</div>';
-const pli = (t, h, ouvert) => `<details${ouvert ? ' open' : ''}><summary>${t}</summary>${h}</details>`;
+const plis = {}; document.addEventListener('toggle', e => { if (e.target.dataset && e.target.dataset.p) plis[e.target.dataset.p] = e.target.open; }, true); // un volet ouvert le reste quand l'écran se redessine
+const pli = (t, h, ouvert) => `<details data-p="${t.split(' :')[0]}"${(plis[t.split(' :')[0]] ?? ouvert) ? ' open' : ''}><summary>${t}</summary>${h}</details>`;
 function ongletRecit() {
   const R = recit(), n = CHAPITRES.length, fini = R.chap >= n, c = CHAPITRES[Math.min(R.chap, n - 1)], F = R.fin && FINS[R.fin];
   return `${R.chap === 0 ? '<p>Port-Refuge, sur une île que les cartes ignorent. Six cents habitants, une palissade, et des bêtes qui se rapprochent. On vient de t\'engager pour la chasse.</p>' : ''}
     ${R.chap === 6 ? '<p class="or">Livre deux. Le roi n\'est plus sur la route du port, et les ennuis ont changé de forme.</p>' : ''}
     ${fini ? `<h3>Récit terminé</h3><p>${F ? F.titre + '. ' + F.p : ''}</p><p class="dim">Fins du roi vues : ${Object.keys(R.fins).length} sur 2.${R.maire ? ' Maire de Port-Refuge : ' + PERSOS[R.maire].nom + '.' : ''}</p>`
-    : `<h3>Chapitre ${R.chap + 1} sur ${n} : ${c.titre}</h3>${dialogue(c.avant)}<p><b class="or">But.</b> ${c.but}</p><p class="dim">Terrain : ${MAPS[c.carte].name}. ${c.vivant ? '' : 'Arme : ' + ARMES[REG.arme].nom + ' (à changer dans l\'onglet La chasse). '}Difficulté : ${CH_DIFF[REG.diff].nom}.</p><div class="rang">${blocAmi()}<button class="pxb go" id="recGo">Jouer ce chapitre</button></div>`}
+    : `<h3>Chapitre ${R.chap + 1} sur ${n} : ${c.titre}</h3><p class="but2"><b class="or">But.</b> ${c.but}</p>${dialogue(c.avant)}<p class="dim">Terrain : ${MAPS[c.carte].name}. ${c.vivant ? '' : 'Arme : ' + ARMES[REG.arme].nom + ' (à changer dans l\'onglet Chasse libre). '}Difficulté : ${CH_DIFF[REG.diff].nom}.</p>${pli('Compagnon : ' + AMIS[REG.ami].nom, blocAmi())}`}
     ${pli(`Quêtes du port : ${Object.values(R.q).filter(v => v === 2).length} sur 5`, blocQuetes(), R.chap > 0 || Object.keys(R.q).length > 0)}
     ${pli(`Habitants : ${Object.keys(PERSOS).length}`, Object.keys(PERSOS).map(k => `<div class="replique">${portrait(k)}<div><b style="color:${PERSOS[k].c}">${PERSOS[k].nom}</b> <span class="dim">${k === 'helene' && R.chap >= 10 ? 'Géologue, retrouvée' : PERSOS[k].role}</span><p>${PERSOS[k].bio}</p><p class="dim">${TENUES[k].t}</p></div></div>`).join(''))}
     ${pli(`Veillées : ${R.veil} sur ${VEILLEES.length}`, R.veil ? VEILLEES.slice(0, R.veil).map(v => `<h3>${v[0]}</h3>${dialogue(v[1])}`).join('') : '<p class="dim">Une scène autour du feu après chaque sortie réussie, en récit comme en chasse libre.</p>')}

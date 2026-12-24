@@ -1,6 +1,6 @@
 // ================= Sauvegarde =================
 const SAVE_KEY = 'bataille-dinos-1';
-const SAVE0 = () => ({ v: 1, opt: {}, stats: { games: 0, wins: 0, kills: 0, lost: 0, time: 0, by: {}, modes: {}, maps: {} }, ach: {}, armies: {}, maps: [null, null, null], hist: { hunters: [], dinos: [] }, camp: null, daily: {}, tuto: false, chasse: { look: null, reg: null, rec: {}, troph: {}, n: 0, recit: null } });
+const SAVE0 = () => ({ v: 1, opt: {}, stats: { games: 0, wins: 0, kills: 0, lost: 0, time: 0, by: {}, modes: {}, maps: {} }, ach: {}, armies: {}, maps: [null, null, null], hist: { hunters: [], dinos: [] }, camp: null, daily: {}, tuto: false, guide: false, chasse: { look: null, reg: null, rec: {}, troph: {}, n: 0, recit: null } });
 let SAVE = SAVE0(), saveOk = true;
 function mergeSave(o) { const s = SAVE0(); for (const k in s) if (o && o[k] !== undefined && o[k] !== null) s[k] = typeof s[k] === 'object' && s[k] && !Array.isArray(s[k]) ? Object.assign(s[k], o[k]) : o[k]; return s; }
 try { SAVE = mergeSave(JSON.parse(localStorage.getItem(SAVE_KEY) || 'null')); } catch (e) { saveOk = false; }

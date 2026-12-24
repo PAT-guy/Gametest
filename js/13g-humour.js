@@ -19,9 +19,9 @@ function dit(k, txt, t = 3.6) {
 function dessineBulles() {
   for (const b of CH.bulles) {
     const p = toScreen(b.g.x, b.g.m.position.y + (PERSOS[b.g.k].haut ? 3.2 : 2.9), b.g.z); if (p.hors) continue; const L = []; let l = ''; for (const m of b.txt.split(' ')) { if ((l + ' ' + m).length > 30) { L.push(l); l = m; } else l = l ? l + ' ' + m : m; } L.push(l);
-    ox.font = 'bold 9px monospace'; const w = Math.max(...L.map(s => ox.measureText(s).width)) + 12, H = L.length * 11 + 17, x = clamp(p.x - w / 2, 4, ov.width - w - 4), y = clamp(p.y - H - 4, 24, ov.height - H - 40);
-    ox.fillStyle = '#1a1c2c'; ox.fillRect(x - 1, y - 1, w + 2, H + 2); ox.fillStyle = '#fbf3d9'; ox.fillRect(x, y, w, H); ox.fillStyle = '#fbf3d9'; ox.beginPath(); ox.moveTo(clamp(p.x, x + 8, x + w - 8) - 4, y + H); ox.lineTo(clamp(p.x, x + 8, x + w - 8) + 4, y + H); ox.lineTo(clamp(p.x, x + 8, x + w - 8), y + H + 6); ox.fill();
-    ox.textAlign = 'left'; ox.fillStyle = '#8e2c25'; ox.fillText(PERSOS[b.g.k].nom.split(' ')[0], x + 6, y + 11); ox.fillStyle = '#1a1c2c'; L.forEach((s, i) => ox.fillText(s, x + 6, y + 23 + i * 11)); ox.textAlign = 'center';
+    const E = OPT.txt, li = 11 * E; ox.font = police('bold 9px monospace'); const w = Math.max(...L.map(s => ox.measureText(s).width)) + 12, H = L.length * li + 17 * E, x = clamp(p.x - w / 2, 4, ov.width - w - 4), y = clamp(p.y - H - 4, 36 * E, ov.height - H - 40), q = clamp(p.x, x + 8, x + w - 8);
+    ox.fillStyle = '#1a1c2c'; ox.fillRect(x - 1, y - 1, w + 2, H + 2); ox.fillStyle = '#fbf3d9'; ox.fillRect(x, y, w, H); ox.beginPath(); ox.moveTo(q - 4, y + H); ox.lineTo(q + 4, y + H); ox.lineTo(q, y + H + 6); ox.fill();
+    ox.textAlign = 'left'; ox.fillStyle = '#8e2c25'; ox.fillText(PERSOS[b.g.k].nom.split(' ')[0], x + 6, y + li); ox.fillStyle = '#1a1c2c'; L.forEach((s, i) => ox.fillText(s, x + 6, y + li * 2 + 1 + i * li)); ox.textAlign = 'center';
   }
 }
 
@@ -187,5 +187,5 @@ function stepHumour(dt) {
 function epitaphe(r) {
   if (r.ok) return ''; const [k, t] = CH.h.alive ? pick(LACHE) : pick(Math.random() < 0.7 && r.tueur && EPITAPHES[r.tueur.type] || EPITAPHE_DE_BASE); return (CH.h.alive ? '' : '<h3>Éloge funèbre</h3>') + dialogue([[k, t]]);
 }
-const blocAmi = () => `<h3>Compagnon</h3>${opts('ami', Object.entries(AMIS).map(([k, a]) => [k, a.nom, a.desc]), REG.ami)}<p class="dim">${AMIS[REG.ami].desc}</p>`;
+const blocAmi = n => `${n ? `<h3>${n}Le compagnon</h3>` : ''}${cartesAmi()}<p class="dim">${AMIS[REG.ami].desc}</p>`;
 const blocBestiaire = S => { const V = new Set([...Object.keys(S.troph), ...recit().vus]), L = Object.keys(BESTIAIRE); return `<h3>Bestiaire annoté : ${L.filter(t => V.has(t)).length} sur ${L.length}</h3><p class="dim">Une fiche s'ouvre quand tu rapportes l'espèce ou que tu l'observes pour Guylain.</p>` + L.filter(t => V.has(t)).map(t => `<div class="replique">${img(t)}<div><b class="or">${DEFS[t].label}</b><p>${BESTIAIRE[t][0]}</p><p class="note">${BESTIAIRE[t][1]}</p></div></div>`).join(''); };

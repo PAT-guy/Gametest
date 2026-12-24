@@ -2,7 +2,7 @@
 const IC = 96, icons = {}, iconScene = new THREE.Scene(), iconRT = new THREE.WebGLRenderTarget(IC, IC, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), iconCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
 iconScene.add(new THREE.HemisphereLight(0xffffff, 0x6a6a5a, 1.6)); { const l = new THREE.DirectionalLight(0xfff0d0, 2.4); l.position.set(3, 5, 4); iconScene.add(l); }
 function icon(type, buste) {
-  if (icons[type]) return icons[type];
+  const cle = buste ? type + '_buste' : type; if (icons[cle]) return icons[cle];
   const m = makeMesh(type); m.rotation.y = 0.75; iconScene.add(m); m.updateMatrixWorld(true);
   let b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), r = Math.max(s.x, s.y + s.z * 0.35) * 0.5;
   if (buste) { m.userData.head.getWorldPosition(c); c.y += 0.1; r = 0.62; }
@@ -11,7 +11,7 @@ function icon(type, buste) {
   const px = new Uint8Array(IC * IC * 4); renderer.readRenderTargetPixels(iconRT, 0, 0, IC, IC, px); renderer.setRenderTarget(null); renderer.setClearColor(oc, old); iconScene.remove(m);
   const cv = document.createElement('canvas'); cv.width = cv.height = IC; const x = cv.getContext('2d'), im = x.createImageData(IC, IC), g = v => Math.pow(v / 255, 1 / 2.2) * 255;
   for (let i = 0; i < IC; i++) for (let j = 0; j < IC; j++) { const a = ((IC - 1 - i) * IC + j) * 4, o = (i * IC + j) * 4; if (px[a + 3] < 128) continue; const R = g(px[a]), G = g(px[a + 1]), Bl = g(px[a + 2]); let best = 0, bd = 1e9; paletteRGB.forEach((p, k) => { const d = (p[0] - R) ** 2 + (p[1] - G) ** 2 + (p[2] - Bl) ** 2; if (d < bd) { bd = d; best = k; } }); im.data[o] = paletteRGB[best][0]; im.data[o + 1] = paletteRGB[best][1]; im.data[o + 2] = paletteRGB[best][2]; im.data[o + 3] = 255; }
-  x.putImageData(im, 0, 0); return icons[type] = cv.toDataURL();
+  x.putImageData(im, 0, 0); return icons[cle] = cv.toDataURL();
 }
 const img = t => `<img src="${icon(t)}" alt="">`;
 
@@ -19,10 +19,11 @@ const img = t => `<img src="${icon(t)}" alt="">`;
 let msgTimer = 0;
 function say(text, t = 2.8) { if (SIM) return; $('msg').textContent = text; msgTimer = t; }
 let page = '';
-function show(id, html, narrow) { page = id; const p = $('page'); p.className = 'panel' + (narrow ? ' etroit' : ''); p.innerHTML = html; p.scrollTop = 0; $('ecran').style.display = 'flex'; }
+{ const p = $('page'), c = () => p.querySelector(':scope > .corps'), d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'); Object.defineProperty(p, 'scrollTop', { get: () => d.get.call(c() || p), set: v => d.set.call(c() || p, v) }); } // le contenu défile dans .corps, les boutons du pied restent visibles
+function show(id, html, narrow) { page = id; const p = $('page'); p.className = 'panel' + (narrow ? ' etroit' : ''); p.innerHTML = html; const f = p.lastElementChild; if (f && f.classList.contains('pied')) { const c = document.createElement('div'); c.className = 'corps'; while (p.firstChild !== f) c.append(p.firstChild); p.prepend(c); } p.scrollTop = 0; $('ecran').style.display = 'flex'; }
 function hideScreen() { page = ''; $('ecran').style.display = 'none'; }
 const on = (id, f) => { const e = $(id); if (e) e.onclick = ev => { snd('clic'); f(ev); }; };
-const opts = (name, list, cur) => `<div class="rang" data-g="${name}">` + list.map(([v, l, t]) => `<button class="pxb${v === cur ? ' on' : ''}" data-v="${v}" id="${name}_${v}" title="${esc(t || '')}">${esc(l)}</button>`).join('') + '</div>';
+const opts = (name, list, cur) => `<div class="rang" data-g="${name}">` + list.map(([v, l, t]) => `<button class="pxb${v === cur ? ' on' : ''}" data-v="${v}" id="${name}_${v}" aria-pressed="${v === cur}" title="${esc(t || '')}">${esc(l)}</button>`).join('') + '</div>';
 function bindOpts(obj, after) { document.querySelectorAll('#page [data-g]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { obj[g.dataset.g] = b.dataset.v; snd('clic'); after(g.dataset.g); })); }
 
 function showMenu() {
@@ -31,14 +32,11 @@ function showMenu() {
   setWeather('clair'); autoArmy('hunters', 'player', 60); autoArmy('dinos', 'ai', 60);
   viewH = 36; camTarget.set(0, 0, 0); placeCamera();
   const w = Object.keys(SAVE.ach).length;
-  show('menu', `<h1>BATAILLE DE DINOSAURES</h1><p class="dim">Compose ton armée, place-la, commande-la.</p><div class="menu">
-    <button class="pxb large go" id="mLibre">Bataille libre</button>
-    <button class="pxb large" id="mChasse">Partir en chasse (à pied)</button>
-    <button class="pxb" id="mCamp">Campagne${SAVE.camp && !SAVE.camp.over ? ' (tour ' + SAVE.camp.turn + ')' : ''}</button><button class="pxb" id="mDefi">Défi du jour</button>
-    <button class="pxb" id="mTuto">Apprendre à jouer</button><button class="pxb" id="mFiches">Fiches des unités</button>
-    <button class="pxb" id="mEdit">Éditeur de carte</button><button class="pxb" id="mPalm">Palmarès (${w}/${Object.keys(ACH).length})</button>
-    <button class="pxb" id="mOpt">Options</button><button class="pxb" id="mSave">Sauvegarde</button></div>${saveOk ? '' : '<p class="mal">Ce navigateur refuse la sauvegarde : ta progression sera perdue à la fermeture.</p>'}`, true);
-  on('mLibre', showSkirmish); on('mChasse', () => showChasse()); on('mCamp', showCampaign); on('mDefi', showDaily); on('mTuto', startTuto); on('mFiches', () => showCodex()); on('mEdit', openEditor); on('mPalm', showPalmares); on('mOpt', showOptions); on('mSave', showSave);
+  const porte = (id, t, d, L) => `<button class="porte" id="${id}"><span class="scene">${L.map(img).join('')}</span><b>${t}</b><small>${d}</small></button>`;
+  show('menu', `<h1>BATAILLE DE DINOSAURES</h1><div class="portes"><div>${porte('mChasse', 'Chasser', 'À pied, seul face aux dinosaures. Dix chapitres.', ['trex', 'p_barnabe'])}<button class="pxb${SAVE.guide || SAVE.chasse.n ? '' : ' neuf'}" id="mGuide">Apprendre à chasser</button></div>
+    <div>${porte('mLibre', 'Commander', 'Compose une armée et mène la bataille vue d\'en haut.', ['p_vauquelin', 'triceratops'])}<div class="rang"><button class="pxb" id="mCamp">Campagne${SAVE.camp && !SAVE.camp.over ? ' (tour ' + SAVE.camp.turn + ')' : ''}</button><button class="pxb" id="mDefi">Défi du jour</button><button class="pxb${SAVE.tuto || SAVE.stats.games ? '' : ' neuf'}" id="mTuto">Apprendre</button></div></div></div>
+    <div class="rang outils"><button class="pxb" id="mOpt">Options</button><button class="pxb" id="mFiches">Fiches des unités</button><button class="pxb" id="mPalm">Palmarès (${w}/${Object.keys(ACH).length})</button><button class="pxb" id="mEdit">Éditeur de carte</button><button class="pxb" id="mSave">Sauvegarde</button></div>${saveOk ? '' : '<p class="mal">Ce navigateur refuse la sauvegarde : ta progression sera perdue à la fermeture.</p>'}`);
+  on('mLibre', showSkirmish); on('mChasse', () => showChasse()); on('mGuide', lanceGuide); on('mCamp', showCampaign); on('mDefi', showDaily); on('mTuto', startTuto); on('mFiches', () => showCodex()); on('mEdit', openEditor); on('mPalm', showPalmares); on('mOpt', () => showOptions()); on('mSave', showSave);
 }
 let mapReady = false;
 function applyMap(c) {
@@ -233,11 +231,6 @@ function showCodex() {
 }
 function showPalmares() {
   const S = SAVE.stats; show('palmares', `<h2>Palmarès</h2><p>${S.games} batailles, ${S.wins} victoires${S.games ? ' (' + Math.round(S.wins / S.games * 100) + ' %)' : ''}. ${S.kills} ennemis éliminés, ${S.lost} unités perdues, ${Math.round(S.time / 60)} minutes de combat.</p><p class="dim">Par camp : chasseurs ${S.by.hunters || 0}, dinosaures ${S.by.dinos || 0}. Par mode : ${Object.entries(MODES).map(([k, m]) => m.name + ' ' + (S.modes[k] || 0)).join(', ')}.</p><h3>Succès</h3><div class="succes">${Object.entries(ACH).map(([k, a]) => `<div class="${SAVE.ach[k] ? 'ok' : ''}"><b>${a[0]}</b><br>${a[1]}</div>`).join('')}</div><div class="pied"><button class="pxb" id="retour">Retour</button></div>`); on('retour', showMenu);
-}
-function showOptions() {
-  const yn = [['1', 'Oui'], ['0', 'Non']], v = k => OPT[k] ? '1' : '0', vol = [['0', 'Coupé'], ['0.2', 'Bas'], ['0.4', 'Moyen'], ['0.7', 'Fort'], ['1', 'Max']];
-  show('options', `<h2>Options</h2><h3>Taille des pixels</h3>${opts('pix', [['2', 'Fins'], ['3', 'Moyens'], ['4', 'Gros']], String(OPT.pix))}<h3>Bruitages</h3>${opts('fx', vol, String(OPT.fx))}<h3>Musique</h3>${opts('mus', vol, String(OPT.mus))}<h3>Capacités lancées automatiquement</h3>${opts('autoAbil', yn, v('autoAbil'))}<h3>Renforts pendant la bataille</h3>${opts('reinf', yn, v('reinf'))}<h3>Barres de vie</h3>${opts('bars', yn, v('bars'))}<h3>Chiffres de dégâts</h3>${opts('numbers', yn, v('numbers'))}<h3>Mesures de performance</h3>${opts('fps', yn, v('fps'))}<div class="pied"><button class="pxb" id="retour">Retour</button></div>`, true);
-  const o = {}; bindOpts(o, k => { OPT[k] = k === 'fx' || k === 'mus' || k === 'pix' ? +o[k] : o[k] === '1'; VOL.fx = OPT.fx; VOL.mus = OPT.mus; setPixel(OPT.pix); setVolumes(); save(); showOptions(); }); on('retour', showMenu);
 }
 function showSave() {
   show('save', `<h2>Sauvegarde</h2><p>La progression est gardée dans ce navigateur seulement. Pour la déplacer sur un autre appareil ou la mettre à l'abri, copie ce code.</p><textarea id="code" style="width:100%;height:110px;box-sizing:border-box" spellcheck="false"></textarea><p id="sMsg" class="or"></p><div class="rang" style="justify-content:center"><button class="pxb" id="sCopy">Copier mon code</button><button class="pxb" id="sLoad">Charger le code collé</button></div><div class="pied"><button class="pxb" id="retour">Retour</button></div>`, true);

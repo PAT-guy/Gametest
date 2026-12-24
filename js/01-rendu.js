@@ -51,7 +51,7 @@ function placeCamera() {
   camera.top = viewH / 2; camera.bottom = -viewH / 2;
   camera.updateProjectionMatrix();
   camTarget.x = clamp(camTarget.x, -40, 40); camTarget.z = clamp(camTarget.z, -40, 40);
-  const sx = shake > 0 ? rnd(-shake, shake) : 0, sy = shake > 0 ? rnd(-shake, shake) : 0;
+  const k = shake > 0 && !OPT.calme ? shake : 0, sx = k ? rnd(-k, k) : 0, sy = k ? rnd(-k, k) : 0;
   const dist = 60, p = camPitch;
   camera.position.set(
     camTarget.x + sx + Math.sin(camYaw) * Math.cos(p) * dist,

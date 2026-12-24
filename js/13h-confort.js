@@ -1,0 +1,122 @@
+// ================= Lisibilité et confort =================
+// Règle : une décision par écran, une information au moment où elle sert.
+// Une couleur par sens : jaune = choisi ou à lire, vert = sûr ou action principale, rouge = danger.
+for (const [k, v] of Object.entries({ txt: 1, contraste: false, calme: false, sousT: false, touches: {}, noms: {} })) if (OPT[k] === undefined) OPT[k] = v;
+function appliqueConfort() { document.documentElement.style.setProperty('--ech', OPT.txt); document.body.classList.toggle('contraste', !!OPT.contraste); }
+appliqueConfort();
+const police = f => f.replace(/([\d.]+)px/, (_, n) => n * OPT.txt + 'px'); // textes du calque
+const auDoigt = () => matchMedia('(pointer: coarse)').matches;
+
+// ---- Icônes : les mêmes partout, dessinées sur une grille de 16 ----
+const ICONES = {
+  oeil0: '<path d="M1 6h2v2h2v1h6V8h2V6h2v3h-2v2H3V9H1zM3 12h2v2H3zM7 12h2v3H7zM11 12h2v2h-2z"/>',
+  oeil1: '<path d="M4 6h8v2h2v2h-2v2H4v-2H2V8h2z"/><path fill="#1a1c2c" d="M6 8h4v2H6z"/>',
+  oeil2: '<path d="M5 3h6v2h2v2h2v2h-2v2h-2v2H5v-2H3V9H1V7h2V5h2z"/><path fill="#1a1c2c" d="M6 6h4v4H6z"/><path d="M7 6h1v2H7z"/>',
+  oreille: '<path d="M1 6h3V4h2V2h2v12H6v-2H4v-2H1zM10 6h1v4h-1zM12 4h1v8h-1zM14 2h1v12h-1z"/>',
+  nez: '<path d="M7 1h2v6h2v3h2v3h-2v2h-2v-2H7v2H5v-2H3v-3h2V7h2z"/>',
+  soin: '<path d="M2 3h12v11H2z"/><path fill="#b93a2a" d="M7 5h2v2h2v3H9v2H7v-2H5V7h2z"/>',
+  piege: '<path d="M1 9h14v3H1zM2 5h2v4H2zM6 4h1v5H6zM9 4h1v5H9zM12 5h2v4h-2z"/>',
+  appat: '<path fill="#e8743b" d="M3 3h7v2h2v5h-2v2H3v-2H1V5h2z"/><path d="M10 9h3v2h2v3h-3v-2h-2z"/>',
+  balle: '<path d="M6 1h4v2h1v4H5V3h1z"/><path fill="#e0a042" d="M5 8h6v7H5z"/>',
+};
+const ic = (k, c = '') => `<svg class="ic ${c}" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">${ICONES[k]}</svg>`;
+const DESSIN_ARME = {
+  fusil: '<path fill="#8a5a3a" d="M2 11h12v5H8v4H2z"/><path fill="#8a8a92" d="M14 10h40v3H14z"/><path fill="#8a5a3a" d="M22 13h16v2H22z"/>',
+  lunette: '<path fill="#5d3b2a" d="M1 11h13v5H8v4H1z"/><path fill="#8a8a92" d="M14 11h48v2H14z"/><path fill="#c8c8cc" d="M16 5h18v4H16z"/><path fill="#8a8a92" d="M20 9h2v2h-2zM28 9h2v2h-2z"/>',
+  pompe: '<path fill="#744630" d="M4 10h11v6H9v4H4z"/><path fill="#8a8a92" d="M15 9h33v5H15z"/><path fill="#8a5a3a" d="M27 13h12v5H27z"/>',
+  aiguille: '<path fill="#8a5a3a" d="M2 11h12v5H8v4H2z"/><path fill="#8a8a92" d="M14 11h36v2H14z"/><path fill="#5a9ab8" d="M18 14h16v4H18z"/><path fill="#e8743b" d="M50 9h6v6h-6z"/>',
+};
+const imgArme = k => `<svg viewBox="0 0 64 24" aria-hidden="true" shape-rendering="crispEdges">${DESSIN_ARME[k]}</svg>`;
+const cartes = (name, L, cur) => `<div class="cartes" data-g="${name}">` + L.map(([v, titre, sous, im, cl]) => `<button class="carte${v === cur ? ' on' : ''}" data-v="${v}" id="${name}_${v}" aria-pressed="${v === cur}">${im}<b>${esc(titre)}</b>${sous ? `<small class="${cl || ''}">${esc(sous)}</small>` : ''}</button>`).join('') + '</div>';
+const cartesContrat = S => cartes('contrat', Object.entries(CONTRATS).filter(([, c]) => !c.recit).map(([k, c]) => [k, c.nom, c.risque + (S.rec[k] ? ' · fait' : ''), c.lieux ? '<svg class="cairn" viewBox="0 0 32 32" aria-hidden="true" shape-rendering="crispEdges"><path fill="#8a8a92" d="M4 25h24v5H4zM8 19h16v5H8z"/><path fill="#c8c8cc" d="M12 14h9v4h-9z"/><path fill="#8a5a3a" d="M16 2h2v12h-2z"/><path fill="#c4452e" d="M18 2h9v6h-9z"/></svg>' : img(c.cible ? Object.keys(c.cible)[0] : 'brachiosaurus'), { Facile: 'bon', Dangereux: 'mal', Mortel: 'mal' }[c.risque]]), REG.contrat);
+const cartesArme = () => cartes('arme', Object.entries(ARMES).map(([k, a]) => [k, a.nom, { fusil: 'Polyvalent', lunette: 'Très loin', pompe: 'Très près', aiguille: 'Endort' }[k], imgArme(k)]), REG.arme);
+const cartesAmi = () => cartes('ami', Object.entries(AMIS).map(([k, a]) => [k, a.nom, '', k === 'aucun' ? '<span class="portrait vide">?</span>' : portrait(k)]), REG.ami);
+function sensIcones(t) { const q = v => v >= 1.35 ? ['mal', 'excellent'] : v >= 1.1 ? ['or', 'bon'] : v >= 0.85 ? ['', 'moyen'] : ['bon', 'faible'], S = sensDe(t); return '<span class="sens">' + [['oeil2', 'Vue'], ['oreille', 'Ouïe'], ['nez', 'Odorat']].map(([i, n], k) => { const [c, m] = q(S[k]); return `<span class="${c}">${ic(i)} ${n} ${k < 2 ? m.replace('excellent', 'excellente').replace(/bon$/, 'bonne').replace('moyen', 'moyenne') : m}</span>`; }).join('') + '</span>'; }
+
+// ---- Commandes modifiables ----
+const ACTIONS = [
+  ['Se déplacer', [['avant', 'Avancer', 'KeyW'], ['arriere', 'Reculer', 'KeyS'], ['gauche', 'Aller à gauche', 'KeyA'], ['droite', 'Aller à droite', 'KeyD'], ['court', 'Courir', 'ShiftLeft'], ['bas', 'S\'accroupir', 'KeyC'], ['esquive', 'Esquiver', 'Space']]],
+  ['Chasser', [['recharge', 'Recharger', 'KeyR'], ['soin', 'Se soigner', 'KeyF'], ['camp', 'Agir, parler, rentrer', 'KeyE']]],
+  ['Ruser', [['piege', 'Poser un piège', 'KeyT'], ['appat', 'Poser un appât', 'KeyH'], ['appeau', 'Imiter un cri', 'KeyG']]],
+  ['S\'orienter', [['carte', 'Carte', 'Tab'], ['lampe', 'Lampe', 'KeyL'], ['vue', 'Changer de vue', 'KeyV'], ['pause', 'Pause', 'KeyP']]],
+];
+const TOUCHE0 = {}, NOM_TOUCHE = { Space: 'Espace', Tab: 'Tab', ShiftLeft: 'Maj', ShiftRight: 'Maj droite', ControlLeft: 'Ctrl', AltLeft: 'Alt', Enter: 'Entrée', Backspace: 'Retour', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', KeyW: 'Z', KeyZ: 'W', KeyA: 'Q', KeyQ: 'A', KeyM: ',', Semicolon: 'M' }; // par défaut, un clavier français
+for (const [, L] of ACTIONS) for (const [a, , c] of L) TOUCHE0[a] = c;
+let plan = null; if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then(m => { if (m.size) plan = m; }).catch(() => { });
+const codeDe = a => OPT.touches[a] || TOUCHE0[a];
+const nomCode = c => OPT.noms[c] || (/^(Key|Semicolon)/.test(c) && plan && plan.get(c) ? plan.get(c).toUpperCase() : NOM_TOUCHE[c] || c.replace(/^(Key|Digit|Numpad)/, ''));
+const nomT = a => nomCode(codeDe(a)), kb = a => `<kbd>${esc(nomT(a))}</kbd>`;
+function actionDe(e) { if (e.code === 'Escape') return 'pause'; for (const a in TOUCHE0) if (codeDe(a) === e.code) return a; return e.key.toLowerCase() === 'm' ? 'carte' : ''; }
+const MOUV = { avant: 'ArrowUp', arriere: 'ArrowDown', gauche: 'ArrowLeft', droite: 'ArrowRight', court: 'ShiftRight' };
+const tenue = a => cht.has(codeDe(a)) || cht.has(MOUV[a]) && !Object.values(OPT.touches).includes(MOUV[a]) ? 1 : 0;
+let attend = null, retourCmd = null;
+function assigne(a, e) { // une touche déjà prise est échangée, aucune action ne reste sans touche
+  const c = e.code, avant = codeDe(a), autre = Object.keys(TOUCHE0).find(q => q !== a && codeDe(q) === c); OPT.touches[a] = c; if (autre) OPT.touches[autre] = avant; if (e.key.length === 1 && e.key !== ' ') OPT.noms[c] = e.key.toUpperCase(); save(); return autre;
+}
+addEventListener('keydown', e => { if (!attend || page !== 'commandes') { attend = null; return; } e.preventDefault(); e.stopImmediatePropagation(); const a = attend; attend = null; if (e.code !== 'Escape') { const o = assigne(a, e); if (o) say('Touche échangée avec une autre action.', 2.5); } showCommandes(retourCmd); const b = $('cmd_' + a); if (b) b.focus(); }, true);
+const tableTouches = () => '<div class="touches">' + ACTIONS.map(([t, L]) => `<div><h3>${t}</h3>${t === 'Chasser' ? '<p><kbd>Clic</kbd> Tirer</p><p><kbd>Clic droit</kbd> Viser</p>' : ''}${t === 'Se déplacer' ? `<p>${kb('avant')}${kb('gauche')}${kb('arriere')}${kb('droite')} Marcher</p>` : ''}${L.filter(l => !/avant|arriere|gauche|droite/.test(l[0])).map(([a, n]) => `<p>${kb(a)} ${n}</p>`).join('')}</div>`).join('') + '</div>';
+function showCommandes(retour) {
+  retourCmd = retour; show('commandes', `<h2>Commandes de la chasse</h2><p class="dim">Choisis une action, puis appuie sur la touche voulue. Échap annule. Tirer et viser restent sur la souris.</p><div class="touches">${ACTIONS.map(([t, L]) => `<div><h3>${t}</h3>${L.map(([a, n]) => `<div class="cmd"><span>${n}</span><button class="pxb${attend === a ? ' on' : ''}" id="cmd_${a}" aria-label="${n}, touche ${esc(nomT(a))}">${attend === a ? 'Appuie...' : esc(nomT(a))}</button></div>`).join('')}</div>`).join('')}</div>
+    <div class="pied"><button class="pxb" id="cmdZero">Touches d'origine</button><button class="pxb go" id="retour">Retour</button></div>`);
+  for (const a in TOUCHE0) on('cmd_' + a, () => { attend = a; const s = $('page').scrollTop; showCommandes(retour); $('page').scrollTop = s; $('cmd_' + a).focus(); }); on('cmdZero', () => { OPT.touches = {}; OPT.noms = {}; attend = null; save(); showCommandes(retour); }); on('retour', () => { attend = null; retour(); });
+}
+
+// ---- Options, ouvertes du menu ou de la pause ----
+function showOptions(retour) {
+  const R = typeof retour === 'function' ? retour : showMenu, yn = [['1', 'Oui'], ['0', 'Non']], v = k => OPT[k] ? '1' : '0', vol = [['0', 'Coupé'], ['0.2', 'Bas'], ['0.4', 'Moyen'], ['0.7', 'Fort'], ['1', 'Max']], y = page === 'options' ? $('page').scrollTop : 0;
+  const l = (t, h, d) => `<h3>${t}</h3>${d ? `<p class="dim">${d}</p>` : ''}${h}`;
+  show('options', `<h2>Options</h2><div class="opt2"><section><h2>Lire</h2>${l('Taille du texte', opts('txt', [['1', 'Normale'], ['1.15', 'Grande'], ['1.3', 'Très grande']], String(OPT.txt)))}${l('Contraste renforcé', opts('contraste', yn, v('contraste')), 'Fonds pleins, textes blancs, cadres épais.')}${l('Taille des pixels', opts('pix', [['2', 'Fins'], ['3', 'Moyens'], ['4', 'Gros']], String(OPT.pix)))}</section>
+    <section><h2>Confort</h2>${l('Réduire les mouvements', opts('calme', yn, v('calme')), 'Supprime les secousses et le balancement de la marche.')}${l('Bruits écrits à l\'écran', opts('sousT', yn, v('sousT')), 'En chasse, indique les cris et leur direction.')}${l('Regard à la souris', opts('sens', [['0.5', 'Lent'], ['1', 'Normal'], ['1.6', 'Rapide']], String(OPT.sens || 1)))}${l('Haut et bas inversés', opts('inv', yn, v('inv')))}</section>
+    <section><h2>Son</h2>${l('Bruitages', opts('fx', vol, String(OPT.fx)))}${l('Musique', opts('mus', vol, String(OPT.mus)))}</section>
+    <section><h2>Bataille</h2>${l('Capacités lancées automatiquement', opts('autoAbil', yn, v('autoAbil')))}${l('Renforts pendant la bataille', opts('reinf', yn, v('reinf')))}${l('Barres de vie', opts('bars', yn, v('bars')))}${l('Chiffres de dégâts', opts('numbers', yn, v('numbers')))}${l('Mesures de performance', opts('fps', yn, v('fps')))}</section></div>
+    <div class="pied"><button class="pxb" id="oCmd">Commandes de la chasse</button><button class="pxb go" id="retour">Retour</button></div>`);
+  $('page').scrollTop = y; const o = {}, N = ['fx', 'mus', 'pix', 'txt', 'sens']; bindOpts(o, k => { OPT[k] = N.includes(k) ? +o[k] : o[k] === '1'; VOL.fx = OPT.fx; VOL.mus = OPT.mus; setPixel(OPT.pix); setVolumes(); appliqueConfort(); save(); showOptions(R); const b = $(k + '_' + o[k]); if (b) b.focus(); });
+  on('oCmd', () => showCommandes(() => showOptions(R))); on('retour', R);
+}
+
+// ---- Affichage de chasse : ce que les animaux perçoivent de toi ----
+function etatVue() { const m = CH.menace; return m >= 2 ? ['oeil2', 'mal', 'On t\'attaque !'] : m >= 1 ? ['oeil2', 'mal', 'Repéré'] : m > 0.35 ? ['oeil1', 'or', 'On se méfie'] : ['oeil0', 'bon', 'Caché']; }
+function etatBruit() { const b = porteeOuie(CH.C.cible ? Object.keys(CH.C.cible)[0] : ''); return b < 0.5 ? ['bon', 'Silence', 0] : b < 4 ? ['bon', 'Pas feutrés', 1] : b < 13 ? ['or', 'Pas audibles', 2] : ['mal', 'Bruyant', 3]; }
+function etatOdeur() { // d'abord les animaux visibles, sinon la direction du regard
+  const h = CH.h; let pres = null; for (const u of units) if (u.b && u.alive && !u.capt) { const dx = u.x - h.x, dz = u.z - h.z, d = Math.hypot(dx, dz); if (d < 45 && (!pres || d < pres.d) && voit(u, h)) pres = { d, k: (dx * wind.x + dz * wind.z) / (d || 1) }; }
+  if (pres) return pres.k > 0.6 ? ['mal', 'Ton odeur va vers eux'] : ['bon', 'Ils ne te sentent pas'];
+  const k = Math.sin(CH.yaw) * wind.x + Math.cos(CH.yaw) * wind.z; return k > 0.6 ? ['or', 'Ton odeur part devant'] : k < -0.6 ? ['bon', 'Vent de face, parfait'] : ['', 'Vent de côté'];
+}
+function hudVie() {
+  const h = CH.h, t = auDoigt(), [i, c, mot] = etatVue(), b = etatBruit(), o = etatOdeur(), sac = (k, n, a) => `<span class="${n ? '' : 'nul'}" title="${{ soin: 'Bandages', piege: 'Pièges', appat: 'Appâts' }[k]}">${ic(k)}<b>${n}</b>${t ? '' : kb(a)}</span>`;
+  return `<div class="etat ${c}">${ic(i, 'gros')}<b>${mot}</b></div><div class="${b[0]}">${ic('oreille')} ${b[1]}</div><div class="${o[0]}">${ic('nez')} ${o[1]}</div>
+    <div class="l"><span>Vie</span><span class="dim">${CH.bas ? 'Accroupi' : CH.court ? 'Course' : 'Debout'}${inGrass(h.x, h.z) ? ', herbes' : ''}</span></div><i class="vie${h.hp < h.maxHp * 0.35 ? ' basse' : ''}" style="--v:${Math.round(h.hp / h.maxHp * 100)}%"></i><i class="souffle" style="--v:${Math.round(CH.souffle)}%"></i><div class="sac">${sac('soin', CH.soins, 'soin')}${sac('piege', CH.pieges, 'piege')}${sac('appat', CH.appats, 'appat')}</div>`;
+}
+
+// ---- Bruits écrits ----
+const BRUITS = { roar: 'Rugissement', moyencri: 'Cri', petitcri: 'Petit cri', morsure: 'Morsure', machoire: 'Piège refermé', pas: 'Pas lourds', arbre: 'Arbre qui tombe', tole: 'Choc de tôle', crachat: 'Crachat' };
+const sndBrut = snd; let ecrits = [];
+snd = function (id, x, z, v = 1) {
+  if (!SIM && OPT.sousT && phase === 'chasse' && CH && CH.h && x !== undefined && BRUITS[id]) { const d = Math.hypot(x - CH.h.x, z - CH.h.z); if (d > 2 && d < (id === 'pas' ? 35 : 70)) { ecrits = ecrits.filter(e => e.id !== id); ecrits.push({ id, x, z, t: performance.now() + 2200 }); if (ecrits.length > 3) ecrits.shift(); } }
+  sndBrut(id, x, z, v);
+};
+function dessineBruits(cx, y) {
+  const t = performance.now(); ecrits = ecrits.filter(e => e.t > t); const p = 10 * OPT.txt; ecrits.forEach((e, i) => { const a = angle(Math.atan2(e.x - CH.h.x, e.z - CH.h.z) - CH.yaw), s = Math.abs(a) < 0.5 ? '▲ ' + BRUITS[e.id] : Math.abs(a) > 2.5 ? '▼ ' + BRUITS[e.id] + ' derrière' : a > 0 ? '◄ ' + BRUITS[e.id] : BRUITS[e.id] + ' ►'; ox.font = `bold ${p}px monospace`; const w = ox.measureText(s).width + 10; ox.fillStyle = 'rgba(26,28,44,.9)'; ox.fillRect(cx - w / 2, y + i * (p + 6), w, p + 4); ox.fillStyle = '#fbf3d9'; ox.fillText(s, cx, y + i * (p + 6) + p); });
+}
+
+// ---- Première chasse, guidée par Barnabé : une consigne à la fois ----
+CONTRATS.apprendre = { nom: 'Première chasse', recit: true, risque: 'Facile', desc: 'Barnabé t\'apprend le métier.', cible: { gallimimus: 1 }, faune: { gallimimus: 2 } };
+if (SAVE.guide === undefined) SAVE.guide = false;
+const visee = () => { let b = null; for (const u of units) if (u.b && u.alive && !u.capt && u.type === 'gallimimus' && (!b || hyp(u, CH.h) < hyp(b, CH.h))) b = u; return b; };
+const ETAPES = [
+  { t: () => auDoigt() ? 'Pouce gauche pour marcher, pouce droit pour regarder. Avance de quelques pas.' : `Bouge la souris pour regarder. Marche avec ${kb('avant')}${kb('gauche')}${kb('arriere')}${kb('droite')}.`, ok: G => Math.hypot(CH.h.x - G.x, CH.h.z - G.z) > 6 },
+  { t: () => auDoigt() ? 'Touche « Baissé ». Accroupi, on te voit et on t\'entend moins.' : `Accroupis-toi avec ${kb('bas')}. L'œil en bas à gauche te dit si on t'a vu.`, ok: () => CH.bas },
+  { debut: tracePiste, t: () => 'Des empreintes partent devant toi. Marche dessus pour les lire. Le <b class="or">?</b> de la boussole montre la même direction.', ok: () => CH.lu && CH.lu.type === 'gallimimus' || visee() && hyp(visee(), CH.h) < 25 },
+  { debut: () => { const u = visee(); if (u) { const d = hyp(u, CH.h) || 1; wind.x = (CH.h.x - u.x) / d; wind.z = (CH.h.z - u.z) / d; } }, t: () => { const u = visee(); return `Approche à moins de 28 mètres, lentement. Le nez vert veut dire que ton odeur ne va pas vers eux.${u ? ` <b class="or">Encore ${Math.max(0, Math.round(hyp(u, CH.h) - 28))} m.</b>` : ''}`; }, ok: () => { const u = visee(); return !u || hyp(u, CH.h) < 28; } },
+  { t: () => auDoigt() ? '« Viser », puis « Tirer ». Prends ton temps : le premier coup les fait fuir.' : '<kbd>Clic droit</kbd> pour viser, <kbd>Clic</kbd> pour tirer. Prends ton temps : le premier coup les fait fuir.', ok: () => CH.rempli },
+  { t: () => auDoigt() ? 'Bien. Rentre au camp, la maison verte de la boussole, puis touche le bouton vert.' : `Bien. Rentre au camp, la maison verte <b class="bon">⌂</b> de la boussole, puis appuie sur ${kb('camp')}.`, ok: () => false },
+];
+function tracePiste() { // une piste fraîche mène du joueur au gibier
+  const u = visee(), h = CH.h; if (!u) return; const dx = u.x - h.x, dz = u.z - h.z, d = Math.hypot(dx, dz) || 1, r = Math.atan2(dx, dz); let c = 1; for (let k = 5; k < d - 3; k += 1.6) { c = -c; empreinte(h.x + dx / d * k + Math.cos(r) * 0.25 * c, h.z + dz / d * k - Math.sin(r) * 0.25 * c, r, u.type, u.b.troupe, time - 20 + k / d * 15); } CH.indice = { r: 8, x: u.x, z: u.z }; CH.indT = 30;
+}
+function lanceGuide() { rendReglages(); regLibre = Object.assign({}, REG); Object.assign(REG, { contrat: 'apprendre', arme: 'fusil', carte: 'vallee', meteo: 'clair', taille: 'courte', diff: 'facile', ami: 'aucun', vue: '1' }); demarreChasse(); }
+function initGuide() { $('guide').style.display = 'none'; $('chasse').classList.toggle('lecon', !!CH && CH.reg.contrat === 'apprendre'); if (!CH || CH.reg.contrat !== 'apprendre') return; CH.parleT = 1e9; CH.guide = { i: -1 }; $('msg').textContent = ''; etapeGuide(); }
+function etapeGuide() { const G = CH.guide; G.i++; G.x = CH.h.x; G.z = CH.h.z; const E = ETAPES[G.i]; if (E.debut) E.debut(); if (G.i) snd('ordre'); majGuide(); }
+function majGuide() { const G = CH.guide; pose1('guide', `${portrait('barnabe')}<div><b class="or">Barnabé · ${G.i + 1} sur ${ETAPES.length}</b><p>${ETAPES[G.i].t()}</p></div>`); $('guide').style.display = CH.carte || !CH.h.alive ? 'none' : 'flex'; }
+function stepGuide() { const G = CH && CH.guide; if (!G) return; if (CH.mag + CH.res < 3) CH.res += 10; if (!CH.pause && ETAPES[G.i].ok(G)) etapeGuide(); else majGuide(); }
+function finGuide(r) { $('guide').style.display = 'none'; if (!CH.guide || !r.ok) return ''; SAVE.guide = true; save(); return dialogue([['barnabe', 'Tu sais marcher, te taire et rentrer. C\'est plus que la moitié de ceux que j\'ai enterrés. Va voir Mathilde, elle a du vrai travail.']]); }
