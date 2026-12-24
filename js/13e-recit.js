@@ -84,8 +84,8 @@ const CHRONIQUES = [
   ['La route du col', 'Lucas est le seul à avoir vu la vallée du nord depuis Varenne. Il en est revenu sans un mot, avec de la boue jusqu\'au réservoir, et une chanson qu\'il refuse de jouer devant le commandant.'],
   ['Élection', 'Port-Refuge doit élire son premier maire. Guylain colle des affiches qui disent seulement « votez bien ». Damien bave sur les bulletins, Jonah nourrit les deux bureaux de vote, et Mathilde, candidate malgré elle, tient le registre des voix.'],
 ];
-const recit = () => SAVE.chasse.recit || (SAVE.chasse.recit = { chap: 0, fin: null, fins: {}, pages: [], q: {}, vus: [], veil: 0, maire: null });
-if (SAVE.chasse.recit) SAVE.chasse.recit = Object.assign({ q: {}, vus: [], veil: 0, maire: null }, SAVE.chasse.recit); // sauvegarde d'avant les quêtes
+const recit = () => SAVE.chasse.recit || (SAVE.chasse.recit = { chap: 0, fin: null, fins: {}, pages: [], q: {}, vus: [], veil: 0, maire: null, vis: 0, say: 0 });
+if (SAVE.chasse.recit) SAVE.chasse.recit = Object.assign({ q: {}, vus: [], veil: 0, maire: null, vis: 0, say: 0 }, SAVE.chasse.recit); // sauvegarde d'avant les quêtes
 const chapitre = () => CH && CH.reg.recit !== undefined ? CHAPITRES[CH.reg.recit] : null;
 
 // ---- Pendant la sortie ----
@@ -104,7 +104,7 @@ LIEUX.page = { nom: 'Page du carnet', ic: '§', c: '#f4e8c1', r: 2.4, e: 'ramass
 function prendsPage() { const R = recit(), n = PAGES.findIndex((_, i) => !R.pages.includes(i)); if (n < 0) return; R.pages.push(n); CH.pagesVues.push(n); if (!SIM) save(); snd('clic'); say('Carnet de Varenne, ' + PAGES[n][0].toLowerCase() + '. ' + PAGES[n][1], 14); }
 function stepRecit(dt) {
   const h = CH.h; CH.voisin = null; if (!h.alive) return;
-  for (const g of CH.gens) { const d = Math.hypot(g.x - h.x, g.z - h.z); if (d < 2.4 && (!CH.voisin || d < CH.voisin.d)) { CH.voisin = g; g.d = d; } const a = d < 9 ? Math.atan2(h.x - g.x, h.z - g.z) : g.base; g.m.rotation.y += angle(a - g.m.rotation.y) * Math.min(1, dt * 4); g.m.userData.head.rotation.y = Math.sin(time * 0.7 + g.x) * 0.2; }
+  for (const g of CH.gens) { const d = Math.hypot(g.x - h.x, g.z - h.z); if (d < (CH.ami && CH.ami.g === g && CH.ami.parti ? 1.5 : 2.4) && !(CH.ami && CH.ami.sol > 0 && CH.ami.g === g) && (!CH.voisin || d < CH.voisin.d)) { CH.voisin = g; g.d = d; } const a = d < 9 ? Math.atan2(h.x - g.x, h.z - g.z) : g.base; g.m.rotation.y += angle(a - g.m.rotation.y) * Math.min(1, dt * 4); g.m.userData.head.rotation.y = Math.sin(time * 0.7 + g.x) * 0.2; }
   if (CH.journal.length) radio('prise'); if (CH.rempli) radio('fini'); if (CH.nuit > 0.6) radio('nuit'); if (CH.lieux.some(l => l.fait && l.k === 'cairn')) radio('lieu');
   const L = CH.C.lieux; if (L && !CH.rempli && Object.keys(L).every(k => faitLieux(k) >= L[k])) { CH.rempli = true; later(chapitre() ? 9 : 3, () => say('Expédition accomplie. Rentre au camp.', 4)); }
 }
@@ -125,7 +125,7 @@ function ongletRecit() {
   return `${R.chap === 0 ? '<p>Port-Refuge, sur une île que les cartes ignorent. Six cents habitants, une palissade, et des bêtes qui se rapprochent. On vient de t\'engager pour la chasse.</p>' : ''}
     ${R.chap === 6 ? '<p class="or">Livre deux. Le roi n\'est plus sur la route du port, et les ennuis ont changé de forme.</p>' : ''}
     ${fini ? `<h3>Récit terminé</h3><p>${F ? F.titre + '. ' + F.p : ''}</p><p class="dim">Fins du roi vues : ${Object.keys(R.fins).length} sur 2.${R.maire ? ' Maire de Port-Refuge : ' + PERSOS[R.maire].nom + '.' : ''}</p>`
-    : `<h3>Chapitre ${R.chap + 1} sur ${n} : ${c.titre}</h3>${dialogue(c.avant)}<p><b class="or">But.</b> ${c.but}</p><p class="dim">Terrain : ${MAPS[c.carte].name}. ${c.vivant ? '' : 'Arme : ' + ARMES[REG.arme].nom + ' (à changer dans l\'onglet La chasse). '}Difficulté : ${CH_DIFF[REG.diff].nom}.</p><div class="rang"><button class="pxb go" id="recGo">Jouer ce chapitre</button></div>`}
+    : `<h3>Chapitre ${R.chap + 1} sur ${n} : ${c.titre}</h3>${dialogue(c.avant)}<p><b class="or">But.</b> ${c.but}</p><p class="dim">Terrain : ${MAPS[c.carte].name}. ${c.vivant ? '' : 'Arme : ' + ARMES[REG.arme].nom + ' (à changer dans l\'onglet La chasse). '}Difficulté : ${CH_DIFF[REG.diff].nom}.</p><div class="rang">${blocAmi()}<button class="pxb go" id="recGo">Jouer ce chapitre</button></div>`}
     ${pli(`Quêtes du port : ${Object.values(R.q).filter(v => v === 2).length} sur 5`, blocQuetes(), R.chap > 0 || Object.keys(R.q).length > 0)}
     ${pli(`Habitants : ${Object.keys(PERSOS).length}`, Object.keys(PERSOS).map(k => `<div class="replique">${portrait(k)}<div><b style="color:${PERSOS[k].c}">${PERSOS[k].nom}</b> <span class="dim">${k === 'helene' && R.chap >= 10 ? 'Géologue, retrouvée' : PERSOS[k].role}</span><p>${PERSOS[k].bio}</p><p class="dim">${TENUES[k].t}</p></div></div>`).join(''))}
     ${pli(`Veillées : ${R.veil} sur ${VEILLEES.length}`, R.veil ? VEILLEES.slice(0, R.veil).map(v => `<h3>${v[0]}</h3>${dialogue(v[1])}`).join('') : '<p class="dim">Une scène autour du feu après chaque sortie réussie, en récit comme en chasse libre.</p>')}

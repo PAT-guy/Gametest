@@ -64,7 +64,7 @@ function lanceChasse(reg) {
   for (const [t, n] of Object.entries(C.cible || {})) { const N = n + (C.faune[t] || 0); if (C.seuls) for (let i = 0; i < N; i++) ajouteTroupe(t, 1); else if (N > 5) { ajouteTroupe(t, N >> 1); ajouteTroupe(t, N - (N >> 1)); } else ajouteTroupe(t, N); }
   for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n);
   if (MAP > 60) for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n); // territoire plus grand, faune doublée
-  placeLieux(); initPistage(); initRecit(); initPort(); if (chapitre() && chapitre().debut) chapitre().debut();
+  placeLieux(); initPistage(); initRecit(); initPort(); initHumour(); if (chapitre() && chapitre().debut) chapitre().debut();
 }
 
 // ---- Le chasseur ----
@@ -191,7 +191,7 @@ function sentir(u) { // gain d'alerte par seconde causé par le chasseur
   const front = (dx * Math.sin(u.rot) + dz * Math.cos(u.rot)) / d; let g = 0, s = porteeVue(u.type) * (front > 0.45 ? 1 : front > -0.3 ? 0.55 : 0.15);
   if (d < s && voit(u, h) && d < (s *= couvert(u, h))) { g = 0.3 + 1.6 * (1 - d / s); b.vu = time; }
   const ouie = porteeOuie(u.type); if (d < ouie) g = Math.max(g, 0.2 + 0.6 * (1 - d / ouie));
-  const flair = 30 * WX.smell * sensDe(u.type)[2] * (CH.marc > 0 ? 0.35 : 1); if (d < flair && (-dx * wind.x - dz * wind.z) / d > 0.6) { g = Math.max(g, 0.06 + 0.24 * (1 - d / flair)); b.flaire = time; }
+  const flair = 30 * WX.smell * sensDe(u.type)[2] * (CH.marc > 0 ? 0.35 : CH.marcAmi ? 0.6 : 1); if (d < flair && (-dx * wind.x - dz * wind.z) / d > 0.6) { g = Math.max(g, 0.06 + 0.24 * (1 - d / flair)); b.flaire = time; }
   if (g) { if (d < 16) b.vu = time; b.look = { x: h.x, z: h.z }; }
   return g * CH.D.s * (b.st === 'mange' ? 0.5 : 1);
 }
@@ -305,7 +305,7 @@ function stepChasse(dt, I) {
     if (!CH.rempli && L.length) { CH.indT = MAP > 60 ? 20 : 7; const q = L.reduce((a, u) => hyp(u, h) < hyp(a, h) ? u : a); CH.indice = { r: clamp(hyp(q, h) * 0.3, 6, 34), x: 0, z: 0 }; const I = CH.indice; I.x = q.x + rnd(-0.7, 0.7) * I.r; I.z = q.z + rnd(-0.7, 0.7) * I.r; }
     if (C && !CH.rempli) for (const t in C) { const reste = C[t] - (CH.fait[t] || 0), la = units.filter(u => u.type === t && u.alive && !u.capt).length; if (la < reste) { ajouteTroupe(t, reste - la, true); say('Un autre animal recherché entre dans la vallée.'); } }
   }
-  stepLieux(dt); stepPistage(dt); stepRecit(dt); stepPort(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
+  stepLieux(dt); stepPistage(dt); stepRecit(dt); stepPort(dt); stepHumour(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
   if (!h.alive) { CH.fin += dt; if (CH.fin > 3) return finChasse(false); }
   return null;
 }

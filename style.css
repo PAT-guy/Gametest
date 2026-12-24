@@ -118,3 +118,5 @@ body.achasse #vue { cursor: none; } #chDoigt { display: none; }
 .achasse #msg { max-width: min(640px, 86vw); }
 /* V0.28 : sections repliables du récit */
 details { margin: 10px 0; border-top: 2px solid #3a3f5c; padding-top: 8px; } summary { cursor: pointer; color: #ffd35c; font-weight: bold; padding: 6px 0; } summary:hover { color: #ffffff; }
+/* V0.29 */
+.note { color: #e0b07a; font-style: italic; } .note::before { content: 'Guylain : '; font-weight: bold; }
