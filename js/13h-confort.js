@@ -14,6 +14,7 @@ const ICONES = {
   oeil2: '<path d="M5 3h6v2h2v2h2v2h-2v2h-2v2H5v-2H3V9H1V7h2V5h2z"/><path fill="#1a1c2c" d="M6 6h4v4H6z"/><path d="M7 6h1v2H7z"/>',
   oreille: '<path d="M1 6h3V4h2V2h2v12H6v-2H4v-2H1zM10 6h1v4h-1zM12 4h1v8h-1zM14 2h1v12h-1z"/>',
   nez: '<path d="M7 1h2v6h2v3h2v3h-2v2h-2v-2H7v2H5v-2H3v-3h2V7h2z"/>',
+  mire: '<path d="M7 0h2v5H7zM7 11h2v5H7zM0 7h5v2H0zM11 7h5v2h-5zM7 7h2v2H7z"/>',
   soin: '<path d="M2 3h12v11H2z"/><path fill="#b93a2a" d="M7 5h2v2h2v3H9v2H7v-2H5V7h2z"/>',
   piege: '<path d="M1 9h14v3H1zM2 5h2v4H2zM6 4h1v5H6zM9 4h1v5H9zM12 5h2v4h-2z"/>',
   appat: '<path fill="#e8743b" d="M3 3h7v2h2v5h-2v2H3v-2H1V5h2z"/><path d="M10 9h3v2h2v3h-3v-2h-2z"/>',
@@ -108,7 +109,7 @@ const ETAPES = [
   { t: () => auDoigt() ? 'Touche « Baissé ». Accroupi, on te voit et on t\'entend moins.' : `Accroupis-toi avec ${kb('bas')}. L'œil en bas à gauche te dit si on t'a vu.`, ok: () => CH.bas },
   { debut: tracePiste, t: () => 'Des empreintes partent devant toi. Marche dessus pour les lire. Le <b class="or">?</b> de la boussole montre la même direction.', ok: () => CH.lu && CH.lu.type === 'gallimimus' || visee() && hyp(visee(), CH.h) < 25 },
   { debut: () => { const u = visee(); if (u) { const d = hyp(u, CH.h) || 1; wind.x = (CH.h.x - u.x) / d; wind.z = (CH.h.z - u.z) / d; } }, t: () => { const u = visee(); return `Approche à moins de 28 mètres, lentement. Le nez vert veut dire que ton odeur ne va pas vers eux.${u ? ` <b class="or">Encore ${Math.max(0, Math.round(hyp(u, CH.h) - 28))} m.</b>` : ''}`; }, ok: () => { const u = visee(); return !u || hyp(u, CH.h) < 28; } },
-  { t: () => auDoigt() ? '« Viser », puis « Tirer ». Prends ton temps : le premier coup les fait fuir.' : '<kbd>Clic droit</kbd> pour viser, <kbd>Clic</kbd> pour tirer. Prends ton temps : le premier coup les fait fuir.', ok: () => CH.rempli },
+  { t: () => auDoigt() ? '« Viser », puis « Tirer ». Vise derrière l\'épaule : cœur et poumons. Touchée, la bête court encore un peu, suis-la.' : '<kbd>Clic droit</kbd> pour viser, <kbd>Clic</kbd> pour tirer. Vise derrière l\'épaule : cœur et poumons. Touchée, la bête court encore un peu, suis-la.', ok: () => CH.rempli },
   { t: () => auDoigt() ? 'Bien. Rentre au camp, la maison verte de la boussole, puis touche le bouton vert.' : `Bien. Rentre au camp, la maison verte <b class="bon">⌂</b> de la boussole, puis appuie sur ${kb('camp')}.`, ok: () => false },
 ];
 function tracePiste() { // une piste fraîche mène du joueur au gibier

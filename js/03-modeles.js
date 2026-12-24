@@ -239,7 +239,7 @@ function buildBiped(o) {
     if (o.sickle) part(Cone(f * 0.2, f * 0.8, 4), ivory, -s * f * 0.3, -lh * 0.6 + f * 0.6, -lh * 0.08 + f * 0.5, kn).rotation.x = 0.5;
     legs.push(hip); knees.push(kn);
   });
-  g.userData = { legs, knees, tail, head, jaw, mats, chest: o.chest || lh + bh, muzzle: V3(0, ey, ez + hl * 0.6) };
+  g.userData = { legs, knees, tail, head, jaw, mats, chest: o.chest || lh + bh, muzzle: V3(0, ey, ez + hl * 0.6), anat: anatomie(o, { by, bh, bw, bl, hh, hw, hl }) };
   return g;
 }
 
@@ -282,7 +282,7 @@ function buildQuad(o) {
     [-0.5, 0, 0.5].forEach(q => part(Box(r * 0.42, r * 0.34, r * 0.3), nail, q * r * 1.05, -lh + r * 0.18, r * (1.0 - Math.abs(q) * 0.3), hip));
     legs.push(hip);
   });
-  g.userData = { legs, tail, head, mats, chest: o.chest || lh + bh, quad: true, muzzle: V3(0, ey, ez + hl * 0.5) };
+  g.userData = { legs, tail, head, mats, chest: o.chest || lh + bh, quad: true, muzzle: V3(0, ey, ez + hl * 0.5), anat: anatomie(o, { by, bh, bw, bl, hh, hw, hl, hump }) };
   return g;
 }
 
@@ -431,12 +431,12 @@ function makeProto(type) {
   const ix = o => all.indexOf(o);
   g.updateMatrixWorld(true); const top = new THREE.Box3().setFromObject(g).max.y;
   g.userData = {};
-  return protos[type] = { g, top, knees: (ud.knees || []).map(ix), tail: ix(ud.tail), head: ix(ud.head), jaw: ix(ud.jaw), legs: (ud.legs || []).map(ix), wings: (ud.wings || []).map(w => ({ i: ix(w.g), side: w.side })), segs: (ud.segs || []).map(ix), rotor: ud.rotor ? ix(ud.rotor) : -1, chest: ud.chest, muzzle: ud.muzzle || new THREE.Vector3(0, ud.chest, 1), quad: ud.quad };
+  return protos[type] = { g, top, knees: (ud.knees || []).map(ix), tail: ix(ud.tail), head: ix(ud.head), jaw: ix(ud.jaw), legs: (ud.legs || []).map(ix), wings: (ud.wings || []).map(w => ({ i: ix(w.g), side: w.side })), segs: (ud.segs || []).map(ix), rotor: ud.rotor ? ix(ud.rotor) : -1, chest: ud.chest, muzzle: ud.muzzle || new THREE.Vector3(0, ud.chest, 1), quad: ud.quad, anat: ud.anat };
 }
 function makeMesh(type) {
   const p = protos[type] || makeProto(type), g = p.g.clone(true), mat = unitMaterial(), all = [];
   g.traverse(o => { all.push(o); if (o.isMesh) o.material = mat; });
   g.rotation.order = 'YXZ';
-  g.userData = { mat, top: p.top, knees: p.knees.map(i => all[i]), tail: all[p.tail], head: all[p.head], jaw: all[p.jaw], legs: p.legs.map(i => all[i]), wings: p.wings.map(w => ({ g: all[w.i], side: w.side })), segs: p.segs.map(i => all[i]), rotor: p.rotor >= 0 ? all[p.rotor] : null, chest: p.chest, muzzle: p.muzzle, quad: p.quad };
+  g.userData = { mat, top: p.top, knees: p.knees.map(i => all[i]), tail: all[p.tail], head: all[p.head], jaw: all[p.jaw], legs: p.legs.map(i => all[i]), wings: p.wings.map(w => ({ g: all[w.i], side: w.side })), segs: p.segs.map(i => all[i]), rotor: p.rotor >= 0 ? all[p.rotor] : null, chest: p.chest, muzzle: p.muzzle, quad: p.quad, anat: p.anat };
   return g;
 }

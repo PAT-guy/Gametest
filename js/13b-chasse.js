@@ -116,15 +116,16 @@ function rayon(o, d, t0, max) {
     if (!u.alive || u === CH.h || u.tunnel > 0) continue;
     const cy = u.y + u.ud.chest, t = (u.x - o.x) * d.x + (cy - o.y) * d.y + (u.z - o.z) * d.z, R = u.def.radius * 2.4 + 1; if (t < t0 - R || t > end + R) continue;
     const gap = Math.hypot(o.x + d.x * t - u.x, o.y + d.y * t - cy, o.z + d.z * t - u.z); if (gap > R) continue;
-    let q = null, zone = 'corps';
+    let q = null, zone = 'corps', J = null;
     if (u.mesh) {
       u.mesh.updateMatrixWorld(true); _ray.far = end; const I = _ray.intersectObject(u.mesh, true)[0];
-      if (I) { q = I.distance; for (let n = I.object; n && n !== u.mesh; n = n.parent) { if (n === u.ud.head || n === u.ud.jaw) { zone = 'tete'; break; } if (n === u.ud.tail) zone = 'queue'; else if (u.ud.legs.includes(n)) zone = 'patte'; } }
+      if (I) { J = I; q = I.distance; for (let n = I.object; n && n !== u.mesh; n = n.parent) { if (n === u.ud.head || n === u.ud.jaw) { zone = 'tete'; break; } if (n === u.ud.tail) zone = 'queue'; else if (u.ud.legs.includes(n)) zone = 'patte'; } }
     }
     if (q === null && gap < u.def.radius * 0.45 + 0.08 && t > t0 && t < end) q = t; // tolérance pour les petites cibles
-    if (q !== null && q < end) { end = q; best = { u, zone }; sol = false; }
+    if (q !== null && q < end) { end = q; best = { u, zone, I: J }; sol = false; }
   }
-  return { t: end, u: best && best.u, zone: best && best.zone, sol };
+  if (best) best.zone = analyseImpact(best.u, best.zone, best.I, o, d);
+  return { t: end, u: best && best.u, zone: best && best.zone, pt: best && best.I && best.I.point, sol };
 }
 function tirer(o, d, t0, bouche) {
   const A = CH.A, h = CH.h; if (CH.cd > 0 || CH.rec > 0 || !h.alive || CH.esq > 0) return false;
@@ -135,7 +136,7 @@ function tirer(o, d, t0, bouche) {
     const v = d.clone(); v.x += rnd(-disp, disp); v.y += rnd(-disp, disp); v.z += rnd(-disp, disp); v.normalize();
     const r = rayon(o, v, t0, A.portee ? A.portee * 1.4 : 120); _hit.copy(o).addScaledVector(v, r.t);
     if (!SIM && (n < 3 || i % 2 === 0)) tracer(bouche || o, _hit, A.trace || 0xffe08a);
-    if (r.u) { const m = { tete: 2.2, corps: 1, queue: 0.55, patte: 0.7 }[r.zone], f = A.portee ? clamp(1.35 - r.t / A.portee, 0.15, 1) : 1, q = sum.get(r.u) || { dmg: 0, tete: 0, t: r.t }; q.dmg += A.dmg * m * f; if (r.zone === 'tete') q.tete++; sum.set(r.u, q); }
+    if (r.u) { const f = A.portee ? clamp(1.35 - r.t / A.portee, 0.15, 1) : 1, q = sum.get(r.u) || nouvelImpact(r); ajouteImpact(q, r, A.dmg * f); sum.set(r.u, q); }
     else if (r.sol && !SIM) puff(_hit.x, _hit.y + 0.05, _hit.z, MAPCFG.dust || 0xb8814e, 2);
   }
   if (sum.size) { CH.touches++; CH.marque = 0.18; }
@@ -145,19 +146,19 @@ function tirer(o, d, t0, bouche) {
   return true;
 }
 function toucher(u, q) {
-  const b = u.b, h = CH.h, A = CH.A, calme = b.st === 'calme' || b.st === 'guet' || b.st === 'mange'; b.surpris = calme; b.tete = q.tete * 2 > (A.plombs || 1); b.dist = Math.hypot(u.x - h.x, u.z - h.z);
-  if (A.dose) { b.dose += b.tete ? 1.5 : 1; if (b.dose >= Math.ceil(u.maxHp / 5.5)) { capture(u); return; } u.slowT = 3; }
-  hurt(u, q.dmg * (calme ? 1.5 : 1), h, { ranged: true, pierce: A.perce });
-  CH.marque = 0.18; CH.marqueT = b.tete;
+  const b = u.b, h = CH.h, A = CH.A, calme = b.st === 'calme' || b.st === 'guet' || b.st === 'mange' || b.st === 'repos'; b.surpris = calme; b.tete = q.tete * 2 > (A.plombs || 1); b.dist = Math.hypot(u.x - h.x, u.z - h.z);
+  montreImpact(u, q); if (A.dose) { b.dose += q.dose; if (b.dose >= Math.ceil(u.maxHp / 5.5)) { capture(u); return; } u.slowT = 3; }
+  hurt(u, q.dmg * (calme ? 1.5 : 1), h, { ranged: true, pierce: true });
+  CH.marque = 0.18; blesse(u, q);
   if (!u.alive) { compter(u, false); return; }
   b.al = 1.2; b.look = { x: h.x, z: h.z }; reagir(u, h, true);
-  if (b.tete && q.dmg > 5 && isBig(u) && time > (b.chancT || 0)) { b.chancT = time + 5; b.mord = 0; u.stunT = 1; u.cool = Math.max(u.cool, 1); floatText(u, 'IL CHANCELLE', '#ffe08a'); }
+  if (q.zone === 'crane' && q.dmg > 5 && isBig(u) && time > (b.chancT || 0)) { b.chancT = time + 5; b.mord = 0; u.stunT = 1; u.cool = Math.max(u.cool, 1); floatText(u, 'IL CHANCELLE', '#ffe08a'); }
 }
 function capture(u) { u.capt = true; u.target = null; u.awareState = null; u.b.st = 'dort'; if (!SIM) floatText(u, 'ENDORMI', '#8cc5d6'); compter(u, true); }
 function compter(u, capt) {
   const b = u.b, base = Math.max(20, u.def.cost * 10), p = Math.round(base * (b.tete ? 1.4 : 1) * (b.surpris ? 1.25 : 1) * (capt ? 1.6 : 1) * CH.D.p + Math.min(60, b.dist)), C = CH.C.cible;
-  CH.journal.push({ type: u.type, pts: p, tete: b.tete, dist: b.dist, capt, surpris: b.surpris }); if (capt || !(chapitre() && chapitre().vivant && C && C[u.type])) CH.fait[u.type] = (CH.fait[u.type] || 0) + 1;
-  say(u.def.label + (capt ? ' endormi' : ' abattu') + (b.tete && !capt ? ', en pleine tête' : '') + ' : ' + p + ' points.');
+  CH.journal.push({ type: u.type, pts: p, tete: b.tete, dist: b.dist, capt, surpris: b.surpris, zone: b.zone, tard: b.tard }); if (capt || !(chapitre() && chapitre().vivant && C && C[u.type])) CH.fait[u.type] = (CH.fait[u.type] || 0) + 1;
+  say(u.def.label + (capt ? ' endormi' : ' abattu') + (!capt && b.zone ? ', ' + causeMort({ zone: b.zone, tard: b.tard }) : '') + ' : ' + p + ' points.');
   if (C && !CH.rempli && Object.keys(C).every(t => (CH.fait[t] || 0) >= C[t])) { CH.rempli = true; later(1.6, () => { say('Contrat rempli. Rentre au camp.', 4); snd('renfort'); }); }
 }
 const pointsChasse = () => CH.bonus + CH.journal.reduce((s, j) => s + j.pts, 0);
@@ -206,16 +207,16 @@ function reagir(u, src, blesse) {
   else if (b.st !== 'charge') { b.cible = src; if (blesse && hyp(u, src) < 34) preparerCharge(u); else if (b.st !== 'menace') { etat(u, 'menace', 4); crier(u, 0.8); } }
   for (const o of units) if (o !== u && o.alive && o.b && !o.capt && o.b.troupe === b.troupe && o.b.al < 1 && hyp(o, u) < 20) { o.b.al = 1; later(rnd(0.3, 1.1), () => { if (o.alive && !o.capt && CH) reagir(o, src); }); }
 }
-function preparerCharge(u) { etat(u, 'elan', 0.75); crier(u, 1); }
+function preparerCharge(u) { if (u.b.boite) { u.b.t = 3; if (u.b.st !== 'menace') etat(u, 'menace', 3); if (hyp(u, u.b.cible || CH.h) < u.def.range + 2) { u.b.vu = time - 5; u.b.cible = u.b.cible || CH.h; etat(u, 'attaque', 0); } return; } etat(u, 'elan', 0.75); crier(u, 1); }
 function bruit(x, z, r) {
   for (const u of units) {
     if (!u.alive || !u.b || u.capt) continue; const b = u.b, d = Math.hypot(u.x - x, u.z - z); if (d > r) continue;
     b.al += 0.35 + 0.9 * (1 - d / r); b.look = { x, z };
-    if (b.st === 'calme' || b.st === 'guet' || b.st === 'mange') { if (b.al >= 1 || b.tmp === 'fuit' && d < r * 0.6) { b.al = Math.max(1, b.al); if (b.tmp === 'chasse' && d > 12) { b.gx = x; b.gz = z; etat(u, 'cherche', 9); } else if (b.tmp === 'garde' && d > 16) etat(u, 'guet', 4); else later(rnd(0.1, 0.5), () => { if (u.alive && !u.capt && CH) reagir(u, CH.h); }); } else etat(u, 'guet', 3); }
+    if (b.st === 'calme' || b.st === 'guet' || b.st === 'mange' || b.st === 'repos') { if (b.al >= 1 || b.tmp === 'fuit' && d < r * 0.6) { b.al = Math.max(1, b.al); if (b.tmp === 'chasse' && d > 12) { b.gx = x; b.gz = z; etat(u, 'cherche', 9); } else if (b.tmp === 'garde' && d > 16) etat(u, 'guet', 4); else later(rnd(0.1, 0.5), () => { if (u.alive && !u.capt && CH) reagir(u, CH.h); }); } else etat(u, 'guet', 3); }
   }
 }
 function pointFuite(u, m) { let g = null, gs = -1e9; for (let a = 0; a < 6.28; a += 0.45) { const x = u.x + Math.cos(a) * 15, z = u.z + Math.sin(a) * 15; if (Math.abs(x) > MAP - 5 || Math.abs(z) > MAP - 5 || nBlock[nav(x, z)]) continue; const s = Math.hypot(x - m.x, z - m.z) - (inWaterAt(x, z) ? 6 : 0) - Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - MAP + 12) * 0.7 + rnd(2); if (s > gs) { gs = s; g = { x, z }; } } return g || { x: -m.x, z: -m.z }; }
-const vCourse = u => clamp(u.def.speed * 1.15, 4.7, 8.6);
+const vCourse = u => clamp(u.def.speed * 1.15, 4.7, 8.6) * allure(u);
 function frapper(u, t, k = 1) {
   const deg = u.def.damage * 1.5 * k * (t === CH.h ? CH.D.d : 1.3); if (!SIM) { u.anim = 0.3; u.animK = 1; snd('morsure', u.x, u.z, 0.6 + u.def.radius * 0.3); }
   if (t === CH.h) { if (CH.esq > 0) { say('Esquivé !', 1); return; } CH.coup = { x: u.x, z: u.z, t: 1.1 }; shake = Math.max(shake, 0.12 + u.def.radius * 0.12); CH.vise = false; heat = Math.min(1, heat + 0.3); CH.tueur = u; }
@@ -226,9 +227,10 @@ function stepBete(u, dt) {
   const b = u.b, def = u.def, h = CH.h; u.cool -= dt; u.stunT -= dt; u.slowT -= dt; b.t -= dt;
   if (u.capt) { u.speedNow = 0; poseBete(u, dt); return; }
   if (u.tunnel > 0) { u.tunnel -= dt; if (u.mesh) u.mesh.visible = u.tunnel <= 0; if (u.tunnel <= 0) { u.x = u.tx; u.z = u.tz; } return; }
+  if (saigne(u, dt)) return;
   if ((b.sensT -= dt) <= 0) {
     b.sensT = 0.16; const g = sentir(u); b.al = clamp(b.al + (g ? g : -0.09) * 0.16, 0, 1.4);
-    if (b.st === 'calme' || b.st === 'guet' || b.st === 'mange' || b.st === 'cherche') {
+    if (b.st === 'calme' || b.st === 'guet' || b.st === 'mange' || b.st === 'cherche' || b.st === 'repos') {
       if (b.al >= 1 && g) reagir(u, h); else if (b.al > 0.4 && b.st === 'calme') etat(u, 'guet', 2.5);
       if (b.tmp === 'fuit') for (const o of units) if (o.b && o.alive && o.b.tmp === 'chasse' && !o.capt && hyp(o, u) < (o.b.cible === u ? 15 : o.def.radius > 1.5 ? 10 : 6) && o.b.st !== 'mange') { reagir(u, o); break; }
     }
@@ -240,13 +242,15 @@ function stepBete(u, dt) {
     if (b.tmp === 'chasse' && (b.faim -= dt * (1 + CH.nuit)) <= 0) { let p = null, m = 34; for (const o of units) if (o.b && o.alive && !o.capt && o.b.tmp === 'fuit' && o.def.radius <= def.radius + 0.7 && hyp(o, u) < m) { m = hyp(o, u); p = o; } b.faim = rnd(25, 50); if (p) { b.cible = p; etat(u, 'attaque', 0); b.vu = time + 6; crier(u, 0.8); } }
   } else if (b.st === 'guet') { face = b.look; if (b.t <= 0) { if (b.al < 0.4) etat(u, 'calme', 1); else b.t = 1; } }
   else if (b.st === 'mange') { if (b.t <= 0) etat(u, 'calme', 2); const c = Math.hypot(b.gx - u.x, b.gz - u.z); if (c > def.radius + 1.2) D({ x: b.gx, z: b.gz }, 1.2); else { face = { x: b.gx, z: b.gz }; if (!SIM && Math.random() < dt * 1.2) { u.anim = 0.3; u.animK = 1; } } }
+  else if (b.st === 'repos') { if ((b.arr -= dt) > 0 && Math.hypot(b.gx - u.x, b.gz - u.z) > 1) D({ x: b.gx, z: b.gz }, 1.6); else face = b.look || null; if (b.t <= 0) { b.sx = u.x; b.sz = u.z; etat(u, 'calme', 2); } }
   else if (b.st === 'cherche') { if (Math.hypot(b.gx - u.x, b.gz - u.z) > 3) D({ x: b.gx, z: b.gz }, def.speed * 0.6); else face = { x: u.x + Math.sin(time * 1.2 + u.id), z: u.z + Math.cos(time * 1.2 + u.id) }; if (b.t <= 0) { b.al = 0.3; b.sx = u.x; b.sz = u.z; etat(u, 'calme', 2); } }
   else if (b.st === 'fuite') {
-    const m = b.men || h; if ((b.gT = (b.gT || 0) - dt) <= 0 || Math.hypot((b.fx || 0) - u.x, (b.fz || 0) - u.z) < 2.5) { b.gT = 1.6; const q = pointFuite(u, m); b.fx = q.x; b.fz = q.z; }
-    D({ x: b.fx, z: b.fz }, vCourse(u) * (u.hp < u.maxHp * 0.4 ? 0.7 : 1)); if (b.t <= 0) { if (hyp(u, m) > 24 || !m.alive) { b.al = 0.25; b.sx = u.x; b.sz = u.z; etat(u, 'calme', 1); } else b.t = 2; }
+    const m = b.men || h; if (!accule(u, m)) { if ((b.gT = (b.gT || 0) - dt) <= 0 || Math.hypot((b.fx || 0) - u.x, (b.fz || 0) - u.z) < 2.5) { b.gT = 1.6; const q = pointFuite(u, m); b.fx = q.x; b.fz = q.z; }
+    D({ x: b.fx, z: b.fz }, vCourse(u) * (u.hp < u.maxHp * 0.4 ? 0.7 : 1)); if (b.t <= 0) { if (hyp(u, m) > 24 || !m.alive) { b.al = 0.25; b.sx = u.x; b.sz = u.z; if (u.hp < u.maxHp * 0.6 || b.boite || b.perte > 0) chercheRepos(u); else etat(u, 'calme', 1); } else b.t = 2; } }
   } else if (b.st === 'attaque') {
     const t = b.cible, d = t ? hyp(u, t) : 99, port = def.range + t?.def.radius * 0.8;
-    if (!t || !t.alive || t.capt) { b.cible = null; etat(u, 'calme', 2); if (t === h) { b.gx = h.x; b.gz = h.z; etat(u, 'mange', 20); } }
+    if (b.acc2 && time - b.vu > 8.6) { b.acc2 = false; b.men = t; b.cible = null; if (b.tmp === 'fuit') { b.gT = 0; etat(u, 'fuite', 7); } }
+    else if (!t || !t.alive || t.capt) { b.cible = null; etat(u, 'calme', 2); if (t === h) { b.gx = h.x; b.gz = h.z; etat(u, 'mange', 20); } }
     else if (time - b.vu > (t === h ? 9 : 7) || d > 55) { b.gx = t.x; b.gz = t.z; b.cible = null; b.al = 0.6; etat(u, 'cherche', 6); }
     else if (b.mord > 0) { face = t; b.mord -= dt; if (b.mord <= 0) { const fr = ((t.x - u.x) * Math.sin(u.rot) + (t.z - u.z) * Math.cos(u.rot)) / (d || 1); if (d < port * 1.12 && fr > 0.3) frapper(u, t); u.cool = def.cooldown * 1.5 * rnd(0.9, 1.2); } }
     else if (def.ranged && d < def.range && d > 4 && t === h) { face = t; if (u.cool <= 0 && voit(u, t)) { u.cool = 2.6; if (!SIM) { _a.set(u.x, u.y + u.ud.chest * 1.4, u.z); _b.set(t.x + rnd(-0.4, 0.4), t.y + 1.4, t.z + rnd(-0.4, 0.4)); tracer(_a, _b, def.shotColor); u.anim = 0.3; u.animK = 1; } snd('crachat', u.x, u.z); if (CH.esq <= 0 && Math.random() < (CH.v > 3 ? 0.35 : 0.7)) frapper(u, t); } }
@@ -285,7 +289,8 @@ function marcher(u, gx, gz, sp, face, direct, dt) {
 }
 function poseBete(u, dt) { // foulée accordée à la taille : un géant ne trottine pas
   const v = u.speedNow; u.phase += dt * (v * 2.9 / u.ud.chest - v * 2.2 - 1.2); pose(u, dt); if (!u.mesh) return;
-  const b = u.b; if (u.capt) { u.mesh.rotation.z = lerp(u.mesh.rotation.z || 0, 0, 1); b.couche = Math.min(1, (b.couche || 0) + dt * 0.8); u.mesh.rotation.z = b.couche * 1.45 * u.fallSide; u.mesh.position.y = u.y + b.couche * Math.min(0.9, u.def.radius * 0.35); }
+  const b = u.b; if (b.boite && v > 0.3 && !u.capt) { u.mesh.rotation.z = Math.sin(u.phase) * 0.09; u.mesh.position.y -= Math.max(0, Math.sin(u.phase)) * u.ud.chest * 0.06; } if (b.st === 'repos' && v < 0.3) { u.mesh.position.y -= u.ud.chest * 0.28; if (u.ud.head) u.ud.head.rotation.x = 0.35; }
+  if (u.capt) { u.mesh.rotation.z = lerp(u.mesh.rotation.z || 0, 0, 1); b.couche = Math.min(1, (b.couche || 0) + dt * 0.8); u.mesh.rotation.z = b.couche * 1.45 * u.fallSide; u.mesh.position.y = u.y + b.couche * Math.min(0.9, u.def.radius * 0.35); }
   else if (u.ud.head) { if (b.st === 'calme' && v < 0.2 && b.tmp !== 'chasse' || b.st === 'mange') u.ud.head.rotation.x = 0.55 + Math.sin(time * 3 + u.id) * 0.08; else if (b.st === 'elan') u.ud.head.rotation.x = 0.4; }
 }
 

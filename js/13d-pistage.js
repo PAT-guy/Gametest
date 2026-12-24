@@ -21,7 +21,7 @@ function empreinte(x, z, rot, type, troupe, t = time) {
 }
 function laissePas(u, dt) { // appelé quand un animal avance
   const b = u.b; b.pasE = (b.pasE || 0) + u.speedNow * dt; const L = 1.1 + u.def.radius; if (b.pasE < L) return; b.pasE = 0; b.pied = -(b.pied || 1);
-  const e = u.def.radius * 0.35 * b.pied; empreinte(u.x + Math.cos(u.rot) * e, u.z - Math.sin(u.rot) * e, u.rot, u.type, b.troupe);
+  const e = u.def.radius * 0.35 * b.pied; if (b.boite && b.pied > 0) b.pasE = L * 0.45; empreinte(u.x + Math.cos(u.rot) * e, u.z - Math.sin(u.rot) * e, u.rot + (b.boite && b.pied > 0 ? 0.5 : 0), u.type, b.troupe); if (b.boite || b.perte > 0) CH.pas[(CH.pasI - 1) % NPAS].mal = b.boite ? 'elle boite' : 'elle saigne';
 }
 function initPistage() {
   Object.assign(CH, { pas: [], pasI: 0, pasM: null, pasT: 0, coulT: 0, lu: null, luT: 0, pieges: nPieges(), appats: nAppats(), objets: [], appelT: 0, lampe: false, nuit: WX.id === 'nuit' ? 1 : 0, feuL: null, torche: null, ambT: 4 });
@@ -42,7 +42,7 @@ function initPistage() {
 function lisPas() { // la piste la plus utile à tes pieds
   const h = CH.h, C = CH.C.cible; let best = null, bs = -1e9; CH.lu = null; if (CH.v > 5) return;
   for (const p of CH.pas) { const d = Math.hypot(p.x - h.x, p.z - h.z); if (d > 2.8 || agePas(p) > 420) continue; const s = (C && C[p.type] ? 1000 : 0) - agePas(p) - d * 5; if (s > bs) { bs = s; best = p; } }
-  if (!best) return; CH.lu = { type: best.type, rot: best.rot, age: agePas(best) };
+  if (!best) return; CH.lu = { type: best.type, rot: best.rot, age: agePas(best), mal: best.mal };
   if (CH.rempli || C && !C[best.type]) return; let q = null, m = 1e9; for (const u of units) if (u.b && u.alive && !u.capt && u.b.troupe === best.troupe && hyp(u, h) < m) { m = hyp(u, h); q = u; }
   if (q) { const r = 5 + m * (best.t > time - 60 ? 0.05 : 0.11); if (!CH.indice || CH.indice.r > r + 1 || CH.indT < 4) CH.indice = { r, x: q.x + rnd(-0.6, 0.6) * r, z: q.z + rnd(-0.6, 0.6) * r }; CH.indT = Math.max(CH.indT, 14); }
 }
@@ -99,4 +99,4 @@ function stepPistage(dt) {
   if ((CH.coulT -= dt) <= 0 && CH.pasM) { CH.coulT = 4; CH.pas.forEach((p, i) => { if (agePas(p) > 420) CH.pasM.setMatrixAt(i, _m4.makeScale(0, 0, 0)); else CH.pasM.setColorAt(i, _epc.setHex(teintePas(p))); }); if (CH.pas.length) { CH.pasM.instanceMatrix.needsUpdate = CH.pasM.instanceColor.needsUpdate = true; } }
   if ((CH.ambT -= dt) <= 0) { CH.ambT = rnd(1.5, 6); if (WX.id === 'clair' || WX.id === 'nuit') snd(CH.nuit > 0.5 ? 'grillon' : 'oiseau', CH.h.x + rnd(-14, 14), CH.h.z + rnd(-14, 14), 1); }
 }
-const texteLu = () => { const l = CH.lu; return l ? `Empreintes ${nomAge(l.age)} : <b>${DEFS[l.type].label}</b>, ${versOu(l.rot)}` : ''; };
+const texteLu = () => { const l = CH.lu; return l ? `Empreintes ${nomAge(l.age)} : <b>${DEFS[l.type].label}</b>, ${versOu(l.rot)}${l.mal ? `, <b class="mal">${l.mal}</b>` : ''}` : ''; };
