@@ -14,7 +14,7 @@ const _epc = new THREE.Color(), _epn = new THREE.Vector3(), _epq = new THREE.Qua
 const agePas = p => time - p.t, teintePas = p => agePas(p) < 60 ? 0x1a1c2c : agePas(p) < 200 ? 0x3b2a22 : 0x5d3b2a, nomAge = a => a < 60 ? 'fraîches' : a < 200 ? 'récentes' : 'anciennes';
 
 function empreinte(x, z, rot, type, troupe, t = time) {
-  if (inWaterAt(x, z) || bridgeAt(x, z)) return; const i = CH.pasI++ % NPAS, p = CH.pas[i] = { x, z, rot, type, troupe, t }, im = CH.pasM; if (!im) return;
+  if (inWaterAt(x, z) || bridgeAt(x, z) || solMuet(x, z)) return; const i = CH.pasI++ % NPAS, p = CH.pas[i] = { x, z, rot, type, troupe, t }, im = CH.pasM; if (!im) return;
   _epn.set(groundY(x - 0.5, z) - groundY(x + 0.5, z), 1, groundY(x, z - 0.5) - groundY(x, z + 0.5)).normalize(); _epq.setFromUnitVectors(HAUT, _epn).multiply(_epr.setFromAxisAngle(HAUT, rot));
   im.setMatrixAt(i, _m4.compose(_epv.set(x, groundY(x, z), z).addScaledVector(_epn, 0.05), _epq, _eps.setScalar(clamp(0.55 + DEFS[type].radius * 0.55, 0.75, 2.1)))); im.setColorAt(i, _epc.setHex(teintePas(p)));
   im.count = Math.min(NPAS, CH.pasI); im.instanceMatrix.needsUpdate = im.instanceColor.needsUpdate = true;
@@ -41,7 +41,7 @@ function initPistage() {
 }
 function lisPas() { // la piste la plus utile à tes pieds
   const h = CH.h, C = CH.C.cible; let best = null, bs = -1e9; CH.lu = null; if (CH.v > 5) return;
-  for (const p of CH.pas) { const d = Math.hypot(p.x - h.x, p.z - h.z); if (d > 2.8 || agePas(p) > 420) continue; const s = (C && C[p.type] ? 1000 : 0) - agePas(p) - d * 5; if (s > bs) { bs = s; best = p; } }
+  for (const p of CH.pas) { const d = Math.hypot(p.x - h.x, p.z - h.z); if (d > 2.8 || agePas(p) > 420 * geoDe().garde) continue; const s = (C && C[p.type] ? 1000 : 0) - agePas(p) - d * 5; if (s > bs) { bs = s; best = p; } }
   if (!best) return; CH.lu = { type: best.type, rot: best.rot, age: agePas(best), mal: best.mal };
   if (CH.rempli || C && !C[best.type]) return; let q = null, m = 1e9; for (const u of units) if (u.b && u.alive && !u.capt && u.b.troupe === best.troupe && hyp(u, h) < m) { m = hyp(u, h); q = u; }
   if (q) { const r = 5 + m * (best.t > time - 60 ? 0.05 : 0.11); if (!CH.indice || CH.indice.r > r + 1 || CH.indT < 4) CH.indice = { r, x: q.x + rnd(-0.6, 0.6) * r, z: q.z + rnd(-0.6, 0.6) * r }; CH.indT = Math.max(CH.indT, 14); }
@@ -96,7 +96,7 @@ function stepLumieres() { // suit la caméra, donc appelé à chaque image
 function stepPistage(dt) {
   if (CH.cycle && (CH.cielT = (CH.cielT || 0) - dt) <= 0) { CH.cielT = 0.3; const n0 = CH.nuit; stepCiel(); if (n0 < 0.6 && CH.nuit >= 0.6) say('La nuit tombe. On te voit moins bien, et les prédateurs ont faim. L allume ta lampe.', 4); if (n0 > 0.4 && CH.nuit <= 0.4) say('Le jour se lève.', 2.5); }
   stepObjets(dt); if ((CH.luT -= dt) <= 0) { CH.luT = 0.3; if (CH.h.alive) lisPas(); }
-  if ((CH.coulT -= dt) <= 0 && CH.pasM) { CH.coulT = 4; CH.pas.forEach((p, i) => { if (agePas(p) > 420) CH.pasM.setMatrixAt(i, _m4.makeScale(0, 0, 0)); else CH.pasM.setColorAt(i, _epc.setHex(teintePas(p))); }); if (CH.pas.length) { CH.pasM.instanceMatrix.needsUpdate = CH.pasM.instanceColor.needsUpdate = true; } }
+  if ((CH.coulT -= dt) <= 0 && CH.pasM) { CH.coulT = 4; CH.pas.forEach((p, i) => { if (agePas(p) > 420 * geoDe().garde) CH.pasM.setMatrixAt(i, _m4.makeScale(0, 0, 0)); else CH.pasM.setColorAt(i, _epc.setHex(teintePas(p))); }); if (CH.pas.length) { CH.pasM.instanceMatrix.needsUpdate = CH.pasM.instanceColor.needsUpdate = true; } }
   if ((CH.ambT -= dt) <= 0) { CH.ambT = rnd(1.5, 6); if (WX.id === 'clair' || WX.id === 'nuit') snd(CH.nuit > 0.5 ? 'grillon' : 'oiseau', CH.h.x + rnd(-14, 14), CH.h.z + rnd(-14, 14), 1); }
 }
 const texteLu = () => { const l = CH.lu; return l ? `Empreintes ${nomAge(l.age)} : <b>${DEFS[l.type].label}</b>, ${versOu(l.rot)}${l.mal ? `, <b class="mal">${l.mal}</b>` : ''}` : ''; };

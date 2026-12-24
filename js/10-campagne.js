@@ -24,6 +24,7 @@ const ACH = {
   retrouvee: ['Bonjour, Hélène', 'Terminer le livre deux.', () => SAVE.chasse.recit && SAVE.chasse.recit.chap >= 10],
   veillees: ['Toujours là', 'Assister aux douze veillées.', () => SAVE.chasse.recit && SAVE.chasse.recit.veil >= 12],
   deuxfins: ['Deux vérités', 'Voir les deux fins du récit.', () => SAVE.chasse.recit && Object.keys(SAVE.chasse.recit.fins).length === 2],
+  granite: ['Ce n\'est pas du granite', 'Bien lire un affleurement sur chacun des cinq terrains.', () => SAVE.chasse.geo && Object.keys(MAPS).every(m => SAVE.chasse.geo[m] && SAVE.chasse.geo[m].ok)],
   carnet: ['Relire Varenne', 'Retrouver les douze pages du carnet.', () => SAVE.chasse.recit && SAVE.chasse.recit.pages.length >= 12],
   silence: ['Pas un bruit', 'Éliminer ou neutraliser trois gardes en silence et gagner l\'embuscade.', r => r.won && r.silent >= 3],
   intact: ['Sans une égratignure', 'Gagner sans perdre une unité.', r => r.won && r.lost === 0 && r.total >= 3],

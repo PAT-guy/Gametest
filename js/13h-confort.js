@@ -86,7 +86,7 @@ function etatOdeur() { // d'abord les animaux visibles, sinon la direction du re
 function hudVie() {
   const h = CH.h, t = auDoigt(), [i, c, mot] = etatVue(), b = etatBruit(), o = etatOdeur(), sac = (k, n, a) => `<span class="${n ? '' : 'nul'}" title="${{ soin: 'Bandages', piege: 'Pièges', appat: 'Appâts' }[k]}">${ic(k)}<b>${n}</b>${t ? '' : kb(a)}</span>`;
   return `<div class="etat ${c}">${ic(i, 'gros')}<b>${mot}</b></div><div class="${b[0]}">${ic('oreille')} ${b[1]}</div><div class="${o[0]}">${ic('nez')} ${o[1]}</div>
-    <div class="l"><span>Vie</span><span class="dim">${CH.bas ? 'Accroupi' : CH.court ? 'Course' : 'Debout'}${inGrass(h.x, h.z) ? ', herbes' : ''}</span></div><i class="vie${h.hp < h.maxHp * 0.35 ? ' basse' : ''}" style="--v:${Math.round(h.hp / h.maxHp * 100)}%"></i><i class="souffle" style="--v:${Math.round(CH.souffle)}%"></i><div class="sac">${sac('soin', CH.soins, 'soin')}${sac('piege', CH.pieges, 'piege')}${sac('appat', CH.appats, 'appat')}</div>`;
+    <div class="l"><span>Vie</span><span class="dim">${CH.bas ? 'Accroupi' : CH.court ? 'Course' : 'Debout'}${inGrass(h.x, h.z) ? ', fougères' : ''}${(s => s ? ', ' + SOLS[s].nom : '')(solSous(h.x, h.z))}</span></div><i class="vie${h.hp < h.maxHp * 0.35 ? ' basse' : ''}" style="--v:${Math.round(h.hp / h.maxHp * 100)}%"></i><i class="souffle" style="--v:${Math.round(CH.souffle)}%"></i><div class="sac">${sac('soin', CH.soins, 'soin')}${sac('piege', CH.pieges, 'piege')}${sac('appat', CH.appats, 'appat')}</div>`;
 }
 
 // ---- Bruits écrits ----

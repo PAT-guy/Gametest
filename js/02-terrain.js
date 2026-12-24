@@ -107,6 +107,7 @@ function paintTerrain() {
     if (y < -0.9) c = C.mud;
     const s = Math.abs(H[gi(Math.min(GN - 1, ix + 1), iz)] - H[gi(Math.max(0, ix - 1), iz)]) + Math.abs(H[gi(ix, Math.min(GN - 1, iz + 1))] - H[gi(ix, Math.max(0, iz - 1))]);
     if (s > 2.4) c = rock;
+    if (MAPCFG.strate && s > 1.1 && y > -0.2) c = MAPCFG.strate(x, y, z); // chasse : les couches se voient sur les versants
     if (burnt[nav(x, z)]) c = ash;
     col.setXYZ(i, c.r, c.g, c.b);
   }
@@ -231,7 +232,7 @@ function addTree(x, z, k = Math.floor(rnd(4))) {
 function addRock(x, z, r = rnd(0.7, 1.6)) {
   const m = shadowed(new THREE.Mesh(rockGeo, flatMat));
   m.scale.setScalar(r); m.position.set(x, groundY(x, z) + 0.2, z); m.rotation.set(rnd(), rnd(), rnd());
-  scene.add(m); scenery.push(m); rocks.push({ x, z, r });
+  scene.add(m); scenery.push(m); rocks.push({ x, z, r, m });
 }
 function addGrass(x, z, r = rnd(2.4, 4)) {
   const n = Math.floor(r * r * 2.2), im = new THREE.InstancedMesh(tuftGeo, flatMat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3(), p = new THREE.Vector3();

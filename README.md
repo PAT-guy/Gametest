@@ -1,6 +1,6 @@
 # Bataille de dinosaures
 
-Version V0.34. Jeu de stratégie tactique en 3D pixel art : chasseurs contre dinosaures. On peut aussi partir en chasse à pied, en première ou troisième personne.
+Version V0.35. Jeu de stratégie tactique en 3D pixel art : chasseurs contre dinosaures. On peut aussi partir en chasse à pied, en première ou troisième personne.
 
 Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 
@@ -26,6 +26,7 @@ Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 | `outils/verrou.js` | fabrique la page qui chiffre le jeu par mot de passe, vérifiée par `tests/verrou.js` |
 | `js/13j-armurerie.js` | calibres, munitions, optique, canon, crosse, apparence, achats |
 | `js/13k-groupes.js` | meutes, troupeaux, petits, intimidation, charognards, cris |
+| `js/13l-geologie.js` | affleurements et coupes, sols, plantes du Mésozoïque |
 | `js/11` à `14` | interface, commandes, éditeur, boucle |
 
-Tests (Node et Playwright) : `node tests/parcours.js ordres` (aussi `modes`, `capacites`, `terrain`, `ruses`, `ecrans`, `editeur`, `campagne`, `veterans`, `tutoriel`, `mobile`, `chasse`, `chasse2`, `vaste`, `pistage`, `sens`, `recit`, `port`, `humour`, `confort`, `impacts`, `armurerie`, `groupes`, `chassemob`), `node tests/robustesse.js`, `node tests/equilibrage.js elim 60`, `node tests/valeur.js 600`, `node tests/embuscade.js 80`, `node tests/ruse_bot.js 80`, `node tests/campagne_auto.js hunters normal 5`.
+Tests (Node et Playwright) : `node tests/parcours.js ordres` (aussi `modes`, `capacites`, `terrain`, `ruses`, `ecrans`, `editeur`, `campagne`, `veterans`, `tutoriel`, `mobile`, `chasse`, `chasse2`, `vaste`, `pistage`, `sens`, `recit`, `port`, `humour`, `confort`, `impacts`, `armurerie`, `groupes`, `geologie`, `chassemob`), `node tests/robustesse.js`, `node tests/equilibrage.js elim 60`, `node tests/valeur.js 600`, `node tests/embuscade.js 80`, `node tests/ruse_bot.js 80`, `node tests/campagne_auto.js hunters normal 5`.

@@ -9,7 +9,7 @@ function grandeCarte(id) {
   const foret = (x, z) => Math.sin(x * 0.055 + P[0]) * Math.cos(z * 0.06 + P[1]) + 0.6 * Math.sin((x + z) * 0.035 + P[2]) + 0.35 * Math.sin(x * 0.13) * Math.sin(z * 0.11);
   const pas = [-82, -49, 49, 82], gue = !!(c.fords && c.fords.length);
   return Object.assign({}, c, {
-    taille: VASTE, mares, foret,
+    taille: VASTE, mares, foret, strate: strateDe(id),
     h: (x, z) => {
       let h = c.h(x, z); for (const q of hills) { const d = (x - q[0]) ** 2 + (z - q[1]) ** 2; if (d < 900) h += q[2] * smooth(0.12, 0.95, Math.exp(-d / q[3])); }
       for (const m of mares) { const d = Math.hypot(x - m[0], z - m[1]) + Math.sin(Math.atan2(z - m[1], x - m[0]) * 3 + m[0]) * 0.7; if (d < m[2] + 4) h = lerp(h, -1.6, smooth(m[2] + 4, m[2] - 1.5, d)); }
@@ -52,7 +52,7 @@ function placeLieux() {
 }
 function poseLieu(l) {
   const M = [], put = (g, c, x, y, z) => { const m = new THREE.Mesh(g, lambert(c)); m.position.set(x, y, z); M.push(m); return m; }, os = 0xf4e8c1;
-  if (LIEUX[l.k].forme) LIEUX[l.k].forme(put);
+  if (LIEUX[l.k].forme) LIEUX[l.k].forme(put, l);
   if (l.k === 'cairn') { [[0.75, 0.35], [0.58, 1], [0.42, 1.5], [0.28, 1.9]].forEach(([r, y], i) => { put(new THREE.DodecahedronGeometry(r, 0), i % 2 ? 0x8a8a92 : 0x6e6e78, 0, y, 0).scale.y = 0.65; }); put(new THREE.BoxGeometry(0.09, 3.4, 0.09), 0x5d3b2a, 0.5, 1.7, 0); put(new THREE.BoxGeometry(0.9, 0.5, 0.05), 0xc4452e, 1, 3.1, 0); }
   if (l.k === 'cache') { put(new THREE.BoxGeometry(1.5, 0.8, 0.9), 0x744630, 0, 0.4, 0); put(new THREE.BoxGeometry(1.56, 0.14, 0.96), 0xe0a042, 0, 0.55, 0); put(new THREE.BoxGeometry(0.7, 0.6, 0.7), 0x8a5a3a, 0.2, 1.1, 0).rotation.y = 0.4; put(new THREE.BoxGeometry(0.09, 3, 0.09), 0x5d3b2a, -0.95, 1.5, 0); put(new THREE.BoxGeometry(0.8, 0.5, 0.05), 0x3b6d8f, -0.5, 2.7, 0); }
   if (l.k === 'os') {
@@ -62,7 +62,7 @@ function poseLieu(l) {
   }
   if (l.k === 'page') { put(new THREE.BoxGeometry(0.1, 1.7, 0.1), 0x5d3b2a, 0, 0.85, 0); put(new THREE.BoxGeometry(0.62, 0.74, 0.05), 0xf4e8c1, 0, 1.35, 0.07); for (let i = 0; i < 4; i++) put(new THREE.BoxGeometry(0.42, 0.05, 0.02), 0x3b2a22, 0, 1.56 - i * 0.13, 0.11); put(new THREE.DodecahedronGeometry(0.3, 0), 0x6e6e78, 0.1, 0.12, 0); }
   if (l.k === 'nid') { for (let i = 0; i < 11; i++) { const a = i * 0.571, m = put(new THREE.BoxGeometry(0.95, 0.35, 0.3), i % 2 ? 0x8a5a3a : 0x5d3b2a, Math.cos(a) * 1.15, 0.2, Math.sin(a) * 1.15); m.rotation.y = -a + 1.57 + (i % 3) * 0.2; m.rotation.z = (i % 2 ? 1 : -1) * 0.15; } for (let i = 0; i < 5; i++) put(new THREE.SphereGeometry(0.27, 6, 5), i % 2 ? 0xf4e8c1 : 0xe0b07a, Math.cos(i * 1.3) * 0.42, 0.3, Math.sin(i * 1.3) * 0.42).scale.y = 1.35; }
-  const g = shadowed(new THREE.Mesh(mergeMeshes(M), flatMat)); g.position.set(l.x, groundY(l.x, l.z) - 0.05, l.z); g.rotation.y = l.x; scene.add(g); campObj.push(g); l.m = g;
+  const g = shadowed(new THREE.Mesh(mergeMeshes(M), flatMat)); g.position.set(l.x, groundY(l.x, l.z) - 0.05, l.z); g.rotation.y = l.rot === undefined ? l.x : l.rot; scene.add(g); campObj.push(g); l.m = g;
 }
 function stepLieux(dt) {
   CH.pres = null; CH.reperT -= dt; const h = CH.h; if (!h.alive) return;

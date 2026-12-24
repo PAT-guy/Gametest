@@ -65,7 +65,7 @@ function lanceChasse(reg) {
   for (const [t, n] of Object.entries(C.cible || {})) { const N = n + (C.faune[t] || 0); if (C.seuls) for (let i = 0; i < N; i++) ajouteTroupe(t, 1); else if (N > 5) { ajouteTroupe(t, N >> 1); ajouteTroupe(t, N - (N >> 1)); } else ajouteTroupe(t, N); }
   for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n);
   if (MAP > 60) for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n); // territoire plus grand, faune doublée
-  placeLieux(); initPistage(); initRecit(); initPort(); initHumour(); if (chapitre() && chapitre().debut) chapitre().debut();
+  placeLieux(); placeCoupes(); initPistage(); initRecit(); initPort(); initHumour(); if (chapitre() && chapitre().debut) chapitre().debut();
 }
 
 // ---- Le chasseur ----
@@ -181,7 +181,7 @@ function porteeVue(t) { // distance à laquelle l'espèce te voit de face, sans 
   if (fige && t === 'trex') s *= 0.45; // le roi repère mal ce qui ne bouge pas
   return inGrass(h.x, h.z) ? s * (CH.bas ? 0.4 : 0.85) : s;
 }
-const porteeOuie = t => CH.v < 0.3 ? 0 : (CH.court ? 17 : CH.bas ? 2 : 7) * WX.hear * sensDe(t)[1];
+const porteeOuie = t => CH.v < 0.3 ? 0 : (CH.court ? 17 : CH.bas ? 2 : 7) * bruitSol() * WX.hear * sensDe(t)[1];
 function couvert(u, h) { // part de vue qui passe entre les troncs et les rochers : 1 à découvert, 0 derrière un gros rocher
   const dx = h.x - u.x, dz = h.z - u.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L; let k = 1;
   const ecart = o => { const a = (o.x - u.x) * ux + (o.z - u.z) * uz; return a < 1.5 || a > L - 0.3 ? 99 : Math.abs((o.x - u.x) * uz - (o.z - u.z) * ux); };
