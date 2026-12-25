@@ -2,10 +2,16 @@
 // Le joueur incarne un chasseur (CH.h). Les animaux n'utilisent pas l'IA de bataille :
 // chacun a un petit cerveau (u.b) avec un état et un niveau d'alerte.
 const ARMES = {
-  fusil: { nom: 'Fusil de chasse', desc: 'Polyvalent. Cinq coups, bon à toute distance.', gun: 'fusil', pen: 1.15, len: 1.15, w: 0.09, dmg: 4, mag: 5, res: 25, cd: 0.95, rec: 2, disp: 0.022, vise: 0.0015, zoom: 36, bruit: 42, son: 'lourd', recul: 0.035 },
-  lunette: { nom: 'Fusil à lunette', desc: 'Neuf de dégâts, perce les cuirasses. Lent, et inutilisable sans viser.', gun: 'lunette', pen: 2.6, len: 1.6, w: 0.08, dmg: 9, mag: 3, res: 12, cd: 1.7, rec: 2.8, disp: 0.06, vise: 0, zoom: 13, lunette: true, perce: true, bruit: 55, son: 'lourd', recul: 0.06 },
-  pompe: { nom: 'Fusil à pompe', desc: 'Huit plombs. Arrête une charge à dix pas, inutile au delà de vingt-cinq mètres.', gun: 'pompe', pen: 0.5, len: 0.95, w: 0.13, dmg: 1.4, plombs: 8, mag: 6, res: 30, cd: 0.85, rec: 2.4, disp: 0.05, vise: 0.032, zoom: 48, portee: 26, bruit: 38, son: 'pompe', recul: 0.05 },
-  aiguille: { nom: 'Fusil hypodermique', desc: 'Silencieux. Endort au lieu de tuer : une capture rapporte 60 % de points en plus, mais il faut plusieurs fléchettes.', gun: 'aiguille', pen: 0.3, len: 1.35, w: 0.07, dmg: 0.2, dose: 1, mag: 4, res: 28, cd: 1, rec: 2, disp: 0.02, vise: 0.002, zoom: 32, bruit: 6, son: 'flechette', recul: 0.012, trace: 0x7ad0ff },
+  fusil: { role: 'Polyvalent', meca: 'Verrou, magasin fixe', nom: 'Fusil de chasse', desc: 'Polyvalent. Cinq coups, bon à toute distance.', gun: 'fusil', pen: 1.15, len: 1.15, w: 0.09, dmg: 4, mag: 5, res: 25, cd: 0.95, rec: 2, disp: 0.022, vise: 0.0015, zoom: 36, bruit: 42, son: 'lourd', recul: 0.035 },
+  lunette: { role: 'Très loin', meca: 'Verrou, chargeur amovible', nom: 'Fusil à lunette', desc: 'Neuf de dégâts, perce les cuirasses. Lent, et inutilisable sans viser.', gun: 'lunette', pen: 2.6, len: 1.6, w: 0.08, dmg: 9, mag: 3, res: 12, cd: 1.7, rec: 2.8, disp: 0.06, vise: 0, zoom: 13, lunette: true, perce: true, bruit: 55, son: 'lourd', recul: 0.06 },
+  pompe: { role: 'Très près', meca: 'Pompe, magasin tubulaire', nom: 'Fusil à pompe', desc: 'Huit plombs. Arrête une charge à dix pas, inutile au delà de vingt-cinq mètres.', gun: 'pompe', pen: 0.5, len: 0.95, w: 0.13, dmg: 1.4, plombs: 8, mag: 6, res: 30, cd: 0.85, rec: 2.4, disp: 0.05, vise: 0.032, zoom: 48, portee: 26, bruit: 38, son: 'pompe', recul: 0.05 },
+  aiguille: { role: 'Endort', meca: 'Gaz comprimé, un coup à la fois', nom: 'Fusil hypodermique', desc: 'Silencieux. Endort au lieu de tuer : une capture rapporte 60 % de points en plus, mais il faut plusieurs fléchettes.', gun: 'aiguille', pen: 0.3, len: 1.35, w: 0.07, dmg: 0.2, dose: 1, mag: 4, res: 28, cd: 1, rec: 2, disp: 0.02, vise: 0.002, zoom: 32, bruit: 6, son: 'flechette', recul: 0.012, trace: 0x7ad0ff },
+  levier: { role: 'Cadence', meca: 'Levier de sous-garde, magasin tubulaire', prix: 500, nom: 'Carabine à levier', desc: 'Sept coups presque sans quitter la mire. Moins de punch et de portée que le fusil : bonne en sous-bois, juste contre un gros.', gun: 'levier', pen: 0.95, len: 1.02, w: 0.08, dmg: 3.1, mag: 7, res: 35, cd: 0.52, rec: 2.7, disp: 0.017, vise: 0.0032, zoom: 42, bruit: 37, son: 'lourd', recul: 0.028 },
+  revolver: { role: 'Léger', meca: 'Barillet, double action', prix: 400, nom: 'Revolver de chasse', desc: 'Il laisse les jambes libres : tu marches 15 % plus vite. Au delà de trente mètres, c\'est surtout du bruit.', gun: 'revolver', pen: 0.75, len: 0.78, w: 0.08, dmg: 2.7, mag: 6, res: 36, cd: 0.4, rec: 2.1, disp: 0.019, vise: 0.008, zoom: 48, portee: 42, bruit: 35, son: 'lourd', recul: 0.045, poids: 1.15 },
+  arbalete: { role: 'Silencieuse', meca: 'Arc à poulies, corde armée au pied', prix: 700, nom: 'Arbalète', desc: 'Presque muette, et la lame fait beaucoup saigner. Un seul carreau à la fois : si tu rates, tu as deux secondes pour y réfléchir.', gun: 'arbalete', pen: 1.2, len: 0.98, w: 0.08, dmg: 5.5, mag: 1, res: 18, cd: 0.4, rec: 2.3, disp: 0.02, vise: 0.0026, zoom: 34, portee: 62, bruit: 5, son: 'flechette', recul: 0.012, sang: 1.45, trace: 0xf4e8c1 },
+  ar: { role: 'Semi-auto', meca: 'Emprunt de gaz, un coup par pression', prix: 900, nom: 'Carabine AR', desc: 'Vingt coups précis, un par pression, presque sans recul. Parfaite contre une meute. Contre un gros, la balle s\'arrête bien avant le cœur.', gun: 'ar', pen: 0.6, len: 1.12, w: 0.08, dmg: 1.6, mag: 20, res: 60, cd: 0.15, rec: 1.9, disp: 0.018, vise: 0.0022, zoom: 40, bruit: 42, son: 'rafale', recul: 0.012, semi: true },
+  ak: { role: 'Rafale', meca: 'Emprunt de gaz, tire tant que tu appuies', prix: 1000, nom: 'Fusil AK', desc: 'Trente coups en trois secondes. Le premier va où tu vises, les autres vont voir ailleurs. Elle marche sale, mouillée ou prêtée à Damien.', gun: 'ak', pen: 0.65, len: 1.04, w: 0.09, dmg: 1.25, mag: 30, res: 90, cd: 0.105, rec: 2.3, disp: 0.032, vise: 0.0075, zoom: 44, bruit: 46, son: 'rafale', recul: 0.017 },
+  express: { role: 'Arrêt', meca: 'Deux canons rayés, double détente', prix: 1200, nom: 'Double express', desc: 'Deux énormes balles, coup sur coup, pour arrêter ce qui charge. Ensuite il faut casser l\'arme et recharger.', gun: 'express', pen: 2.3, len: 1.08, w: 0.1, dmg: 8, mag: 2, res: 16, cd: 0.32, rec: 2.7, disp: 0.02, vise: 0.0034, zoom: 42, bruit: 60, son: 'lourd', recul: 0.085 },
 };
 const CONTRATS = {
   repas: { nom: 'Viande pour le camp', risque: 'Facile', desc: 'Quatre gallimimus, rapides et craintifs. Approche contre le vent.', cible: { gallimimus: 4 }, faune: { gallimimus: 2, iguanodon: 1, oviraptor: 2, compy: 3 } },
@@ -25,12 +31,13 @@ const REG0 = { contrat: 'repas', arme: 'fusil', carte: 'vallee', meteo: 'cycle',
 let LOOK = Object.assign({}, LOOK0, SAVE.chasse.look), REG = Object.assign({}, REG0, SAVE.chasse.reg);
 function heroModel() {
   const A = armeDe(ARMES[REG.arme] ? REG.arme : 'fusil', cfgVue(REG.arme));
-  return buildHunter({ skin: LOOK.skin, hair: LOOK.hair, long: LOOK.coupe === 'long', face: LOOK.face === 'rien' ? 'rase' : LOOK.face, hatK: LOOK.hatK, hat: LOOK.hat, vest: LOOK.vest, shirt: LOOK.shirt, pants: LOOK.pants, knee: 0x23262f, sleeve: true, big: { fine: 0.88, moyenne: 1, large: 1.18 }[LOOK.carrure] || 1, pack: 'sac', packC: LOOK.sac, strap: REG.arme === 'pompe' ? 0xf2c14e : 0, gunLen: A.len, gunW: A.w, gun: A.gun, bois: A.look.bois, metal: A.look.metal, lunette: A.lunette, sil: A.sil });
+  return buildHunter({ skin: LOOK.skin, hair: LOOK.hair, long: LOOK.coupe === 'long', face: LOOK.face === 'rien' ? 'rase' : LOOK.face, hatK: LOOK.hatK, hat: LOOK.hat, vest: LOOK.vest, shirt: LOOK.shirt, pants: LOOK.pants, knee: 0x23262f, sleeve: true, big: { fine: 0.88, moyenne: 1, large: 1.18 }[LOOK.carrure] || 1, pack: 'sac', packC: LOOK.sac, strap: REG.arme === 'pompe' ? 0xf2c14e : 0, gunLen: A.len, gunW: A.w, gun: A.gun, arme: A, bois: A.look.bois, metal: A.look.metal, lunette: A.lunette, sil: A.sil });
 }
 DEFS.chasseur = { key: 'chasseur', team: 'hunters', label: 'Chasseur', cost: 0, desc: '', build: heroModel, hp: 14, speed: 4, range: 0, damage: 0, cooldown: 99, radius: 0.45, passive: true };
 function heroMesh() { delete protos.chasseur; return makeMesh('chasseur'); }
 
 let CH = null; // chasse en cours
+const LOIN = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 24 : 42; // en deçà, les animaux passent au modèle fin
 const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // ---- Mise en place ----
@@ -65,7 +72,7 @@ function lanceChasse(reg) {
   for (const [t, n] of Object.entries(C.cible || {})) { const N = n + (C.faune[t] || 0); if (C.seuls) for (let i = 0; i < N; i++) ajouteTroupe(t, 1); else if (N > 5) { ajouteTroupe(t, N >> 1); ajouteTroupe(t, N - (N >> 1)); } else ajouteTroupe(t, N); }
   for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n);
   if (MAP > 60) for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n); // territoire plus grand, faune doublée
-  placeLieux(); placeCoupes(); initPistage(); initRecit(); initPort(); initHumour(); if (chapitre() && chapitre().debut) chapitre().debut();
+  placeLieux(); placeCoupes(); placePoches(); initPistage(); initRecit(); initPort(); initHumour(); if (chapitre() && chapitre().debut) chapitre().debut();
 }
 
 // ---- Le chasseur ----
@@ -305,7 +312,7 @@ function stepChasse(dt, I) {
   time += dt; for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); }
   if (fireCount) stepFire(dt); else flames.count = 0;
   const h = CH.h; if (h.alive) stepHero(dt, I);
-  for (const u of units.slice()) if (u !== h || !h.alive) { if (u.alive) { const d = hyp(u, h); if (u.mesh) u.mesh.visible = d < 125 && !(u.tunnel > 0); if (d > 70 && u.b && u.b.st === 'calme') { u.b.acc = (u.b.acc || 0) + dt; if (u.b.acc > 0.12) { stepBete(u, u.b.acc); u.b.acc = 0; } } else stepBete(u, dt); } else { if (u.b) u.dead = Math.min(u.dead, 20); if (!SIM) stepCorpse(u, dt); } }
+  for (const u of units.slice()) if (u !== h || !h.alive) { if (u.alive) { const d = hyp(u, h); if (u.mesh) { u.mesh.visible = d < 125 && !(u.tunnel > 0); if (u.ud.fin ? d > LOIN + 5 : d < LOIN) finesse(u.mesh, u.type, !u.ud.fin); } if (d > 70 && u.b && u.b.st === 'calme') { u.b.acc = (u.b.acc || 0) + dt; if (u.b.acc > 0.12) { stepBete(u, u.b.acc); u.b.acc = 0; } } else stepBete(u, dt); } else { if (u.b) u.dead = Math.min(u.dead, 20); if (!SIM) stepCorpse(u, dt); } }
   CH.marque = (CH.marque || 0) - dt; if (CH.coup && (CH.coup.t -= dt) <= 0) CH.coup = null;
   CH.menace = 0; for (const u of units) if (u.b && u.alive && !u.capt) { const b = u.b, k = b.cible === h && (b.st === 'attaque' || b.st === 'charge' || b.st === 'elan' || b.st === 'menace' || b.st === 'bluff') ? 2 : b.al; if (k > CH.menace) CH.menace = k; if (k === 2 && hyp(u, h) < 20) heat = Math.min(1, heat + dt * 0.3); }
   stepGroupes(dt);
@@ -327,7 +334,7 @@ function pleinCamp() {
   CH.pleinT = time + 6; CH.res = CH.A.res + CH.A.mag - CH.mag; CH.soins = 2; CH.pieges = nPieges(); CH.appats = nAppats(); h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages, pièges, appâts et repos.');
 }
 function finChasse(ok) {
-  const S = SAVE.chasse, k = CH.reg.contrat, brut = pointsChasse(), pts = ok ? brut : Math.round(brut * 0.4), r = { ok, pts, brut, journal: CH.journal, tirs: CH.tirs, touches: CH.touches, time, contrat: k, record: false, bonus: CH.bonus, tueur: CH.tueur };
-  if (!SIM) { S.n++; if (ok) { r.record = pts > (S.rec[k] || 0); if (r.record) S.rec[k] = pts; for (const j of CH.journal) S.troph[j.type] = (S.troph[j.type] || 0) + 1; } r.succes = checkAch({}); r.solde = armu().pts += pts; save(); }
+  const S = SAVE.chasse, k = CH.reg.contrat, brut = pointsChasse(), pts = ok ? brut : Math.round(brut * 0.4), r = { ok, pts, brut, journal: CH.journal, tirs: CH.tirs, touches: CH.touches, time, contrat: k, record: false, bonus: CH.bonus, tueur: CH.tueur, kayoux: (CH.kayoux || []).length, coteK: (CH.kayoux || []).reduce((a, c) => a + coteMin(c), 0) };
+  if (!SIM) { S.n++; rangeKayoux(ok); if (ok) { r.record = pts > (S.rec[k] || 0); if (r.record) S.rec[k] = pts; for (const j of CH.journal) S.troph[j.type] = (S.troph[j.type] || 0) + 1; } r.succes = checkAch({}); r.solde = armu().pts += pts; save(); }
   return CH.res2 = r;
 }

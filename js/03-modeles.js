@@ -153,6 +153,7 @@ function buildHunter(o) {
   else if (o.gun === 'guitare') { const c = M(0xc4452e), k = part(Box(0.34, 0.4, 0.1), c, -0.02, 1.16, 0.38, b); k.rotation.z = -0.5; part(Box(0.26, 0.26, 0.1), c, 0.14, 1.34, 0.38, b).rotation.z = -0.5; part(Box(0.07, 0.62, 0.06), wood, 0.36, 1.6, 0.38, b).rotation.z = -0.85; part(Box(0.1, 0.1, 0.02), belt, 0.02, 1.2, 0.44, b); }
   else if (o.gun === 'carnet') { part(Box(0.36, 0.05, 0.42), M(0x744630), x, y - 0.04, 0.42, b); part(Box(0.3, 0.03, 0.36), M(0xf4e8c1), x, y, 0.42, b); }
   else if (o.gun === 'croix') { part(Box(0.42, 0.3, 0.2), M(0xf4e8c1), x, y - 0.15, 0.5, b); part(Box(0.24, 0.08, 0.05), M(0xc4452e), x, y - 0.14, 0.62, b); part(Box(0.08, 0.22, 0.05), M(0xc4452e), x, y - 0.14, 0.62, b); }
+  else if (o.arme) { const a = newGroup(x, y, 0.24, b); a.scale.setScalar(1.3); piecesArme(o.arme, a, part, M); } // le héros porte le vrai modèle
   else {
     const w = o.gunW; part(Box(0.1, 0.2, 0.42), wood, x, y - 0.06, 0.08, b); bar(w * 1.3, L * 0.45, 0.28 + L * 0.18, gun); bar(w * 0.8, L * 0.7, L * 0.68, steel, 0.02);
     if (o.sil) bar(0.1, 0.3, L * 0.98, gun, 0.02); if (o.gun === 'lunette' || o.lunette) part(Box(0.09, 0.09, 0.38), gun, x, y + 0.15, 0.42, b);
@@ -169,120 +170,6 @@ function buildHunter(o) {
   const head = newGroup(0, 1.6, 0.02, b); headgear(part, M, head, o.hatK, o.hat, o.face, o.skin, o.hair, o.long);
   if (o.plus) o.plus(part, M, b, head);
   g.userData = { legs, mats, head, muzzle: V3(x * K, y * K, (o.gun === 'tube' ? 1.2 : L * 1.05) * K), chest: 1.3 };
-  return g;
-}
-
-// ================= Dinosaures bipèdes =================
-function buildBiped(o) {
-  const g = new THREE.Group(), { mats, M, part } = kit(), S = skins(M, o), acc = M(o.acc), claw = M(0x1a1c2c), ivory = M(0xfbf3d9), pat = PAT[o.pat];
-  const lh = o.legH, bw = o.bw, bh = o.bh, bl = o.bl, by = lh + bh * 0.35, HB = o.head || 1.25, hw = o.hw * HB, hh = o.hh * HB, hl = o.hl * HB;
-  const a = o.neckAng, nl = o.nl, nr = o.nr || bw * 0.34 + o.hw * 0.3, bz = bl * 0.92, yb = by + bh * 0.42, ez = bz + Math.sin(a) * nl, ey = yb + Math.cos(a) * nl;
-  // tronc et cou d'un seul tenant, cou en S
-  loft(part, g, [[-bl * 1.02, by + bh * 0.22, bw * 0.5, bh * 0.52], [-bl * 0.5, by + bh * 0.12, bw * 0.92, bh * 0.92], [0, by - bh * 0.04, bw, bh], [bl * 0.5, by + bh * 0.02, bw * 0.88, bh * 0.86], [bz, yb, nr * 1.35, nr * 1.45], [bz + Math.sin(a) * nl * 0.45 - nl * 0.06, yb + Math.cos(a) * nl * 0.55, nr, nr * 1.05], [ez, ey, nr * 0.92, nr * 0.95]], S, pat);
-  const tail = newGroup(0, by + bh * 0.22, -bl * 0.85, g), tl = o.tl, tr = bh * 0.56;
-  loft(part, tail, [[-tl, tl * 0.1, 0.03, 0.03], [-tl * 0.66, tl * 0.04, bw * 0.16, tr * 0.32], [-tl * 0.3, 0, bw * 0.34, tr * 0.68], [0.05, 0, bw * 0.52, tr]], S, pat, 3);
-  const head = newGroup(0, ey, ez, g), nose = o.snout || 1;
-  loft(part, head, [[-hl * 0.3, -hh * 0.05, hw * 0.4, hh * 0.42], [-hl * 0.05, hh * 0.1, hw * 0.62, hh * 0.6], [hl * 0.25, hh * 0.08, hw * 0.52, hh * 0.48], [hl * 0.62, 0, hw * 0.38 * nose, hh * 0.34], [hl * 0.88, -hh * 0.06, hw * 0.28 * nose, hh * 0.24]], { dos: S.dos, peau: S.peau, ventre: S.peau, motif: S.motif });
-  let jaw = null;
-  if (o.beak) { const k = M(o.beak === true ? 0xf2c14e : o.beak); loft(part, head, [[hl * 0.5, 0, hw * 0.36, hh * 0.32], [hl * 0.85, -hh * 0.1, hw * 0.24, hh * 0.26], [hl * 1.1, -hh * 0.32, hw * 0.06, hh * 0.08]], { dos: k, peau: k, ventre: k }); }
-  else {
-    jaw = newGroup(0, -hh * 0.3, -hl * 0.05, head);
-    loft(part, jaw, [[0, 0, hw * 0.46, hh * 0.24], [hl * 0.45, -hh * 0.06, hw * 0.38 * nose, hh * 0.18], [hl * 0.86, -hh * 0.02, hw * 0.24 * nose, hh * 0.12]], { dos: M(0x8e2c25), peau: S.ventre, ventre: S.ventre });
-    if (o.teeth) [-1, 1].forEach(s => { for (let i = 0; i < 4; i++) part(Cone(hh * 0.1, hh * 0.34, 4), ivory, s * hw * (0.44 - i * 0.05) * (i > 1 ? nose : 1), -hh * 0.36, hl * (0.26 + i * 0.17), head).rotation.x = Math.PI; });
-  }
-  eyes(part, M, head, hw * 0.52, hh * 0.24, hl * 0.12, Math.max(0.07, hh * 0.26), o.eye);
-  [-1, 1].forEach(s => { part(Box(hw * 0.12, hh * 0.09, hl * 0.3), S.dos2, s * hw * 0.55, hh * 0.42, hl * 0.12, head); if (!o.beak) part(Box(hw * 0.08, hh * 0.1, hl * 0.07), claw, s * hw * 0.2 * nose, hh * 0.08, hl * 0.8, head); });
-  if (jaw) { part(Box(hw * 0.3 * nose, hh * 0.08, hl * 0.6), M(0xd9622b), 0, hh * 0.2, hl * 0.42, jaw); if (o.teeth) [-1, 1].forEach(s => { for (let i = 0; i < 3; i++) part(Cone(hh * 0.07, hh * 0.24, 4), ivory, s * hw * (0.36 - i * 0.05) * (i > 0 ? nose : 1), hh * 0.2, hl * (0.38 + i * 0.17), jaw); }); }
-  [-1, 1].forEach(s => { const m = part(Sph(1), S.peau, s * bw * 0.66, by - bh * 0.02, bl * 0.52, g); m.scale.set(bw * 0.34, bh * 0.5, bl * 0.22); m.rotation.x = 0.5; }); // épaules
-  if (o.scutes) { // écailles dressées du cou au bout de la queue
-    for (let i = 0; i < 9; i++) { const k = i / 8, z = bl * 0.7 - k * bl * 1.5; part(Cone(bw * 0.09, bh * 0.24, 4), S.dos2, 0, by + bh * (1.06 - Math.abs(k - 0.42) * 0.28), z, g).rotation.x = -0.5; }
-    for (let i = 0; i < 7; i++) { const k = i / 7; part(Cone(bw * 0.08 * (1.1 - k), bh * 0.24 * (1.15 - k), 4), S.dos2, 0, tr * (1 - k) * 0.95 + tl * 0.1 * k, -tl * k * 0.92, tail).rotation.x = -0.7; }
-  }
-  if (o.scar) [0, 1, 2].forEach(i => { const c = part(Box(bw * 0.05, bh * 0.5, bl * 0.035), M(0xe0b07a), bw * 0.93, by + bh * 0.12, bl * (0.12 - i * 0.12), g); c.rotation.x = 0.5; c.rotation.z = 0.25; });
-  if (o.wattle) loft(part, head, [[-hl * 0.15, -hh * 0.55, hw * 0.1, hh * 0.1], [hl * 0.1, -hh * 0.85, hw * 0.24, hh * 0.32], [hl * 0.35, -hh * 0.6, hw * 0.1, hh * 0.1]], { dos: acc, peau: acc, ventre: acc }, null, 2);
-  if (o.brow) [-1, 1].forEach(s => part(Box(hw * 0.22, hh * 0.18, hl * 0.4), S.dos, s * hw * 0.46, hh * 0.5, hl * 0.14, head));
-  if (o.horns) [-1, 1].forEach(s => { const c = part(Cone(hh * 0.2, hh * 0.75, 4), acc, s * hw * 0.42, hh * 0.78, hl * 0.12, head); c.rotation.z = -s * 0.25; });
-  if (o.crests2) [-1, 1].forEach(s => plate(part, acc, [[s * hw * 0.2, hh * 0.35, hl * 0.7], [s * hw * 0.5, hh * 1.15, hl * 0.42], [s * hw * 0.62, hh * 1.5, hl * 0.02], [s * hw * 0.4, hh * 1.0, -hl * 0.32], [s * hw * 0.2, hh * 0.35, -hl * 0.15]], head));
-  if (o.dome) { const d = part(Sph(hh * 0.62), acc, 0, hh * 0.55, -hl * 0.02, head); d.scale.set(hw / hh * 0.95, 1, 1.05); for (let i = 0; i < 5; i++) { const t = -1.3 + i * 0.65; part(Cone(hh * 0.12, hh * 0.36, 4), ivory, Math.sin(t) * hw * 0.62, hh * 0.3, -hl * 0.12 - Math.cos(t) * hl * 0.32, head).rotation.x = -1.2; } }
-  if (o.crest) plate(part, acc, [[0, hh * 0.3, hl * 0.55], [0, hh * 1.35, hl * 0.3], [0, hh * 1.5, -hl * 0.1], [0, hh * 0.9, -hl * 0.4], [0, hh * 0.2, -hl * 0.3]], head);
-  if (o.nape) for (let i = 0; i < 4; i++) { const c = part(Cone(hw * 0.2, hh * (1.2 - i * 0.12), 4), acc, 0, hh * (0.55 - i * 0.24), -hl * (0.12 + i * 0.12), head); c.rotation.x = -1.0 - i * 0.2; }
-  if (o.sail) { // voile d'un seul tenant, nervurée
-    const top = [], n = 9; for (let i = 0; i <= n; i++) { const k = i / n; top.push([0, by + bh * 0.85 + Math.pow(Math.sin(0.12 + k * 2.9), 0.7) * o.sail, bl * 0.85 - k * bl * 1.75]); }
-    for (let i = 0; i < n; i++) plate(part, i % 2 ? acc : M(0xe8743b), [[0, by + bh * 0.4, top[i][2]], top[i], top[i + 1], [0, by + bh * 0.4, top[i + 1][2]]], g);
-    for (let i = 0; i <= n; i += 2) part(Box(0.1, 0.3, 0.12), S.dos, 0, top[i][1], top[i][2], g);
-  }
-  if (o.spikes) for (let i = 0; i < 9; i++) { const k = i / 8; part(Cone(bw * 0.16, bh * (0.5 + 0.35 * Math.sin(k * 3.1)), 4), acc, 0, by + bh * (1.12 - Math.abs(k - 0.4) * 0.3), bl * 0.75 - k * bl * 1.65, g).rotation.x = -0.35; }
-  // bras, avec plumes pour les espèces à plumage
-  const aw = o.armW || 0.1 * (o.lw + 0.25), al = o.armL || lh * 0.3;
-  [-1, 1].forEach(s => {
-    const p = V3(s * bw * 0.78, by - bh * 0.22, bl * 0.62), e = V3(s * bw * 0.95, by - bh * 0.22 - al * 0.7, bl * 0.55), h = V3(s * bw * 0.8, by - bh * 0.25 - al * 0.75, bl * 0.62 + al * 0.8);
-    limb(part, S.peau, p, e, aw, aw * 0.8, g, 5); limb(part, S.dos, e, h, aw * 0.8, aw * 0.55, g, 5); [-1, 0, 1].forEach(q => { const c = part(Cone(aw * 0.4, aw * 2.2, 4), claw, h.x + q * aw * 0.6, h.y - aw * 0.4, h.z + aw, g); c.rotation.x = 2.2; c.rotation.z = -q * 0.25; });
-    if (o.thumb) part(Cone(aw * 0.6, aw * 3.4, 4), ivory, h.x + s * aw * 0.6, h.y + aw, h.z, g).rotation.z = -s * 0.6;
-    if (o.plumes) for (let i = 0; i < 6; i++) { // rémiges une à une, pointe claire
-      const k = i / 5, r = h.clone().lerp(p, k), d = V3(s * bw * (0.85 - k * 0.45), al * 0.12, -al * (1.0 + Math.sin(k * 3.1) * 0.55)), w = al * 0.27, tip = r.clone().add(d), mid = r.clone().addScaledVector(d, 0.72);
-      plate(part, i % 2 ? acc : S.dos, [[r.x, r.y, r.z + w], [mid.x + s * w * 0.5, mid.y, mid.z + w], [mid.x - s * w * 0.5, mid.y, mid.z - w], [r.x, r.y, r.z - w]], g);
-      plate(part, o.tip ? M(o.tip) : S.ventre, [[mid.x + s * w * 0.5, mid.y, mid.z + w], [tip.x, tip.y, tip.z], [mid.x - s * w * 0.5, mid.y, mid.z - w]], g);
-    }
-  });
-  if (o.plumes) for (let i = 0; i < 7; i++) { // éventail de la queue
-    const q = i - 3, z0 = -tl * (0.95 - Math.abs(q) * 0.11), y0 = tl * 0.085, w = bw * 0.27, x1 = q * bw * 0.36, z1 = z0 - tl * 0.24;
-    plate(part, i % 2 ? acc : S.dos, [[-w * 0.5, y0, z0], [w * 0.5, y0, z0], [x1 + w, y0 + tl * 0.03, z1], [x1 - w, y0 + tl * 0.03, z1]], tail);
-    plate(part, o.tip ? M(o.tip) : S.ventre, [[x1 - w, y0 + tl * 0.03, z1], [x1 + w, y0 + tl * 0.03, z1], [x1 * 1.12, y0 + tl * 0.04, z1 - tl * 0.08]], tail);
-  }
-  // pattes : cuisse musclée, puis jambe et pied pliés au genou
-  const legs = [], knees = [], lw = o.lw, tw = 0.2 * lw + bw * 0.12;
-  [-1, 1].forEach(s => {
-    const hip = newGroup(s * bw * 0.62, lh, -bl * 0.12, g), th = part(Sph(1), S.peau, 0, -lh * 0.14, lh * 0.06, hip); th.scale.set(tw * 0.95, lh * 0.36, tw * 1.55); th.rotation.x = -0.3;
-    const kn = newGroup(0, -lh * 0.4, lh * 0.16, hip), an = V3(0, -lh * 0.3, -lh * 0.24), fo = V3(0, -lh * 0.55, -lh * 0.08);
-    limb(part, S.peau, V3(0, lh * 0.06, 0), an, tw * 0.72, tw * 0.36, kn, 5); limb(part, S.dos, an, fo, tw * 0.38, tw * 0.36, kn, 5);
-    const f = Math.max(0.16, tw * 1.7); [-0.55, 0, 0.55].forEach(q => { const t = part(Box(f * 0.3, f * 0.28, f * 0.95), S.dos, q * f * 0.62, -lh * 0.6 + f * 0.16, -lh * 0.08 + f * 0.4, kn); t.rotation.y = q * 0.6; part(Cone(f * 0.13, f * 0.32, 4), o.claw ? ivory : claw, q * f * 0.95, -lh * 0.6 + f * 0.14, -lh * 0.08 + f * 0.95, kn).rotation.x = 1.6; });
-    if (o.sickle) part(Cone(f * 0.2, f * 0.8, 4), ivory, -s * f * 0.3, -lh * 0.6 + f * 0.6, -lh * 0.08 + f * 0.5, kn).rotation.x = 0.5;
-    legs.push(hip); knees.push(kn);
-  });
-  g.userData = { legs, knees, tail, head, jaw, mats, chest: o.chest || lh + bh, muzzle: V3(0, ey, ez + hl * 0.6), anat: anatomie(o, { by, bh, bw, bl, hh, hw, hl }) };
-  return g;
-}
-
-// ================= Dinosaures quadrupèdes =================
-function buildQuad(o) {
-  const g = new THREE.Group(), { mats, M, part } = kit(), S = skins(M, o), acc = M(o.acc), ivory = M(0xfbf3d9), nail = M(0x3b2a22), pat = PAT[o.pat];
-  const lh = o.legH, bw = o.bw, bh = o.bh, bl = o.bl, by = lh + bh * 0.5, hw = o.hw * 1.2, hh = o.hh * 1.2, hl = o.hl * 1.15;
-  const nl = o.nl, a = o.neckAng, nr = o.nr || 0.34, hump = o.hump || 0, bz = bl * 0.86, yb = by + bh * (o.neckY || 0.1), ez = bz + Math.sin(a) * nl, ey = yb + Math.cos(a) * nl, bend = o.bend || 0;
-  loft(part, g, [[-bl * 1.0, by, bw * 0.42, bh * 0.5], [-bl * 0.62, by + bh * 0.1, bw * 0.86, bh * 0.88], [-bl * 0.1, by + hump, bw, bh + hump * 0.5], [bl * 0.45, by + hump * 0.3, bw * 0.9, bh * 0.9], [bz, yb, Math.max(nr * 1.3, bw * 0.5), Math.max(nr * 1.4, bh * 0.56)], [bz + Math.sin(a) * nl * 0.5 + bend, yb + Math.cos(a) * nl * 0.5, nr * 1.08, nr * 1.12], [ez, ey, nr * 0.85, nr * 0.85]], S, pat);
-  const tl = o.tl, tail = newGroup(0, by, -bl * 0.86, g), drop = o.drop === undefined ? -0.12 : o.drop;
-  loft(part, tail, [[-tl, tl * drop, 0.04, 0.04], [-tl * 0.62, tl * drop * 0.8, bw * 0.12, bh * 0.16], [-tl * 0.28, tl * drop * 0.3, bw * 0.26, bh * 0.34], [0.05, 0, bw * 0.45, bh * 0.54]], S, pat, 2);
-  const head = newGroup(0, ey, ez, g), HS = { dos: S.dos, peau: o.face ? M(o.face) : S.peau, ventre: S.ventre };
-  if (o.duckbill) loft(part, head, [[-hl * 0.3, 0, hw * 0.4, hh * 0.45], [0, hh * 0.08, hw * 0.55, hh * 0.58], [hl * 0.4, -hh * 0.1, hw * 0.36, hh * 0.36], [hl * 0.72, -hh * 0.26, hw * 0.56, hh * 0.18], [hl * 0.95, -hh * 0.32, hw * 0.46, hh * 0.12]], HS);
-  else loft(part, head, [[-hl * 0.35, 0, hw * 0.42, hh * 0.45], [0, hh * 0.06, hw * 0.6, hh * 0.58], [hl * 0.4, -hh * 0.08, hw * 0.46, hh * 0.44], [hl * 0.8, -hh * 0.22, hw * 0.28, hh * 0.26]], HS);
-  eyes(part, M, head, hw * 0.5, hh * 0.24, hl * 0.12, Math.max(0.1, hh * 0.24), o.eye);
-  [-1, 1].forEach(s => { part(Box(hw * 0.1, hh * 0.1, hl * 0.3), S.dos2, s * hw * 0.52, hh * 0.42, hl * 0.12, head); part(Box(hw * 0.1, hh * 0.1, hl * 0.08), nail, s * hw * 0.16, o.duckbill ? -hh * 0.06 : hh * 0.0, hl * (o.duckbill ? 0.6 : 0.68), head); part(Box(hw * 0.06, hh * 0.05, hl * 0.5), nail, s * hw * 0.4, -hh * 0.3, hl * 0.4, head); });
-  if (o.nubs) for (let i = 0; i < 26; i++) { const k = (i * 0.618) % 1, t = ((i * 7) % 11 / 10 - 0.5) * 2.4, w = Math.sqrt(1 - Math.pow(k * 1.5 - 0.75, 2)); part(Cone(0.09, 0.16, 4), i % 3 ? S.dos2 : S.ventre, Math.sin(t) * bw * w * 1.0, by + hump * 0.6 + Math.cos(t) * bh * w * 1.02, bl * 0.72 - k * bl * 1.5, g).rotation.z = -t; }
-  if (o.ridge) { for (let i = 0; i < 12; i++) { const k = i / 11; part(Cone(0.1, 0.3, 4), acc, 0, by + hump * 0.8 + bh * (1.02 - Math.pow(k * 1.7 - 0.8, 2) * 0.35), bl * 0.75 - k * bl * 1.6, g); } for (let i = 0; i < 8; i++) { const k = i / 8; part(Cone(0.09, 0.26 * (1.1 - k), 4), acc, 0, bh * 0.54 * (1 - k) + tl * drop * k, -tl * k * 0.9, tail); } }
-  if (o.crest) { limb(part, acc, V3(0, hh * 0.35, hl * 0.25), V3(0, hh * 1.15, -hl * 0.55), 0.13, 0.13, head, 5); limb(part, acc, V3(0, hh * 1.12, -hl * 0.5), V3(0, hh * 1.05, -hl * 1.15), 0.13, 0.07, head, 5); }
-  if (o.frill) { // collerette à festons, trois cornes, bec
-    const F = M(o.frillC), n = 11, pt = (i, r) => { const t = -1.9 + i / n * 3.8; return [Math.sin(t) * r, hh * 0.35 + Math.cos(t) * r * 0.95, -hl * 0.15 - Math.cos(t) * r * 0.32]; };
-    for (let i = 0; i < n; i++) { plate(part, F, [[0, hh * 0.1, 0], pt(i, 0.82), pt(i + 1, 0.82)], head); plate(part, i % 2 ? acc : S.peau, [pt(i, 0.82), pt(i, 1.2), pt(i + 1, 1.2), pt(i + 1, 0.82)], head); const q = pt(i + 0.5, 1.27); part(Cone(0.1, 0.24, 4), ivory, ...q, head).rotation.z = 1.9 - (i + 0.5) / n * 3.8; const e = pt(i + 0.5, 0.62); if (i % 2) part(Box(0.15, 0.15, 0.06), M(0x3b2a22), e[0], e[1], e[2] + 0.05, head); }
-    [-1, 1].forEach(s => { limb(part, ivory, V3(s * hw * 0.4, hh * 0.5, hl * 0.12), V3(s * hw * 0.62, hh * 1.15, hl * 1.15), 0.14, 0.02, head, 5); }); limb(part, ivory, V3(0, hh * 0.05, hl * 0.6), V3(0, hh * 0.65, hl * 0.86), 0.12, 0.02, head, 5); part(Cone(hw * 0.24, hl * 0.4, 5), nail, 0, -hh * 0.36, hl * 0.86, head).rotation.x = 2.2;
-  }
-  if (o.plates) {
-    const n = 8; for (let i = 0; i < n; i++) { const k = i / (n - 1), h = 0.5 + Math.sin(0.25 + k * 2.7) * 1.05, w = 0.24 + h * 0.26, x = i % 2 ? 0.16 : -0.16, z = bl * 0.95 - k * bl * 2.0, y0 = by + bh * 0.62 + hump * (1 - Math.abs(k - 0.5)) * 1.2 - Math.abs(k - 0.45) * bh * 0.5; plate(part, acc, [[x, y0, z - w * 0.6], [x * 1.5, y0 + h * 0.5, z - w], [x * 1.8, y0 + h, z - w * 0.15], [x * 1.5, y0 + h * 0.5, z + w * 0.8], [x, y0, z + w * 0.6]], g); plate(part, M(0xf2c14e), [[x * 1.7 + (x > 0 ? 0.03 : -0.03), y0 + h * 0.72, z - w * 0.55], [x * 1.9 + (x > 0 ? 0.03 : -0.03), y0 + h * 1.04, z - w * 0.15], [x * 1.7 + (x > 0 ? 0.03 : -0.03), y0 + h * 0.72, z + w * 0.45]], g); }
-    [-1, 1].forEach(s => [0.74, 0.92].forEach(k => limb(part, ivory, V3(0, tl * drop * 0.9, -tl * k), V3(s * 0.55, tl * drop + 0.55, -tl * k - 0.35), 0.08, 0.015, tail, 4)));
-  }
-  if (o.armor) { // carapace bombée, rangées de plaques, pointes latérales, massue
-    const A = { dos: acc, peau: M(0x6e6e78), ventre: S.peau, motif: M(0xc8c8cc) };
-    loft(part, g, [[-bl * 0.95, by + bh * 0.25, bw * 0.45, bh * 0.45], [-bl * 0.55, by + bh * 0.3, bw * 0.98, bh * 0.85], [0, by + bh * 0.32, bw * 1.1, bh * 0.95], [bl * 0.5, by + bh * 0.28, bw * 0.98, bh * 0.82], [bl * 0.9, by + bh * 0.2, bw * 0.5, bh * 0.45]], A, (i, t) => i % 2 === 0 && Math.round(t * 1.6) % 2 === 0);
-    [-1, 1].forEach(s => { for (let i = 0; i < 5; i++) { const z = bl * 0.62 - i * bl * 0.31, w = bw * (1.05 - Math.abs(i - 2) * 0.08); limb(part, ivory, V3(s * w * 0.95, by + bh * 0.1, z), V3(s * (w + 0.5), by + bh * 0.05, z - 0.2), 0.14, 0.02, g, 4); } });
-    [-1, 1].forEach(s => { limb(part, ivory, V3(s * hw * 0.42, hh * 0.3, -hl * 0.12), V3(s * hw * 0.9, hh * 0.5, -hl * 0.5), 0.1, 0.02, head, 4); const c = part(Sph(0.42), M(0x9a9aa2), s * 0.25, tl * drop, -tl * 1.0, tail); c.scale.y = 0.75; });
-  }
-  const legs = [];
-  [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([x, z]) => {
-    const hip = newGroup(x * bw * 0.66, lh, z * bl * (z > 0 ? 0.56 : 0.58), g), r = 0.27 * o.lw, back = z < 0 ? 1.15 : 0.95;
-    const th = part(Sph(1), S.peau, 0, -lh * 0.02, 0, hip); th.scale.set(r * 1.2, lh * 0.42, r * 1.55 * back);
-    limb(part, S.peau, V3(0, -lh * 0.1, 0), V3(0, -lh * 0.9, z < 0 ? 0.04 : 0), r * 1.02 * back, r * 0.78, hip, 6); part(new THREE.CylinderGeometry(r * 0.88, r * 1.02, lh * 0.14, 7), S.dos, 0, -lh * 0.93, 0.04, hip);
-    [-0.5, 0, 0.5].forEach(q => part(Box(r * 0.42, r * 0.34, r * 0.3), nail, q * r * 1.05, -lh + r * 0.18, r * (1.0 - Math.abs(q) * 0.3), hip));
-    legs.push(hip);
-  });
-  g.userData = { legs, tail, head, mats, chest: o.chest || lh + bh, quad: true, muzzle: V3(0, ey, ez + hl * 0.5), anat: anatomie(o, { by, bh, bw, bl, hh, hw, hl, hump }) };
   return g;
 }
 
@@ -417,8 +304,9 @@ function buildCaisse() {
 // seule géométrie par groupe mobile, puis clonée. Une unité passe d'une trentaine
 // d'appels de dessin à 1 à 6.
 const protos = {};
-function makeProto(type) {
-  const g = DEFS[type].build(), ud = g.userData, keep = new Set((ud.segs || []).filter(m => m.isMesh));
+let enCours = ''; // espèce en construction
+function assemble(type) {
+  enCours = type; const g = DEFS[type].build(), ud = g.userData, keep = new Set((ud.segs || []).filter(m => m.isMesh));
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const visit = n => {
     const mix = n.children.filter(c => c.isMesh && !keep.has(c)), sub = n.children.filter(c => !c.isMesh);
@@ -427,7 +315,10 @@ function makeProto(type) {
   };
   visit(g);
   keep.forEach(m => { const p = m.position.clone(), s = m.scale.clone(); m.position.set(0, 0, 0); m.scale.set(1, 1, 1); m.geometry = mergeMeshes([m]); m.material = mat; m.position.copy(p); m.scale.copy(s); });
-  const all = []; g.traverse(o => all.push(o));
+  return { g, ud };
+}
+function makeProto(type) {
+  const { g, ud } = assemble(type), all = []; g.traverse(o => all.push(o));
   const ix = o => all.indexOf(o);
   g.updateMatrixWorld(true); const top = new THREE.Box3().setFromObject(g).max.y;
   g.userData = {};

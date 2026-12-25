@@ -60,12 +60,17 @@ function poseCamp() {
 }
 
 // ---- L'arme vue à la première personne ----
-let bras = null, brasBout = null;
+let bras = null, brasBout = null, brasMire = -0.07;
 function faitBras(id) {
-  if (bras) scene.remove(bras); const A = armeDe(id), { M, part } = kit(), g = new THREE.Group(), skin = M(LOOK.skin), sleeve = M(LOOK.shirt), { L } = piecesArme(A, g, part, M);
-  const main = (x, y, z, ex, ey, ez) => { part(Box(0.075, 0.07, 0.1), skin, x, y, z, g); limb(part, skin, V3(x, y, z), V3(lerp(x, ex, 0.4), lerp(y, ey, 0.4), lerp(z, ez, 0.4)), 0.036, 0.045, g, 6); limb(part, sleeve, V3(lerp(x, ex, 0.36), lerp(y, ey, 0.36), lerp(z, ez, 0.36)), V3(ex, ey, ez), 0.058, 0.075, g, 6); };
-  main(-0.012, -0.095, 0.05, -0.16, -0.34, -0.34); main(0.012, -0.075, 0.48, 0.3, -0.4, 0.02);
-  const m = new THREE.Mesh(mergeMeshes(g.children), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false })); bras = new THREE.Group(); m.rotation.y = Math.PI; bras.add(m); brasBout = new THREE.Vector3(0, 0.012, -L); bras.rotation.order = 'YXZ'; scene.add(bras);
+  if (bras) scene.remove(bras); const A = armeDe(id), { M, part } = kit(), g = new THREE.Group(), { L, mire, mains, axe } = piecesArme(A, g, part, M); brasMire = -mire - 0.004;
+  // Mains : paume, quatre doigts repliés, pouce ; poignet, puis manche retroussée avec son ourlet.
+  const peau = LOOK.skin, main = ([x, y, z], s, ex, ey, ez) => {
+    const P = (k, d = 0) => [lerp(x, ex, k), lerp(y, ey, k) + d, lerp(z, ez, k)], G = (Q, c, o) => gaine(part, M, g, Q, c, Object.assign({ N: 8, sub: 2 }, o));
+    G([[...P(0.0, -0.004), 0.03, 0.024], [...P(0.1), 0.031, 0.027], [...P(0.2), 0.025, 0.024], [...P(0.42), 0.036, 0.036]], (k, t, q, i, j) => grain(i, j) < 0.25 ? ton(peau, 0.92) : peau, { N: 10 }); for (let i = 0; i < 4; i++) { const d = (i - 1.5) * 0.0175; G([[x + s * 0.024, y - 0.004, z + d, 0.0085, 0.0085], [x + s * 0.034, y + 0.018, z + d + 0.003, 0.008, 0.008], [x + s * 0.022, y + 0.037, z + d + 0.004, 0.007, 0.007], [x + s * 0.004, y + 0.04, z + d + 0.004, 0.0055, 0.0055]], i % 2 ? peau : ton(peau, 0.95), { N: 6 }); }
+    G([[x - s * 0.018, y + 0.002, z - 0.012, 0.0105, 0.0105], [x - s * 0.031, y + 0.022, z + 0.006, 0.0092, 0.0092], [x - s * 0.026, y + 0.034, z + 0.028, 0.0075, 0.0075]], ton(peau, 0.97), { N: 6 }); G([[...P(0.36), 0.05, 0.05], [...P(0.4), 0.056, 0.056], [...P(0.44), 0.051, 0.051]], ton(LOOK.shirt, 0.8), { N: 10 }); G([[...P(0.42), 0.05, 0.05], [...P(0.6), 0.057, 0.06], [...P(1), 0.074, 0.076]], (k, t, q, i, j) => grain(i, j) < 0.25 ? ton(LOOK.shirt, 0.88) : LOOK.shirt, { N: 10 });
+  };
+  main(mains[0], -1, -0.16, -0.34, -0.34); main(mains[1], 1, 0.3, -0.4, 0.02);
+  const m = new THREE.Mesh(mergeMeshes(g.children), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false })); bras = new THREE.Group(); m.rotation.y = Math.PI; bras.add(m); brasBout = new THREE.Vector3(0, axe, -L); bras.rotation.order = 'YXZ'; scene.add(bras);
 }
 
 // ---- Caméra ----
@@ -93,7 +98,7 @@ function placeChasse(dt) {
   if (bras) {
     bras.visible = v === 1 && h.alive && !(A.lunette && CH.visK > 0.6); const k = CH.visK, r = CH.rec > 0 ? Math.sin(clamp(CH.rec / A.rec, 0, 1) * Math.PI) : 0, c = CH.court ? 1 : 0; CH.courK = lerp(CH.courK || 0, c, Math.min(1, dt * 9));
     const kick = clamp((CH.cd - A.cd + 0.16) / 0.16, 0, 1);
-    _cb.set(lerp(0.19, 0, k) + Math.sin(CH.pasC * 0.5) * 0.012 * (1 - k), lerp(-0.18, { fusil: -0.07, pompe: -0.105, aiguille: -0.075, lunette: -0.09 }[A.gun], k) - Math.abs(bob) * 0.4 - r * 0.2 - CH.courK * 0.07, lerp(-0.4, -0.3, k) + kick * 0.09).applyQuaternion(CP.quaternion);
+    _cb.set(lerp(0.19, 0, k) + Math.sin(CH.pasC * 0.5) * 0.012 * (1 - k), lerp(-0.18, brasMire, k) - Math.abs(bob) * 0.4 - r * 0.2 - CH.courK * 0.07, lerp(-0.4, -0.3, k) + kick * 0.09).applyQuaternion(CP.quaternion);
     bras.position.copy(CP.position).add(_cb); bras.quaternion.copy(CP.quaternion); bras.rotateX(kick * 0.09 - r * 0.7 - CH.courK * 0.25); bras.rotateY(lerp(0.05, 0, k) + CH.courK * 0.55); bras.rotateZ(r * 0.35); bras.updateMatrixWorld(true);
   }
   for (const o of decorLoin) if (o.userData.ciel) { o.position.set(CP.position.x, 0, CP.position.z); }
@@ -144,7 +149,7 @@ function chasseFrame(dt) {
   if (!CH.pause) {
     if (libre && !verrou && mouse.x) { const m = innerWidth * 0.1, k = mouse.x < m ? -1 : mouse.x > innerWidth - m ? 1 : 0; if (k) tourne(k * 700 * dt, 0); } // sans verrouillage, le bord de l'écran fait tourner
     const r = stepChasse(dt, entree()); if (r) { montreFin(r); return; }
-    if ((gachette || coupDu) && CH.h.alive && CH.cd <= 0) feu(); coupDu = false; // un appui plus bref qu'une image compte quand même
+    if ((coupDu || gachette && !CH.A.semi) && CH.h.alive && CH.cd <= 0) feu(); coupDu = false; // un appui plus bref qu'une image compte quand même
   }
   placeChasse(CH.pause ? 0 : dt); if ((hudC -= dt) <= 0) { hudC = 0.1; majChasse(); stepGuide(); }
 }
@@ -156,7 +161,7 @@ function majChasse() {
   pose1('chBut', `<b class="or">${C.nom}</b>` + (C.cible ? Object.entries(C.cible).map(([t, n]) => `<div class="${(F[t] || 0) >= n ? 'bon' : ''}">${img(t)} ${DEFS[t].label} <b>${Math.min(n, F[t] || 0)} / ${n}</b></div>`).join('') : C.lieux ? Object.entries(C.lieux).map(([k, n]) => `<div class="${faitLieux(k) >= n ? 'bon' : ''}">${LIEUX[k].ic} ${LIEUX[k].nom} <b>${Math.min(n, faitLieux(k))} / ${n}</b></div>`).join('') : `<div>${CH.journal.length} prise(s)</div>`) + `<div class="dim">${pointsChasse()} points${CH.cycle ? ' · ' + texteHeure() : ''}</div>`);
   pose1('chVie', hudVie());
   pose1('chArme', `<span>${A.nom}<br><small>${A.calNom}</small></span><b>${ic('balle')} ${CH.rec > 0 ? '...' : CH.mag}<small> / ${CH.res}</small></b>${touch ? '' : `<span class="dim">${kb('recharge')} recharger ${kb('carte')} carte ${kb('pause')} aide</span>`}`);
-  const inv = !h.alive ? '' : motoPrete() ? (touch ? 'Toucher ici : ' : kb('camp') + ' ') + 'appeler Lucas pour rentrer au camp' : CH.pres ? (touch ? 'Toucher ici : ' : kb('camp') + ' ') + LIEUX[CH.pres.k].e : peutRentrer() ? (touch ? 'Toucher ici : terminer la chasse' : kb('camp') + ' terminer la chasse et rentrer') : CH.voisin ? (touch ? 'Toucher ici : ' : kb('camp') + ' ') + 'parler à ' + PERSOS[CH.voisin.k].nom : CH.auMoteur ? (touch ? 'Toucher ici : ' : kb('camp') + ' ') + 'monter dans le Kurwa, direction ' + destination().nom : CH.lu ? texteLu() : ''; $('chInvite').classList.toggle('info', !!CH.lu && !CH.pres && !CH.voisin && !CH.auMoteur && !motoPrete() && !peutRentrer()); pose1('chInvite', inv); $('chInvite').style.display = inv ? 'block' : 'none';
+  const inv = !h.alive ? '' : CH.burin ? 'Burin : encore ' + Math.ceil(10 - CH.burin.t) + ' s, ne bouge pas' : motoPrete() ? (touch ? 'Toucher ici : ' : kb('camp') + ' ') + 'appeler Lucas pour rentrer au camp' : CH.pres ? (touch ? 'Toucher ici : ' : kb('camp') + ' ') + LIEUX[CH.pres.k].e : peutRentrer() ? (touch ? 'Toucher ici : terminer la chasse' : kb('camp') + ' terminer la chasse et rentrer') : CH.voisin ? (touch ? 'Toucher ici : ' : kb('camp') + ' ') + 'parler à ' + PERSOS[CH.voisin.k].nom : CH.auMoteur ? (touch ? 'Toucher ici : ' : kb('camp') + ' ') + 'monter dans le Kurwa, direction ' + destination().nom : CH.lu ? texteLu() : ''; $('chInvite').classList.toggle('info', !!CH.lu && !CH.pres && !CH.voisin && !CH.auMoteur && !motoPrete() && !peutRentrer()); pose1('chInvite', inv); $('chInvite').style.display = inv ? 'block' : 'none';
 }
 function texte(s, x, y, c, f = 'bold 10px monospace') { ox.font = police(f); ox.lineWidth = OPT.contraste ? 4 : 2.5; ox.lineJoin = 'round'; ox.strokeStyle = '#1a1c2c'; ox.strokeText(s, x, y); ox.lineWidth = 1; ox.fillStyle = c; ox.fillText(s, x, y); }
 function drawChasse(dt) {
@@ -213,8 +218,8 @@ function stepSalon(dt) {
   for (const o of decorLoin) if (o.userData.ciel) o.position.set(CP.position.x, 0, CP.position.z);
 }
 function showChasse(o) {
-  rendReglages(); if (o) onglet = o; if (onglet !== 'armes') essaiArme = null; phase = 'menu'; $('chasse').style.display = 'none'; setBars(); installeSalon(); if (LOOK.hatK === 'aucun' && habit === 'hat') habit = 'vest'; SAVE.chasse.look = LOOK; SAVE.chasse.reg = REG; save(); const S = SAVE.chasse, C = CONTRATS[REG.contrat], A = ARMES[REG.arme];
-  const h = onglet === 'recit' ? ongletRecit() : onglet === 'armes' ? ongletArmes() : onglet === 'perso' ? `<h3>Nom</h3><div class="rang"><input id="chNom" maxlength="16" value="${esc(LOOK.nom)}" aria-label="Nom du chasseur"><button class="pxb mini" id="chHasard">Au hasard</button></div>
+  rendReglages(); if (o) onglet = o; if (onglet !== 'armes') { essaiArme = null; if (!ARMES[REG.arme] || !armeAMoi(REG.arme)) REG.arme = 'fusil'; } phase = 'menu'; $('chasse').style.display = 'none'; setBars(); installeSalon(); if (LOOK.hatK === 'aucun' && habit === 'hat') habit = 'vest'; SAVE.chasse.look = LOOK; SAVE.chasse.reg = REG; save(); const S = SAVE.chasse, C = CONTRATS[REG.contrat], A = ARMES[REG.arme];
+  const h = onglet === 'recit' ? ongletRecit() : onglet === 'armes' ? ongletArmes() : onglet === 'geode' ? ongletGeode() : onglet === 'perso' ? `<h3>Nom</h3><div class="rang"><input id="chNom" maxlength="16" value="${esc(LOOK.nom)}" aria-label="Nom du chasseur"><button class="pxb mini" id="chHasard">Au hasard</button></div>
       <div class="rang onglets2"><button class="pxb${ongPerso === 'corps' ? ' on' : ''}" id="per_corps">Visage et carrure</button><button class="pxb${ongPerso === 'tenue' ? ' on' : ''}" id="per_tenue">Tenue</button></div>
       ${ongPerso === 'corps' ? `<h3>Peau</h3>${nuancier('skin', TEINTES.skin, LOOK.skin)}<h3>Cheveux</h3>${opts('coupe', [['court', 'Courts'], ['long', 'Longs']], LOOK.coupe)}${nuancier('hair', TEINTES.hair, LOOK.hair)}
       <h3>Visage</h3>${opts('face', [['rien', 'Rien'], ['barbe', 'Barbe'], ['moustache', 'Moustache'], ['lunettes', 'Lunettes'], ['cigare', 'Cigare']], LOOK.face)}<h3>Carrure</h3>${opts('carrure', [['fine', 'Fine'], ['moyenne', 'Moyenne'], ['large', 'Large']], LOOK.carrure)}`
@@ -226,10 +231,10 @@ function showChasse(o) {
       ${pli('Réglages avancés : ' + [MAPS[REG.carte].name, REG.taille === 'vaste' ? 'vaste' : 'réduite', REG.meteo === 'cycle' ? 'jour et nuit' : WEATHER[REG.meteo].name.toLowerCase(), CH_DIFF[REG.diff].nom.toLowerCase()].join(', '), `<h3>Terrain</h3>${opts('carte', Object.entries(MAPS).map(([k, m]) => [k, m.name, m.desc]), REG.carte)}<h3>Étendue</h3>${opts('taille', [['vaste', 'Vaste', '200 m de côté, avec des lieux à découvrir'], ['courte', 'Réduite', 'La carte de bataille, pour une partie brève']], REG.taille)}<h3>Temps</h3>${opts('meteo', [['cycle', 'Jour et nuit', 'Départ à 15 h, une heure de jeu dure 30 s']].concat(Object.entries(WEATHER).map(([k, v]) => [k, v.name])), REG.meteo)}
       <h3>Difficulté</h3>${opts('diff', Object.entries(CH_DIFF).map(([k, v]) => [k, v.nom]), REG.diff)}<h3>Vue de départ</h3>${opts('vue', [['1', 'Première personne'], ['3', 'Troisième personne']], REG.vue)}`)}`;
   const garde = page === 'chasse' ? $('page').scrollTop : 0;
-  show('chasse', `<h2>Chasser</h2><div class="rang onglets">${[['recit', 'Récit'], ['chasse', 'Chasse libre'], ['armes', 'Armurerie'], ['perso', 'Ton chasseur'], ['trophees', 'Trophées et carnets']].map(([k, l]) => `<button class="pxb${k === onglet ? ' on' : ''}" id="ong_${k}">${l}</button>`).join('')}</div>${h}
+  show('chasse', `<h2>Chasser</h2><div class="rang onglets">${[['recit', 'Récit'], ['chasse', 'Chasse libre'], ['armes', 'Armurerie'], ['geode', 'Géode' + (geode().sac.length ? ' (' + geode().sac.length + ')' : '')], ['perso', 'Ton chasseur'], ['trophees', 'Trophées et carnets']].map(([k, l]) => `<button class="pxb${k === onglet ? ' on' : ''}" id="ong_${k}">${l}</button>`).join('')}</div>${h}
     <div class="pied"><button class="pxb" id="retour">Retour</button>${onglet === 'recit' && recit().chap < CHAPITRES.length ? `<button class="pxb go" id="recGo">Jouer le chapitre ${recit().chap + 1}</button>` : '<button class="pxb go" id="chGo">Partir en chasse libre</button>'}</div>`); $('page').scrollTop = garde;
-  $('ecran').classList.add('salon'); lieRecit(); for (const k of ['recit', 'chasse', 'armes', 'perso', 'trophees']) on('ong_' + k, () => { page = ''; showChasse(k); });
-  on('chArmu', () => { page = ''; showChasse('armes'); }); if (onglet === 'armes') lieArmes(); else bindOpts(onglet === 'perso' ? LOOK : REG, k => { if (onglet === 'perso' && LOOK[k] !== '' && !isNaN(LOOK[k])) LOOK[k] = +LOOK[k]; showChasse(); });
+  $('ecran').classList.add('salon'); lieRecit(); for (const k of ['recit', 'chasse', 'armes', 'geode', 'perso', 'trophees']) on('ong_' + k, () => { page = ''; dernierMot = null; showChasse(k); });
+  on('chArmu', () => { page = ''; showChasse('armes'); }); if (onglet === 'armes') lieArmes(); else if (onglet === 'geode') lieGeode(); else bindOpts(onglet === 'perso' ? LOOK : REG, k => { if (onglet === 'perso' && LOOK[k] !== '' && !isNaN(LOOK[k])) LOOK[k] = +LOOK[k]; showChasse(); });
   for (const k of ['corps', 'tenue']) on('per_' + k, () => { ongPerso = k; showChasse(); }); for (const k in HABITS) on('hab_' + k, () => { habit = k; showChasse(); });
   const n = $('chNom'); if (n) n.onchange = () => { LOOK.nom = n.value.trim() || 'Chasseur'; save(); };
   on('chHasard', () => { const e = () => pick(TEINTES.etoffe); Object.assign(LOOK, { skin: pick(TEINTES.skin), hair: pick(TEINTES.hair), coupe: pick(['court', 'long']), face: pick(['rien', 'barbe', 'moustache', 'lunettes', 'cigare']), carrure: pick(['fine', 'moyenne', 'large']), hatK: pick(['aucun', 'stetson', 'casquette', 'colonial', 'casque', 'capuche', 'masque']), hat: e(), vest: e(), shirt: e(), pants: e(), sac: e() }); showChasse(); });
@@ -257,9 +262,9 @@ function montreFin(r) {
   show('chfin', `<h1>${r.ok ? 'CHASSE RÉUSSIE' : mort ? 'TU ES MORT' : 'CHASSE ABANDONNÉE'}</h1><p>${mort ? (r.tueur ? 'Tué par : ' + r.tueur.def.label.toLowerCase() + '. ' : '') + 'Tes trophées sont perdus.' : r.ok ? CONTRATS[r.contrat].nom + ', en ' + clock(r.time) + '.' : 'Tes trophées restent sur place.'}</p>
     ${L.length ? '<table>' + L.map(j => `<tr><td>${DEFS[j.type].label}</td><td class="dim">${[causeMort(j), j.surpris ? 'par surprise' : '', Math.round(j.dist) + ' m'].filter(Boolean).join(', ')}</td><td>${j.pts}</td></tr>`).join('') + '</table>' : '<p class="dim">Aucune prise.</p>'}
     ${r.bonus ? `<p>Découvertes et œuf : <b>${r.bonus}</b></p>` : ''}<p><b class="or">${r.pts} points</b>${r.solde !== undefined ? ` <span class="dim">(${r.solde} à dépenser à l'armurerie)</span>` : ''}${r.ok ? '' : r.brut ? ' (sur ' + r.brut + ', faute d\'être rentré au camp)' : ''}${r.record ? ' · <span class="bon">Nouveau record</span>' : ''}</p><p class="dim">${r.tirs} tir(s), ${r.tirs ? Math.round(r.touches / r.tirs * 100) : 0} % au but${best ? ', plus loin : ' + Math.round(best.dist) + ' m' : ''}.</p>${(r.succes || []).map(n => `<p class="bon">Succès : ${n}</p>`).join('')}
-    ${suite}<div class="pied"><button class="pxb" id="chMenu">Menu</button><button class="pxb${ch && r.ok ? ' go' : ''}" id="chPrep">${ch || r.contrat === 'apprendre' ? 'Suite du récit' : 'Préparer une autre chasse'}</button><button class="pxb${ch && r.ok ? '' : ' go'}" id="chRe">Recommencer</button></div>`, !suite);
-  on('chMenu', quitteChasse); on('chPrep', () => { $('chasse').style.display = 'none'; salon = null; showChasse(ch || r.contrat === 'apprendre' ? 'recit' : 'chasse'); }); on('chRe', demarreChasse);
+    ${bilanKayoux(r)}${suite}<div class="pied"><button class="pxb" id="chMenu">Menu</button><button class="pxb${ch && r.ok ? ' go' : ''}" id="chPrep">${ch || r.contrat === 'apprendre' ? 'Suite du récit' : 'Préparer une autre chasse'}</button><button class="pxb${ch && r.ok ? '' : ' go'}" id="chRe">Recommencer</button></div>`, !suite);
+  on('chGeode', () => { $('chasse').style.display = 'none'; salon = null; showChasse('geode'); }); on('chMenu', quitteChasse); on('chPrep', () => { $('chasse').style.display = 'none'; salon = null; showChasse(ch || r.contrat === 'apprendre' ? 'recit' : 'chasse'); }); on('chRe', demarreChasse);
 }
 function quitteChasse() { // rend l'écran et la caméra au reste du jeu
-  rendReglages(); fermeSalon(); if (bras) { scene.remove(bras); bras = null; } campObj.forEach(m => scene.remove(m)); campObj = []; retireLointain(); CH = null; phase = 'menu'; $('chasse').style.display = 'none'; $('guide').style.display = 'none'; document.body.classList.remove('achasse'); vueCam = camera; postMat.uniforms.persp.value.set(0, 0, 0); mapReady = false; showMenu(); // showMenu remet la météo, donc le fond
+  if (document.exitPointerLock && document.pointerLockElement) { verrou = false; document.exitPointerLock(); } rendReglages(); fermeSalon(); if (bras) { scene.remove(bras); bras = null; } campObj.forEach(m => scene.remove(m)); campObj = []; retireLointain(); CH = null; phase = 'menu'; $('chasse').style.display = 'none'; $('guide').style.display = 'none'; document.body.classList.remove('achasse'); vueCam = camera; postMat.uniforms.persp.value.set(0, 0, 0); mapReady = false; showMenu(); // showMenu remet la météo, donc le fond
 }

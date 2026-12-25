@@ -65,7 +65,7 @@ function poseLieu(l) {
   const g = shadowed(new THREE.Mesh(mergeMeshes(M), flatMat)); g.position.set(l.x, groundY(l.x, l.z) - 0.05, l.z); g.rotation.y = l.rot === undefined ? l.x : l.rot; scene.add(g); campObj.push(g); l.m = g;
 }
 function stepLieux(dt) {
-  CH.pres = null; CH.reperT -= dt; const h = CH.h; if (!h.alive) return;
+  CH.pres = null; CH.reperT -= dt; stepPoches(dt); const h = CH.h; if (!h.alive) return; if (CH.burin) return;
   for (const l of CH.lieux) {
     if (l.fait) continue; const T = LIEUX[l.k]; if (Math.hypot(l.x - h.x, l.z - h.z) > T.r) continue; l.vu = true;
     if (T.e) { CH.pres = l; continue; } l.fait = true; snd('renfort');

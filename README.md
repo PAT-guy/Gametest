@@ -1,6 +1,6 @@
 # Bataille de dinosaures
 
-Version V0.35. Jeu de stratégie tactique en 3D pixel art : chasseurs contre dinosaures. On peut aussi partir en chasse à pied, en première ou troisième personne.
+Version V0.36. Jeu de stratégie tactique en 3D pixel art : chasseurs contre dinosaures. On peut aussi partir en chasse à pied, en première ou troisième personne.
 
 Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 
@@ -9,6 +9,7 @@ Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 | `js/01-rendu.js` | rendu basse résolution, palette, caméra |
 | `js/02-terrain.js` | cartes, chemins, ponts, grottes, feu, météo |
 | `js/03-modeles.js`, `04-unites.js` | modèles, fiches des unités, coûts, capacités |
+| `js/03b-dinos.js` | anatomie des dinosaures terrestres, en deux niveaux de détail |
 | `js/05-sons.js`, `06-effets.js` | sons synthétisés, musique, particules |
 | `js/07-simulation.js` | déplacements, tirs, moral, embuscade |
 | `js/08-ia.js`, `09-modes.js` | général adverse, renforts, modes, événements |
@@ -27,6 +28,8 @@ Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 | `js/13j-armurerie.js` | calibres, munitions, optique, canon, crosse, apparence, achats |
 | `js/13k-groupes.js` | meutes, troupeaux, petits, intimidation, charognards, cris |
 | `js/13l-geologie.js` | affleurements et coupes, sols, plantes du Mésozoïque |
+| `js/13m-armes.js` | modèles des dix armes, icônes, achat et conseils |
+| `js/13n-mineraux.js` | poches de minéraux, sac, stand de Géode, vente |
 | `js/11` à `14` | interface, commandes, éditeur, boucle |
 
 Tests (Node et Playwright) : `node tests/parcours.js ordres` (aussi `modes`, `capacites`, `terrain`, `ruses`, `ecrans`, `editeur`, `campagne`, `veterans`, `tutoriel`, `mobile`, `chasse`, `chasse2`, `vaste`, `pistage`, `sens`, `recit`, `port`, `humour`, `confort`, `impacts`, `armurerie`, `groupes`, `geologie`, `chassemob`), `node tests/robustesse.js`, `node tests/equilibrage.js elim 60`, `node tests/valeur.js 600`, `node tests/embuscade.js 80`, `node tests/ruse_bot.js 80`, `node tests/campagne_auto.js hunters normal 5`.

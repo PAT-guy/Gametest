@@ -95,7 +95,7 @@ const QGEO = [ // questions de terrain, posées quand le reste est connu
 ];
 const DISPUTES = [
   [['damien', 'C\'est du granite.'], ['paulin', 'Damien, il y a un coquillage dedans.'], ['damien', 'Un coquillage breton, alors.']],
-  [['guylain', 'Bwarhh ! Une coupe ! Poussez-vous, je sors la loupe !'], ['jonah', 'C\'est un compte-fils Action, Guylain. Il est écrit dessus.'], ['guylain', 'Il grossit pareil ! Il est juste flou !']],
+  [['guylain', 'Bwarhh ! Une coupe ! Poussez-vous, je sors la loupe !'], ['jonah', 'C\'est une loupe pour enfants. Il y a une coccinelle sur le manche.'], ['guylain', 'Deux euros chez Action ! Et la coccinelle est à l\'échelle !']],
   [['damien', 'Granite.'], ['lucas', '... Non.'], ['damien', 'Il parle une fois par semaine, et c\'est pour ça.']],
   [['paulin', 'Je la date au whisky près.'], ['mathilde', 'Ce qui veut dire ?'], ['paulin', 'Douze ans d\'âge, minimum.']],
   [['jonah', 'Les géologues lèchent les cailloux. Et c\'est moi qu\'on surveille à table.'], ['guylain', 'C\'est pour reconnaître l\'argile ! Ça colle à la langue !'], ['jonah', 'La voisine aussi, et je n\'ai pas de diplôme.']],
@@ -113,7 +113,7 @@ function questionGeo(K) { // d'abord la roche, puis le milieu, puis ce que la co
   return pick(L);
 }
 function noteGeo(K, bon) { // points et carnet ; rend le fossile s'il est nouveau
-  const S = carnetGeo()[K.carte]; S.n++; CH.bonus += bon ? 150 : 50; let f = null; if (bon) { S.ok++; if (!S.fos) { S.fos = 1; f = GEO[K.carte].fossile; } } checkAch({}); save(); return f;
+  const S = carnetGeo()[K.carte]; S.n++; CH.bonus += bon ? 150 : 50; let f = null; if (bon) { S.ok++; if (!S.fos) { S.fos = 1; f = GEO[K.carte].fossile; } if (CH.kayoux) gagneMineral(tireMineral(K.carte), tireQualite(true)); } checkAch({}); save(); return f;
 }
 function leveCoupe(l) {
   if (SIM) { CH.bonus += 50; return; }

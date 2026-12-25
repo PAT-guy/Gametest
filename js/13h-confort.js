@@ -21,16 +21,8 @@ const ICONES = {
   balle: '<path d="M6 1h4v2h1v4H5V3h1z"/><path fill="#e0a042" d="M5 8h6v7H5z"/>',
 };
 const ic = (k, c = '') => `<svg class="ic ${c}" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">${ICONES[k]}</svg>`;
-const DESSIN_ARME = {
-  fusil: '<path fill="#8a5a3a" d="M2 11h12v5H8v4H2z"/><path fill="#8a8a92" d="M14 10h40v3H14z"/><path fill="#8a5a3a" d="M22 13h16v2H22z"/>',
-  lunette: '<path fill="#5d3b2a" d="M1 11h13v5H8v4H1z"/><path fill="#8a8a92" d="M14 11h48v2H14z"/><path fill="#c8c8cc" d="M16 5h18v4H16z"/><path fill="#8a8a92" d="M20 9h2v2h-2zM28 9h2v2h-2z"/>',
-  pompe: '<path fill="#744630" d="M4 10h11v6H9v4H4z"/><path fill="#8a8a92" d="M15 9h33v5H15z"/><path fill="#8a5a3a" d="M27 13h12v5H27z"/>',
-  aiguille: '<path fill="#8a5a3a" d="M2 11h12v5H8v4H2z"/><path fill="#8a8a92" d="M14 11h36v2H14z"/><path fill="#5a9ab8" d="M18 14h16v4H18z"/><path fill="#e8743b" d="M50 9h6v6h-6z"/>',
-};
-const imgArme = k => `<svg viewBox="0 0 64 24" aria-hidden="true" shape-rendering="crispEdges">${DESSIN_ARME[k]}</svg>`;
 const cartes = (name, L, cur) => `<div class="cartes" data-g="${name}">` + L.map(([v, titre, sous, im, cl]) => `<button class="carte${v === cur ? ' on' : ''}" data-v="${v}" id="${name}_${v}" aria-pressed="${v === cur}">${im}<b>${esc(titre)}</b>${sous ? `<small class="${cl || ''}">${esc(sous)}</small>` : ''}</button>`).join('') + '</div>';
 const cartesContrat = S => cartes('contrat', Object.entries(CONTRATS).filter(([, c]) => !c.recit).map(([k, c]) => [k, c.nom, c.risque + (S.rec[k] ? ' · fait' : ''), c.lieux ? '<svg class="cairn" viewBox="0 0 32 32" aria-hidden="true" shape-rendering="crispEdges"><path fill="#8a8a92" d="M4 25h24v5H4zM8 19h16v5H8z"/><path fill="#c8c8cc" d="M12 14h9v4h-9z"/><path fill="#8a5a3a" d="M16 2h2v12h-2z"/><path fill="#c4452e" d="M18 2h9v6h-9z"/></svg>' : img(c.cible ? Object.keys(c.cible)[0] : 'brachiosaurus'), { Facile: 'bon', Dangereux: 'mal', Mortel: 'mal' }[c.risque]]), REG.contrat);
-const cartesArme = () => cartes('arme', Object.entries(ARMES).map(([k, a]) => [k, a.nom, { fusil: 'Polyvalent', lunette: 'Très loin', pompe: 'Très près', aiguille: 'Endort' }[k], imgArme(k)]), REG.arme);
 const cartesAmi = () => cartes('ami', Object.entries(AMIS).map(([k, a]) => [k, a.nom, '', k === 'aucun' ? '<span class="portrait vide">?</span>' : portrait(k)]), REG.ami);
 function sensIcones(t) { const q = v => v >= 1.35 ? ['mal', 'excellent'] : v >= 1.1 ? ['or', 'bon'] : v >= 0.85 ? ['', 'moyen'] : ['bon', 'faible'], S = sensDe(t); return '<span class="sens">' + [['oeil2', 'Vue'], ['oreille', 'Ouïe'], ['nez', 'Odorat']].map(([i, n], k) => { const [c, m] = q(S[k]); return `<span class="${c}">${ic(i)} ${n} ${k < 2 ? m.replace('excellent', 'excellente').replace(/bon$/, 'bonne').replace('moyen', 'moyenne') : m}</span>`; }).join('') + '</span>'; }
 
