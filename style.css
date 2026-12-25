@@ -173,11 +173,10 @@ img.mineral { width: 72px; height: 72px; flex: none; } .fiche { display: flex; g
   .tel #chDoigt { display: block; }
   #chDoigt > .pxb { position: fixed; width: 62px; height: 62px; padding: 2px; border-radius: 50%; font-size: 11px; touch-action: none; background: rgba(43,48,72,.62); }
   #chDoigt > .d-feu { right: calc(14px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 90px; height: 90px; font-size: 16px; background: rgba(196,69,46,.8); }
-  #chDoigt > .d-vise { right: calc(116px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
-  #chDoigt > .d-esquive { right: calc(104px + env(safe-area-inset-right)); bottom: calc(94px + env(safe-area-inset-bottom)); }
-  #chDoigt > .d-recharge { right: calc(22px + env(safe-area-inset-right)); bottom: calc(128px + env(safe-area-inset-bottom)); }
-  #chDoigt > .d-bas { right: calc(92px + env(safe-area-inset-right)); bottom: calc(166px + env(safe-area-inset-bottom)); }
-  #chDoigt > .d-arme2 { right: calc(14px + env(safe-area-inset-right)); bottom: calc(200px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-esquive { right: calc(116px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-recharge { right: calc(24px + env(safe-area-inset-right)); bottom: calc(128px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-bas { right: calc(100px + env(safe-area-inset-right)); bottom: calc(100px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-arme2 { right: calc(24px + env(safe-area-inset-right)); bottom: calc(204px + env(safe-area-inset-bottom)); }
   #chDoigt > .d-pause, #chDoigt > .d-plus, #chDoigt > .d-radio, #chDoigt > .d-soin { right: calc(8px + env(safe-area-inset-right)); width: 64px; height: 44px; border-radius: 8px; }
   #chDoigt > .d-pause { top: 62px; } #chDoigt > .d-plus { top: 112px; } #chDoigt > .d-radio { top: 162px; } #chDoigt > .d-soin { top: 212px; }
   #chPlus { display: none; position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); grid-template-columns: repeat(3, 84px); gap: 10px; z-index: 4; }
@@ -232,11 +231,10 @@ img.mineral { width: 72px; height: 72px; flex: none; } .fiche { display: flex; g
 @media (pointer: coarse) and (orientation: landscape) {
   #chDoigt > .pxb { width: 54px; height: 54px; font-size: 10px; }
   #chDoigt > .d-feu { width: 80px; height: 80px; font-size: 14px; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); }
-  #chDoigt > .d-vise { right: calc(100px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); }
-  #chDoigt > .d-esquive { right: calc(162px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-esquive { right: calc(102px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); }
   #chDoigt > .d-recharge { right: calc(18px + env(safe-area-inset-right)); bottom: calc(100px + env(safe-area-inset-bottom)); }
-  #chDoigt > .d-bas { right: calc(90px + env(safe-area-inset-right)); bottom: calc(72px + env(safe-area-inset-bottom)); }
-  #chDoigt > .d-arme2 { right: calc(154px + env(safe-area-inset-right)); bottom: calc(70px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-bas { right: calc(88px + env(safe-area-inset-right)); bottom: calc(76px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-arme2 { right: calc(166px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); }
   #chDoigt > .d-pause, #chDoigt > .d-plus { width: 54px; height: 34px; top: 54px; border-radius: 8px; }
   #chDoigt > .d-pause { right: calc(8px + env(safe-area-inset-right)); } #chDoigt > .d-plus { right: calc(68px + env(safe-area-inset-right)); }
   #chArme { left: 40%; padding: 2px 8px; } #chArme b { font-size: 17px; }
