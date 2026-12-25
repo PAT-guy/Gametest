@@ -162,7 +162,8 @@ function feu() {
 }
 
 // ---- Commandes : clavier et souris, ou doigts ----
-const cht = new Set(); let gachette = false, coupDu = false, verrou = false, libre = false, stick = null, vueDoigt = null;
+const cht = new Set(); let lache = null; // état de la visée à rendre après un tir au relâchement
+let gachette = false, coupDu = false, verrou = false, libre = false, stick = null, vueDoigt = null;
 const enJeu = () => phase === 'chasse' && CH && !CH.pause;
 let repriseT = -1e9; // une libération signalée juste après la reprise vient de la pause précédente
 function verrouille() { if (matchMedia('(pointer: coarse)').matches) return; try { const p = cvs.requestPointerLock(); if (p && p.catch) p.catch(() => { libre = true; }); } catch (e) { libre = true; } }
@@ -192,8 +193,12 @@ addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) { 
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (stick && e.pointerId === stick.id) stick = null; if (vueDoigt && e.pointerId === vueDoigt.id) vueDoigt = null; });
 const bDoigt = L => L.map(([c, l]) => `<button class="pxb d-${c}" data-c="${c}">${l}</button>`).join('');
 $('chDoigt').innerHTML = bDoigt([['feu', 'Tirer'], ['vise', 'Viser'], ['esquive', 'Esquive'], ['recharge', 'Recharger'], ['bas', 'Baissé'], ['arme2', 'Changer'], ['plus', 'Plus'], ['pause', 'Pause']]) + `<div id="chPlus">${bDoigt([['soin', 'Bandage'], ['radio', 'Radio'], ['vue', 'Vue'], ['carte', 'Carte'], ['appeau', 'Appeau'], ['piege', 'Piège'], ['appat', 'Appât'], ['lampe', 'Lampe'], ['ecran', 'Écran']])}</div>`;
+// Au doigt, « Tirer » vise tant qu'on appuie et tire au relâchement. Les armes automatiques visent et tirent dès l'appui.
+let appui = null;
+function presseFeu() { if (!enJeu() || !CH.h.alive) return; appui = { avant: CH.vise }; CH.vise = true; if (CH.A.auto) gachette = coupDu = true; }
+function relacheFeu(tire) { const a = appui; appui = null; if (!a || !CH) return; gachette = false; if (CH.A.auto) CH.vise = a.avant; else if (tire && enJeu() && CH.h.alive) { coupDu = true; lache = a.avant; } else CH.vise = a.avant; }
 // Tirer et Viser gardent le doigt : en glissant dessus, on continue d'orienter le regard.
-$('chDoigt').querySelectorAll('button').forEach(b => { const c = b.dataset.c; b.addEventListener('pointerdown', e => { e.preventDefault(); if (c === 'feu' || c === 'vise') { try { b.setPointerCapture(e.pointerId); } catch (x) { } if (!vueDoigt) vueDoigt = { id: e.pointerId, x: e.clientX, y: e.clientY }; } if (c === 'feu') gachette = coupDu = true; else { commande(c); if (b.parentNode.id === 'chPlus') $('chDoigt').classList.remove('ouvert'); } }); for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { if (c === 'feu') gachette = false; }); });
+$('chDoigt').querySelectorAll('button').forEach(b => { const c = b.dataset.c; b.addEventListener('pointerdown', e => { e.preventDefault(); if (c === 'feu' || c === 'vise') { try { b.setPointerCapture(e.pointerId); } catch (x) { } if (!vueDoigt) vueDoigt = { id: e.pointerId, x: e.clientX, y: e.clientY }; } if (c === 'feu') presseFeu(); else { commande(c); if (b.parentNode.id === 'chPlus') $('chDoigt').classList.remove('ouvert'); } }); for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { if (c === 'feu') relacheFeu(t === 'pointerup'); }); });
 $('chInvite').onclick = () => commande('camp');
 
 // ---- Boucle ----
@@ -204,6 +209,7 @@ function chasseFrame(dt) {
     if (libre && !verrou && mouse.x) { const m = innerWidth * 0.1, k = mouse.x < m ? -1 : mouse.x > innerWidth - m ? 1 : 0; if (k) tourne(k * 700 * dt, 0); } // sans verrouillage, le bord de l'écran fait tourner
     const r = stepChasse(dt, entree()); if (r) { montreFin(r); return; }
     if ((coupDu || gachette && !CH.A.semi) && CH.h.alive && CH.cd <= 0) feu(); coupDu = false; // un appui plus bref qu'une image compte quand même
+    if (lache !== null) { CH.vise = lache; lache = null; } // tiré : on baisse l'arme
   }
   placeChasse(CH.pause ? 0 : dt); if ((hudC -= dt) <= 0) { hudC = 0.1; majChasse(); stepGuide(); }
 }
@@ -285,7 +291,7 @@ function showChasse(o) {
       ${pli('Réglages avancés : ' + [MAPS[REG.carte].name, REG.taille === 'vaste' ? 'vaste' : 'réduite', REG.meteo === 'cycle' ? 'jour et nuit' : WEATHER[REG.meteo].name.toLowerCase(), CH_DIFF[REG.diff].nom.toLowerCase()].join(', '), `<h3>Terrain</h3>${opts('carte', Object.entries(MAPS).map(([k, m]) => [k, m.name, m.desc]), REG.carte)}<h3>Étendue</h3>${opts('taille', [['vaste', 'Vaste', '200 m de côté, avec des lieux à découvrir'], ['courte', 'Réduite', 'La carte de bataille, pour une partie brève']], REG.taille)}<h3>Temps</h3>${opts('meteo', [['cycle', 'Jour et nuit', 'Départ à 15 h, une heure de jeu dure 30 s']].concat(Object.entries(WEATHER).map(([k, v]) => [k, v.name])), REG.meteo)}
       <h3>Difficulté</h3>${opts('diff', Object.entries(CH_DIFF).map(([k, v]) => [k, v.nom]), REG.diff)}<h3>Vue de départ</h3>${opts('vue', [['1', 'Première personne'], ['3', 'Troisième personne']], REG.vue)}`)}`;
   const garde = page === 'chasse' ? $('page').scrollTop : 0;
-  show('chasse', `<h2>Chasser</h2><div class="rang onglets">${[['recit', 'Récit'], ['chasse', 'Chasse libre'], ['armes', 'Armurerie'], ['geode', 'Géode' + (geode().sac.length ? ' (' + geode().sac.length + ')' : '')], ['gibier', 'Gibier' + (gibier().length ? ' (' + gibier().length + ')' : '')], ['camp', 'Jonah et Lucas'], ['perso', 'Ton chasseur'], ['trophees', 'Trophées et carnets']].map(([k, l]) => `<button class="pxb${k === onglet ? ' on' : ''}" id="ong_${k}">${l}</button>`).join('')}</div>${h}
+  show('chasse', `<h2>Chasser</h2><div class="rang onglets">${[['recit', 'Récit'], ['chasse', 'Chasse libre'], ['armes', 'Armurerie'], ['geode', 'Géode' + (geode().sac.length ? ' (' + geode().sac.length + ')' : '')], ['gibier', 'Gibier' + (gibier().length ? ' (' + gibier().length + ')' : '')], ['camp', 'Jonah, Lucas et les caves'], ['perso', 'Ton chasseur'], ['trophees', 'Trophées et carnets']].map(([k, l]) => `<button class="pxb${k === onglet ? ' on' : ''}" id="ong_${k}">${l}</button>`).join('')}</div>${h}
     <div class="pied"><button class="pxb" id="retour">Retour</button>${onglet === 'recit' && recit().chap < CHAPITRES.length ? `<button class="pxb go" id="recGo">Jouer le chapitre ${recit().chap + 1}</button>` : '<button class="pxb go" id="chGo">Partir en chasse libre</button>'}</div>`); $('page').scrollTop = garde;
   $('ecran').classList.add('salon'); lieRecit(); for (const k of ['recit', 'chasse', 'armes', 'geode', 'gibier', 'camp', 'perso', 'trophees']) on('ong_' + k, () => { page = ''; dernierMot = null; showChasse(k); });
   on('chArmu', () => { page = ''; showChasse('armes'); }); if (onglet === 'armes') lieArmes(); else if (onglet === 'geode') lieGeode(); else if (onglet === 'gibier') lieGibier(); else if (onglet === 'camp') lieCamp(); else bindOpts(onglet === 'perso' ? LOOK : REG, k => { if (onglet === 'perso' && LOOK[k] !== '' && !isNaN(LOOK[k])) LOOK[k] = +LOOK[k]; showChasse(); });

@@ -246,3 +246,5 @@ img.mineral { width: 72px; height: 72px; flex: none; } .fiche { display: flex; g
   .achasse #msg { top: 48px; max-width: 40vw; }
 }
 #chPlus .pxb { font-size: 12px; padding: 4px; }
+#astuceEcran { position: fixed; left: 8px; right: 8px; bottom: calc(6px + env(safe-area-inset-bottom)); z-index: 60; margin: 0; padding: 6px 10px; font-size: 12px; text-align: center; color: #fbf3d9; background: rgba(26,28,44,.92); pointer-events: none; }
+.achasse #astuceEcran, body:has(#page .corps) #astuceEcran { display: none; }

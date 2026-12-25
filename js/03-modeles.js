@@ -153,6 +153,9 @@ function buildHunter(o) {
   else if (o.gun === 'louche') { part(Box(0.06, 0.06, 0.7), steel, x, y, 0.45, b); part(Sph(0.13), steel, x, y - 0.03, 0.84, b); part(Box(0.4, 0.45, 0.05), M(0xf4e8c1), 0, 1.02, 0.27, b); }
   else if (o.gun === 'sabre') { part(Box(0.09, 0.09, 0.24), steel, x, y, 0.36, b); limb(part, M(0x7ad0ff), V3(x, y, 0.48), V3(x, y + 0.55, 1.1), 0.045, 0.045, b, 5); }
   else if (o.gun === 'guitare') { const c = M(0xc4452e), k = part(Box(0.34, 0.4, 0.1), c, -0.02, 1.16, 0.38, b); k.rotation.z = -0.5; part(Box(0.26, 0.26, 0.1), c, 0.14, 1.34, 0.38, b).rotation.z = -0.5; part(Box(0.07, 0.62, 0.06), wood, 0.36, 1.6, 0.38, b).rotation.z = -0.85; part(Box(0.1, 0.1, 0.02), belt, 0.02, 1.2, 0.44, b); }
+  else if (o.gun === 'champagne' || o.gun === 'vin') { const champ = o.gun === 'champagne', verre = M(champ ? 0x3e6b2f : 0x23331f), col = M(champ ? 0xf2c14e : 0x8e2c25);
+    limb(part, verre, V3(x, y - 0.14, 0.42), V3(x, y + 0.2, 0.42), 0.085, 0.085, b, 7); limb(part, verre, V3(x, y + 0.2, 0.42), V3(x, y + 0.36, 0.42), 0.05, 0.03, b, 6); part(Box(0.09, 0.08, 0.09), col, x, y + 0.36, 0.42, b); part(Box(0.12, 0.12, 0.04), M(0xf4e8c1), x, y + 0.02, 0.51, b);
+    if (!champ) { part(Box(0.16, 0.05, 0.05), wood, x - 0.3, y + 0.04, 0.46, b); for (let i = 0; i < 4; i++) part(Box(i % 2 ? 0.05 : 0.025, 0.045, 0.03), steel, x - 0.3, y - 0.01 - i * 0.045, 0.46, b); } }
   else if (o.gun === 'carnet') { part(Box(0.36, 0.05, 0.42), M(0x744630), x, y - 0.04, 0.42, b); part(Box(0.3, 0.03, 0.36), M(0xf4e8c1), x, y, 0.42, b); }
   else if (o.gun === 'croix') { part(Box(0.42, 0.3, 0.2), M(0xf4e8c1), x, y - 0.15, 0.5, b); part(Box(0.24, 0.08, 0.05), M(0xc4452e), x, y - 0.14, 0.62, b); part(Box(0.08, 0.22, 0.05), M(0xc4452e), x, y - 0.14, 0.62, b); }
   else if (o.arme) { const a = newGroup(x, y, 0.24, b); a.scale.setScalar(1.3); piecesArme(o.arme, a, part, M); } // le héros porte le vrai modèle
@@ -164,7 +167,7 @@ function buildHunter(o) {
     if (o.gun === 'feu') { part(Cone(0.12, 0.24, 6), M(0xf2c14e), x, y + 0.02, L * 1.1, b).rotation.x = Math.PI / 2; limb(part, gun, V3(0.18, 1.2, -0.3), V3(x + 0.16, y - 0.1, 0.35), 0.04, 0.04, b, 4); }
     if (o.gun === 'aiguille') { part(Box(0.12, 0.12, 0.3), M(0x5a9ab8), x, y + 0.13, 0.42, b); part(Cone(0.05, 0.16, 4), M(0xe8743b), x, y + 0.02, L * 1.06, b).rotation.x = Math.PI / 2; }
   }
-  if (o.vivant && ['marteau', 'louche', 'sabre'].includes(o.gun)) b.children.slice(avantOutil).filter(m => m.isMesh && m.position.y > 1.18).forEach(m => bras[0].children[0].add(m)); // l'outil suit la main
+  if (o.vivant && ['marteau', 'louche', 'sabre', 'champagne', 'vin'].includes(o.gun)) b.children.slice(avantOutil).filter(m => m.isMesh && m.position.y > 1.18).forEach(m => bras[0].children[0].add(m)); // l'outil suit la main
   if (o.pack === 'cuves') { const c = M(0xc4452e); [-0.17, 0.17].forEach(s => { part(new THREE.CylinderGeometry(0.16, 0.16, 0.72, 7), c, s, 1.36, -0.4, b); part(Sph(0.15), steel, s, 1.74, -0.4, b); }); }
   if (o.pack === 'sac') { part(Box(0.52, 0.56, 0.3), M(o.packC), 0, 1.32, -0.4, b); const r = part(new THREE.CylinderGeometry(0.13, 0.13, 0.62, 6), M(0x8f7d52), 0, 1.68, -0.4, b); r.rotation.z = Math.PI / 2; [-0.18, 0.18].forEach(x => { part(Box(0.06, 0.6, 0.04), belt, x, 1.32, -0.565, b); part(Box(0.08, 0.06, 0.05), M(0xf2c14e), x, 1.22, -0.58, b); part(Box(0.07, 0.29, 0.29), belt, x, 1.68, -0.4, b); }); part(Box(0.3, 0.2, 0.08), M(nuance(o.packC, 0.7)), 0, 1.18, -0.57, b); }
   if (o.pack === 'soin') { const w = M(0xf4e8c1), r = M(0xc4452e); part(Box(0.58, 0.62, 0.32), w, 0, 1.32, -0.4, b); part(Box(0.36, 0.12, 0.04), r, 0, 1.34, -0.57, b); part(Box(0.12, 0.36, 0.04), r, 0, 1.34, -0.57, b); }

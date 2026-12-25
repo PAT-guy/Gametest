@@ -161,7 +161,7 @@ function stepSon(dt) {
 // hauteur, débit (s par syllabe), volume, onde
 const TIMBRES = {
   mathilde: [215, 0.085, 1, 'square'], barnabe: [98, 0.13, 1, 'sawtooth'], ines: [240, 0.08, 0.9, 'triangle'], lou: [310, 0.07, 0.85, 'square'], vauquelin: [142, 0.1, 1.2, 'sawtooth'], helene: [200, 0.11, 0.9, 'triangle'],
-  damien: [116, 0.11, 1, 'sawtooth'], jonah: [138, 0.085, 1.1, 'square'], paulin: [178, 0.075, 1, 'square'], lucas: [104, 0.14, 0.8, 'triangle'], guylain: [128, 0.095, 1.15, 'sawtooth'],
+  damien: [116, 0.11, 1, 'sawtooth'], jonah: [138, 0.085, 1.1, 'square'], paulin: [178, 0.075, 1, 'square'], lucas: [104, 0.14, 0.8, 'triangle'], guylain: [128, 0.095, 1.15, 'sawtooth'], pib: [164, 0.078, 1, 'triangle'], adrien: [122, 0.12, 1.2, 'sawtooth'],
 };
 const VOYELLES = { a: [800, 1200], e: [500, 1800], i: [300, 2300], o: [500, 900], u: [330, 800], y: [300, 2100] };
 function babil(t, v, qui, txt) {

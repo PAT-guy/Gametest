@@ -47,3 +47,9 @@ appliqueEcran();
 
 // ---- Navigateur de téléphone : ni zoom au double tapotement, ni pincement pendant qu'on joue ----
 for (const t of ['dblclick', 'gesturestart']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
+
+// ---- Plein écran : l'iPhone ne le permet pas à une page ouverte dans le navigateur, seulement depuis l'écran d'accueil ----
+if (/iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone) {
+  const n = document.createElement('p'); n.id = 'astuceEcran'; n.textContent = 'Plein écran sur iPhone : bouton Partager, puis « Sur l\'écran d\'accueil ». Lance ensuite le jeu par son icône.';
+  document.body.appendChild(n);
+}

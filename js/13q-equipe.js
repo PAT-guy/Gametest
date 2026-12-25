@@ -8,14 +8,28 @@ const PLATS = {
   cuisse: { nom: 'Cuisse de raptor croustillante', prix: 90, effet: 'Quatre points de vie en plus.', b: { vie: 4 }, mot: 'Vingt minutes à 200 degrés. Elle courait mieux que toi.' },
   boucane: { nom: 'Poulet boucané', prix: 80, effet: 'Le recul baisse de 20 %.', b: { recul: 0.2 }, mot: 'À l\'airfryer, sans fumée. Ma mère n\'a pas à le savoir.' },
 };
+// ---- Les deux caves : une bouteille à la fois, avec un bon et parfois un mauvais côté ----
+const VINS = {
+  brut: { de: 'pib', nom: 'Brut de Port-Refuge', prix: 80, effet: 'Rechargement 15 % plus rapide.', b: { recharge: 0.15 } },
+  rose: { de: 'pib', nom: 'Rosé qui zouke', prix: 90, effet: 'Déplacement +10 %, mais recul +20 %.', b: { vitesse: 0.1, recul: -0.2 } },
+  magnum: { de: 'pib', nom: 'Magnum de la Saint-Jonah', prix: 160, effet: 'Quatre points de vie, souffle 20 % plus rapide.', b: { vie: 4, souffle: 0.2 } },
+  rouge: { de: 'adrien', nom: 'Rouge qui tache', prix: 60, effet: 'Quatre points de vie, mais rechargement 10 % plus lent.', b: { vie: 4, recharge: -0.1 } },
+  blanc: { de: 'adrien', nom: 'Blanc de tricératops', prix: 70, effet: 'Souffle 35 % plus rapide, mais déplacement -4 %.', b: { souffle: 0.35, vitesse: -0.04 } },
+  cuvee: { de: 'adrien', nom: 'Cuvée du tire-bouchon', prix: 120, effet: 'Recul -30 %, mais déplacement -5 %.', b: { recul: 0.3, vitesse: -0.05 } },
+};
+const vinPret = () => VINS[SAVE.chasse.vin] ? SAVE.chasse.vin : '';
+const prixVin = k => Math.round(VINS[k].prix * (quete(VINS[k].de) ? 0.7 : 1));
+function acheteVin(k) { const S = armu(); if (vinPret() === k || S.pts < prixVin(k)) return false; S.pts -= prixVin(k); SAVE.chasse.vin = k; save(); snd('recharge'); return true; }
 const platPret = () => PLATS[SAVE.chasse.plat] ? SAVE.chasse.plat : '';
 function achetePlat(k) {
   const P = PLATS[k], S = armu(); if (platPret() === k || S.pts < P.prix) return false;
   S.pts -= P.prix; SAVE.chasse.plat = k; save(); snd('recharge'); return true; // un plat déjà au chaud est remplacé, pas remboursé
 }
 function applyPlat() {
-  CH.effets = {}; const k = platPret(); if (!k || SIM || CH.reg.contrat === 'apprendre') return;
-  CH.effets = Object.assign({ plat: k }, PLATS[k].b); SAVE.chasse.plat = ''; save();
+  CH.effets = {}; const k = platPret(), v = vinPret(); if (!(k || v) || SIM || CH.reg.contrat === 'apprendre') return;
+  const E = CH.effets; if (k) E.plat = k; if (v) E.vin = v;
+  for (const b of [k && PLATS[k].b, v && VINS[v].b]) for (const n in b || {}) E[n] = (E[n] || 0) + b[n]; // le plat et la bouteille s'additionnent
+  SAVE.chasse.plat = ''; SAVE.chasse.vin = ''; save();
 }
 
 // ---- Les morceaux de Lucas : des boucles composées pour le jeu, jouées par le synthétiseur ----
@@ -69,11 +83,14 @@ function ongletCamp() {
   return `<p class="solde"><b class="or">${S.pts} points</b> en poche.</p><h3>L'airfryer de Jonah</h3><p class="dim">Un seul plat d'avance. Il est mangé au départ de la prochaine sortie, et son effet dure jusqu'au retour.</p>
     <div class="reponses">${Object.entries(PLATS).map(([k, P]) => `<button class="pxb${plat === k ? ' on' : ''}" id="plat_${k}"${plat !== k && S.pts < P.prix ? ' disabled' : ''}><b>${P.nom}</b> <span class="${plat === k ? 'bon' : 'or'}">${plat === k ? 'au chaud' : P.prix + ' points'}</span><br><span class="dim">${P.effet}</span></button>`).join('')}</div>
     ${plat ? dialogue([['jonah', PLATS[plat].mot]]) : ''}
+    ${['pib', 'adrien'].map(qui => `<h3>La cave ${qui === 'pib' ? 'de PIB' : 'd\'Adrien'}</h3><div class="reponses">${Object.entries(VINS).filter(([, V]) => V.de === qui).map(([k, V]) => `<button class="pxb${vinPret() === k ? ' on' : ''}" id="vin_${k}"${vinPret() !== k && S.pts < prixVin(k) ? ' disabled' : ''}><b>${V.nom}</b> <span class="${vinPret() === k ? 'bon' : 'or'}">${vinPret() === k ? 'au frais' : prixVin(k) + ' points'}</span><br><span class="dim">${V.effet}</span></button>`).join('')}</div>`).join('')}
+    <p class="dim">Une seule bouteille d'avance, qui s'ajoute au plat. Elle est bue au départ.</p>
     <h3>Les morceaux de Lucas</h3><p class="dim">Joués quand la forêt est calme. Le danger reprend la main.</p>
     <div class="reponses"><button class="pxb${joue ? '' : ' on'}" id="mus_">Rien, juste la forêt</button>${Object.entries(PISTES).map(([k, P]) => `<button class="pxb${joue === k ? ' on' : ''}" id="mus_${k}"${!M[k] && S.pts < P.prix ? ' disabled' : ''}><b>${P.nom}</b> <span class="dim">${P.genre}</span> <span class="${M[k] ? 'bon' : 'or'}">${joue === k ? 'en écoute' : M[k] ? 'à toi' : P.prix + ' points'}</span></button>`).join('')}</div>
     ${VOL.mus <= 0 ? '<p class="mal">La musique est coupée dans les réglages du son.</p>' : ''}${dialogue([['lucas', joue ? '... Je l\'ai écrite pour la route.' : '... Choisis. Ou pas.']])}`;
 }
 function lieCamp() {
+  for (const k in VINS) on('vin_' + k, () => { acheteVin(k); showChasse(); });
   for (const k in PLATS) on('plat_' + k, () => { achetePlat(k); showChasse(); });
   for (const k of [''].concat(Object.keys(PISTES))) on('mus_' + k, () => { initAudio(); choisitPiste(k); showChasse(); });
 }
@@ -129,7 +146,7 @@ function finCourse(K) {
 }
 function stepEquipe(dt) {
   const h = CH.h, B = CH.effets; if (B.vie && !B.mis) { B.mis = 1; h.maxHp += B.vie; h.hp = h.maxHp; }
-  if (B.plat && !B.dit && !SIM) { B.dit = 1; say('Dans le ventre : ' + PLATS[B.plat].nom + '. ' + PLATS[B.plat].effet, 4.5); }
+  if ((B.plat || B.vin) && !B.dit && !SIM) { B.dit = 1; say('Dans le ventre : ' + [B.plat && PLATS[B.plat], B.vin && VINS[B.vin]].filter(Boolean).map(P => P.nom + '. ' + P.effet).join(' '), 6); }
   const K = CH.equipe.course; if (!K) return;
   if (K.etat === 'aller') {
     if (K.quoi === 'bete' && !aPrendre(K.u)) { parle(K.k, 'Plus rien à prendre. Je rentre.', 3); auRetour(K); return; }

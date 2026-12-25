@@ -20,7 +20,7 @@ const ACH = {
   pisteur: ['Pisteur', 'Remplir un contrat de chasse à pied.', () => Object.keys(SAVE.chasse.rec).length > 0],
   roiapied: ['Face au roi', 'Abattre ou endormir le roi à pied.', () => SAVE.chasse.rec.roi > 0],
   conteur: ['Le dernier mot', 'Terminer le récit de la chasse.', () => SAVE.chasse.recit && !!SAVE.chasse.recit.fin],
-  aide: ['Bon voisin', 'Accomplir les cinq quêtes du port.', () => SAVE.chasse.recit && Object.values(SAVE.chasse.recit.q || {}).filter(v => v === 2).length === 5],
+  aide: ['Bon voisin', 'Accomplir toutes les quêtes du port.', () => SAVE.chasse.recit && Object.values(SAVE.chasse.recit.q || {}).filter(v => v === 2).length >= Object.keys(QUETES).length],
   retrouvee: ['Bonjour, Hélène', 'Terminer le livre deux.', () => SAVE.chasse.recit && SAVE.chasse.recit.chap >= 10],
   veillees: ['Toujours là', 'Assister aux douze veillées.', () => SAVE.chasse.recit && SAVE.chasse.recit.veil >= 12],
   deuxfins: ['Deux vérités', 'Voir les deux fins du récit.', () => SAVE.chasse.recit && Object.keys(SAVE.chasse.recit.fins).length === 2],
