@@ -211,10 +211,38 @@ img.mineral { width: 72px; height: 72px; flex: none; } .fiche { display: flex; g
 /* ---- Écran allégé ---- */
 .achasse.epure #chBut, .achasse.epure #chVie > div:not(.etat), .achasse.epure #chArme span { display: none; }
 .achasse.epure #chVie { width: 130px; background: rgba(26,28,44,.6); }
-.achasse.epure #chDoigt > .pxb { opacity: .62; }
+.achasse.epure #chDoigt > .pxb { opacity: .85; }
 .achasse.minimal #chVie { background: none; border-color: transparent; box-shadow: none; }
 .achasse.minimal #chVie .etat, .achasse.minimal #chVie i.souffle, .achasse.minimal #chArme small { display: none; }
 .achasse.minimal #chArme { background: none; border-color: transparent; box-shadow: none; }
 .achasse.minimal:not(.annonce) #msg { visibility: hidden; }
 .achasse.minimal #chDoigt > .pxb { opacity: .34; }
 .achasse.minimal #chDoigt > .d-feu { opacity: .55; }
+
+/* ---- Navigateur de téléphone : pas de zoom ; en paysage, moins de boutons et tout plus petit ---- */
+* { touch-action: manipulation; }
+.achasse, .achasse #vue, .achasse #calque, .achasse #chDoigt .pxb { touch-action: none; }
+@media (pointer: coarse) {
+  #chDoigt > .d-pause, #chDoigt > .d-plus { width: 58px; height: 38px; }
+  #chDoigt > .d-plus { top: 108px; }
+  #chInvite { font-size: 12px; padding: 6px 10px; }
+  .achasse.epure #chVie { width: 112px; padding: 3px 7px; }
+  .achasse.epure #chVie .etat { font-size: 12px; } .achasse.epure #chVie .ic.gros { width: 18px; height: 18px; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  #chDoigt > .pxb { width: 54px; height: 54px; font-size: 10px; }
+  #chDoigt > .d-feu { width: 80px; height: 80px; font-size: 14px; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-vise { right: calc(100px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-esquive { right: calc(162px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-recharge { right: calc(18px + env(safe-area-inset-right)); bottom: calc(100px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-bas { right: calc(90px + env(safe-area-inset-right)); bottom: calc(72px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-arme2 { right: calc(154px + env(safe-area-inset-right)); bottom: calc(70px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-pause, #chDoigt > .d-plus { width: 54px; height: 34px; top: 54px; border-radius: 8px; }
+  #chDoigt > .d-pause { right: calc(8px + env(safe-area-inset-right)); } #chDoigt > .d-plus { right: calc(68px + env(safe-area-inset-right)); }
+  #chArme { left: 40%; padding: 2px 8px; } #chArme b { font-size: 17px; }
+  #chInvite { left: 38%; bottom: calc(50px + env(safe-area-inset-bottom)); max-width: 32vw; }
+  #chBut { top: 36px; } #chVie { top: 100px; }
+  .achasse.epure #chVie { top: 40px; }
+  .achasse #msg { top: 48px; max-width: 40vw; }
+}
+#chPlus .pxb { font-size: 12px; padding: 4px; }

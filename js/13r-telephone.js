@@ -36,11 +36,14 @@ let images = 0, depuis = 0;
 
 // ---- Alléger l'écran : complet, épuré, minimal ----
 const NOMS_ECRAN = ['Affichage complet', 'Affichage épuré', 'Affichage minimal'];
-const niveauEcran = () => clamp(+OPT.ecran || 0, 0, 2);
+const niveauEcran = () => +OPT.aff >= 0 ? clamp(+OPT.aff, 0, 2) : auDoigt() ? 1 : 0; // au doigt, épuré tant qu'on n'a rien choisi
 function appliqueEcran() { const n = niveauEcran(); document.body.classList.toggle('epure', n > 0); document.body.classList.toggle('minimal', n > 1); }
 let finAnnonce = 0;
 function changeEcran() {
-  OPT.ecran = (niveauEcran() + 1) % 3; appliqueEcran(); save(); say(NOMS_ECRAN[niveauEcran()], 1.6);
+  OPT.aff = (niveauEcran() + 1) % 3; appliqueEcran(); save(); say(NOMS_ECRAN[niveauEcran()], 1.6);
   document.body.classList.add('annonce'); clearTimeout(finAnnonce); finAnnonce = setTimeout(() => document.body.classList.remove('annonce'), 1600);
 }
 appliqueEcran();
+
+// ---- Navigateur de téléphone : ni zoom au double tapotement, ni pincement pendant qu'on joue ----
+for (const t of ['dblclick', 'gesturestart']) document.addEventListener(t, e => e.preventDefault(), { passive: false });

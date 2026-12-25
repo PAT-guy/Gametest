@@ -318,11 +318,11 @@ const P = {
     if (bad.length) throw new Error('équipe : ' + bad.join(' | '));
   },
   async telephone(p) { // boutons à l'écran, sans chevauchement, dans les trois formats ; glisser sur Tirer oriente
-    await p.tap('#mChasse'); await p.tap('#ong_chasse'); await p.tap('#chGo'); await p.waitForFunction(() => phase === 'chasse' && CH); await p.waitForTimeout(500); await p.evaluate(() => document.fullscreenElement ? document.exitFullscreen() : 0); await p.waitForTimeout(200);
+    await p.evaluate(() => { document.documentElement.requestFullscreen = null; }); await p.tap('#mChasse'); await p.tap('#ong_chasse'); await p.tap('#chGo'); await p.waitForFunction(() => phase === 'chasse' && CH); await p.waitForTimeout(500); await p.evaluate(() => document.fullscreenElement ? document.exitFullscreen() : 0); await p.waitForTimeout(200);
     const bad = [];
-    for (const [w, h] of [[390, 664], [750, 342], [667, 375], [844, 390]]) {
+    for (const [w, h] of [[390, 664], [750, 342], [667, 375], [844, 390], [844, 280]]) {
       await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250);
-      bad.push(...await p.evaluate(() => { const o = [], R = [...document.querySelectorAll('#chDoigt > .pxb, #chArme, #chBut, #chVie')].map(e => [e.dataset.c || e.id, e.getBoundingClientRect()]);
+      bad.push(...await p.evaluate(() => { const o = [], R = [...document.querySelectorAll('#chDoigt > .pxb, #chArme, #chBut, #chVie')].filter(e => getComputedStyle(e).display !== 'none').map(e => [e.dataset.c || e.id, e.getBoundingClientRect()]);
         for (const [n, r] of R) if (!r.width || r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) o.push(n + ' hors écran ' + innerWidth);
         for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const a = R[i][1], b = R[j][1], x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (x > 8 && y > 8) o.push(R[i][0] + ' sur ' + R[j][0] + ' ' + innerWidth); }
         return o; }));
@@ -331,7 +331,7 @@ const P = {
       const y = CH.yaw, n = CH.tirs; ev('pointerdown', 500); stepChasse(0.05, { x: 0, y: 0 }); ev('pointermove', 440); if (CH.yaw === y) o.push('le regard ne suit pas le doigt'); ev('pointerup', 440); if (gachette) o.push('gâchette coincée');
       $('chDoigt').querySelector('[data-c=plus]').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, bubbles: true })); if (!$('chPlus').offsetParent && getComputedStyle($('chPlus')).display === 'none') o.push('menu Plus');
       for (const k of ['bas', 'moyen', 'haut']) { OPT.qual = k; appliqueQualite(); if (sun.castShadow !== (k !== 'bas')) o.push('qualité ' + k); } OPT.qual = 'auto'; appliqueQualite();
-      const vu = i => getComputedStyle($(i)).display !== 'none'; for (const n of [1, 2, 0]) { changeEcran(); drawChasse(0.05); if (niveauEcran() !== n || vu('chBut') !== (n === 0) || !vu('chArme') || document.body.classList.contains('minimal') !== (n === 2)) o.push('écran ' + n); } return o; });
+      const vu = i => getComputedStyle($(i)).display !== 'none'; for (const n of [2, 0, 1]) { changeEcran(); drawChasse(0.05); if (niveauEcran() !== n || vu('chBut') !== (n === 0) || !vu('chArme') || document.body.classList.contains('minimal') !== (n === 2)) o.push('écran ' + n); } return o; });
     bad.push(...q); if (bad.length) throw new Error('téléphone : ' + bad.join(' | '));
   },
   async geologie(p, shot) { // coupes exactes, questions, carnet, sol, flore
