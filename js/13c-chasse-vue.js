@@ -62,15 +62,59 @@ function poseCamp() {
 // ---- L'arme vue à la première personne ----
 let bras = null, brasBout = null, brasMire = -0.07;
 function faitBras(id) {
-  if (bras) scene.remove(bras); const A = armeDe(id), { M, part } = kit(), g = new THREE.Group(), { L, mire, mains, axe } = piecesArme(A, g, part, M); brasMire = -mire - 0.004;
+  if (bras) scene.remove(bras); const A = armeDe(id), { M, part } = kit(), g = new THREE.Group(), { L, mire, mains, axe, mob } = piecesArme(Object.assign({}, A, { anime: true }), g, part, M); brasMire = -mire - 0.004;
   // Mains : paume, quatre doigts repliés, pouce ; poignet, puis manche retroussée avec son ourlet.
   const peau = LOOK.skin, main = ([x, y, z], s, ex, ey, ez) => {
     const P = (k, d = 0) => [lerp(x, ex, k), lerp(y, ey, k) + d, lerp(z, ez, k)], G = (Q, c, o) => gaine(part, M, g, Q, c, Object.assign({ N: 8, sub: 2 }, o));
     G([[...P(0.0, -0.004), 0.03, 0.024], [...P(0.1), 0.031, 0.027], [...P(0.2), 0.025, 0.024], [...P(0.42), 0.036, 0.036]], (k, t, q, i, j) => grain(i, j) < 0.25 ? ton(peau, 0.92) : peau, { N: 10 }); for (let i = 0; i < 4; i++) { const d = (i - 1.5) * 0.0175; G([[x + s * 0.024, y - 0.004, z + d, 0.0085, 0.0085], [x + s * 0.034, y + 0.018, z + d + 0.003, 0.008, 0.008], [x + s * 0.022, y + 0.037, z + d + 0.004, 0.007, 0.007], [x + s * 0.004, y + 0.04, z + d + 0.004, 0.0055, 0.0055]], i % 2 ? peau : ton(peau, 0.95), { N: 6 }); }
     G([[x - s * 0.018, y + 0.002, z - 0.012, 0.0105, 0.0105], [x - s * 0.031, y + 0.022, z + 0.006, 0.0092, 0.0092], [x - s * 0.026, y + 0.034, z + 0.028, 0.0075, 0.0075]], ton(peau, 0.97), { N: 6 }); G([[...P(0.36), 0.05, 0.05], [...P(0.4), 0.056, 0.056], [...P(0.44), 0.051, 0.051]], ton(LOOK.shirt, 0.8), { N: 10 }); G([[...P(0.42), 0.05, 0.05], [...P(0.6), 0.057, 0.06], [...P(1), 0.074, 0.076]], (k, t, q, i, j) => grain(i, j) < 0.25 ? ton(LOOK.shirt, 0.88) : LOOK.shirt, { N: 10 });
   };
-  main(mains[0], -1, -0.16, -0.34, -0.34); main(mains[1], 1, 0.3, -0.4, 0.02);
-  const m = new THREE.Mesh(mergeMeshes(g.children), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false })); bras = new THREE.Group(); m.rotation.y = Math.PI; bras.add(m); brasBout = new THREE.Vector3(0, axe, -L); bras.rotation.order = 'YXZ'; scene.add(bras);
+  const mainD = newGroup(0, 0, 0, g), mainG = newGroup(0, 0, 0, g), poser = (m, fn) => { const av = g.children.length; fn(); g.children.slice(av).forEach(c => m.add(c)); };
+  poser(mainD, () => main(mains[0], -1, -0.16, -0.34, -0.34)); poser(mainG, () => main(mains[1], 1, 0.3, -0.4, 0.02));
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false }), fond = n => { const l = n.children.filter(c => c.isMesh); if (!l.length) return; const f = new THREE.Mesh(mergeMeshes(l), mat); l.forEach(c => n.remove(c)); n.add(f); };
+  const m = new THREE.Group(), mobiles = { mainD: { a: mainD }, mainG: { a: mainG } }; for (const k in mob) { fond(mob[k].b); mobiles[k] = mob[k]; } fond(mainD); fond(mainG); fond(g); m.add(g);
+  bras = new THREE.Group(); m.rotation.y = Math.PI; bras.add(m); for (const k in mobiles) mobiles[k].base = mobiles[k].a.position.clone(); bras.userData = { mobiles, gun: A.gun }; brasBout = new THREE.Vector3(0, axe, -L); bras.rotation.order = 'YXZ'; scene.add(bras);
+}
+
+// ---- Les pièces qui bougent : verrou, pompe, levier, barillet, chargeur, corde, et les étuis ----
+const etuis = [], pointe = (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d, t)); // monte entre a et b, redescend entre c et d
+function etui(n = 1, gros) { // le laiton part à droite, tombe et reste un instant
+  if (!bras || !bras.visible || etuis.length > 24) return;
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(Box(0.009, 0.009, gros ? 0.034 : 0.024), new THREE.MeshLambertMaterial({ color: CH.A.gun === 'pompe' ? 0xc4452e : 0xc89a3a, fog: false }));
+    m.position.set(0.035, 0.015, -0.3).applyMatrix4(bras.matrixWorld);
+    const v = new THREE.Vector3(1.1 + Math.random() * 0.6, 0.9 + Math.random() * 0.5, 0.25 - Math.random() * 0.4).applyQuaternion(CP.quaternion);
+    scene.add(m); etuis.push({ m, v, t: 0.9 });
+  }
+}
+function videEtuis() { for (const e of etuis) scene.remove(e.m); etuis.length = 0; }
+function stepEtuis(dt) { for (let i = etuis.length - 1; i >= 0; i--) { const e = etuis[i]; e.v.y -= 6.5 * dt; e.m.position.addScaledVector(e.v, dt); e.m.rotation.x += dt * 14; e.m.rotation.z += dt * 9; if ((e.t -= dt) <= 0) { scene.remove(e.m); e.m.geometry.dispose(); e.m.material.dispose(); etuis.splice(i, 1); } } }
+function animeArme(dt) {
+  const A = CH.A, M = bras.userData.mobiles, gun = bras.userData.gun, T = CH.cd > 0 && CH.tirs ? clamp(1 - CH.cd / A.cd, 0, 1) : 1, R = CH.rec > 0 ? clamp(1 - CH.rec / A.rec, 0, 1) : -1;
+  for (const k in M) { M[k].a.position.copy(M[k].base); M[k].a.rotation.set(0, 0, 0); M[k].a.visible = true; }
+  const bouge = (k, x, y, z) => { if (M[k]) { M[k].a.position.x += x; M[k].a.position.y += y; M[k].a.position.z += z; } };
+  const neuf = CH.tirs !== CH.tirsVus; if (neuf) { CH.tirsVus = CH.tirs; CH.ejecte = false; CH.tours = (CH.tours || 0) + 1; }
+  const ejecte = (quand, n, gros) => { if (!CH.ejecte && T >= quand && CH.tirs) { CH.ejecte = true; etui(n, gros); } };
+  // le rechargement s'entend : la même horloge fait bouger les mains
+  if (R >= 0) { const q = pointe(R, 0.08, 0.25, 0.7, 0.9), tac = Math.abs(Math.sin(R * 22)) * q;
+    if (gun === 'ar' || gun === 'ak') { bouge('chargeur', 0, -0.22 * pointe(R, 0.12, 0.3, 0.52, 0.72), 0); if (M.chargeur) M.chargeur.a.visible = R < 0.34 || R > 0.48; bouge('mainG', 0.02 * q, -0.17 * pointe(R, 0.12, 0.3, 0.52, 0.72), -0.16 * q); }
+    else if (gun === 'express') { if (M.canons) M.canons.a.rotation.x = 0.55 * q; bouge('mainG', 0, -0.2 * q, -0.02 * q); if (!CH.vide && R > 0.25) { CH.vide = true; etui(2, true); } }
+    else if (gun === 'revolver') { bouge('barillet', 0.045 * q, -0.012 * q, 0); if (M.barillet) M.barillet.a.rotation.z = R * 14; bouge('mainG', 0.02 * q, -0.04 * q, 0.05 * q); if (!CH.vide && R > 0.3) { CH.vide = true; etui(Math.min(6, A.mag)); } }
+    else if (gun === 'arbalete') { bouge('mainD', 0, 0.02 * tac, -0.12 * pointe(R, 0.1, 0.45, 0.55, 0.75)); }
+    else if (gun === 'pompe') { bouge('mainG', 0.03 * q, -0.07 * tac, -0.22 * q); }
+    else { if (M.culasse) { M.culasse.a.rotation.z = -1.0 * q; bouge('culasse', 0, 0, -0.075 * q); } bouge('mainD', -0.02 * tac, 0.05 * q, 0.05 * q + 0.03 * tac); }
+  } else CH.vide = false;
+  // entre deux coups : le mécanisme fait son travail
+  if (T < 1 && R < 0) {
+    if (gun === 'fusil' || gun === 'lunette' || gun === 'aiguille') { const tourne = pointe(T, 0.22, 0.34, 0.74, 0.86), tire = pointe(T, 0.34, 0.5, 0.58, 0.74); if (M.culasse) { M.culasse.a.rotation.z = -1.0 * tourne; bouge('culasse', 0, 0, -0.075 * tire); } bouge('mainD', -0.012 * tourne, 0.075 * tourne, 0.16 * tourne - 0.07 * tire); if (gun !== 'aiguille') ejecte(0.48, 1); }
+    else if (gun === 'pompe') { const q = pointe(T, 0.2, 0.45, 0.55, 0.82); bouge('pompe', 0, 0, -0.095 * q); bouge('mainG', 0, 0, -0.095 * q); ejecte(0.45, 1, true); }
+    else if (gun === 'levier') { const q = pointe(T, 0.18, 0.45, 0.55, 0.85); if (M.levier) M.levier.a.rotation.x = -0.75 * q; bouge('mainD', 0, -0.06 * q, -0.025 * q); ejecte(0.45, 1); }
+    else if (gun === 'revolver') { if (M.barillet) M.barillet.a.rotation.z = (CH.tours - 1 + smooth(0.05, 0.4, T)) * 6.283 / Math.max(5, A.mag); }
+    else if (gun === 'ar' || gun === 'ak') ejecte(0.05, 1);
+    else if (gun === 'arbalete') bouge('mainD', 0, 0, 0);
+  }
+  if (gun === 'arbalete') { const tendue = R < 0 ? CH.mag > 0 && !(T < 1) : R > 0.45; if (M.corde) M.corde.a.visible = tendue; if (M.detendue) M.detendue.a.visible = !tendue; if (M.carreau) M.carreau.a.visible = R < 0 ? CH.mag > 0 && T >= 0.6 : R > 0.7; }
+  else if (M.detendue) M.detendue.a.visible = false;
 }
 
 // ---- Caméra ----
@@ -93,13 +137,14 @@ function placeChasse(dt) {
   }
   CP.position.copy(_co); if (h.alive) CP.lookAt(_co.x + d.x, _co.y + d.y, _co.z + d.z); else CP.lookAt(h.x, h.y + 0.5, h.z);
   CP.clearViewOffset(); reglePersp(fovNow); CP.updateMatrixWorld();
-  stepLumieres(); if (MAP > 60) suisOmbre(h.x, h.z); camTarget.set(h.x, 0, h.z); viewH = 30; // sert à l'atténuation des sons
+  stepEtuis(dt); stepLumieres(); if (MAP > 60) suisOmbre(h.x, h.z); camTarget.set(h.x, 0, h.z); viewH = 30; // sert à l'atténuation des sons
   const m = h.mesh; if (m) { const vu = v === 3; m.traverse(o => { if (o.isMesh) { o.material.colorWrite = vu; o.material.depthWrite = vu; } }); }
   if (bras) {
     bras.visible = v === 1 && h.alive && !(A.lunette && CH.visK > 0.6); const k = CH.visK, r = CH.rec > 0 ? Math.sin(clamp(CH.rec / A.rec, 0, 1) * Math.PI) : 0, c = CH.court ? 1 : 0; CH.courK = lerp(CH.courK || 0, c, Math.min(1, dt * 9));
     const kick = clamp((CH.cd - A.cd + 0.16) / 0.16, 0, 1);
-    _cb.set(lerp(0.19, 0, k) + Math.sin(CH.pasC * 0.5) * 0.012 * (1 - k), lerp(-0.18, brasMire, k) - Math.abs(bob) * 0.4 - r * 0.2 - CH.courK * 0.07, lerp(-0.4, -0.3, k) + kick * 0.09).applyQuaternion(CP.quaternion);
-    bras.position.copy(CP.position).add(_cb); bras.quaternion.copy(CP.quaternion); bras.rotateX(kick * 0.09 - r * 0.7 - CH.courK * 0.25); bras.rotateY(lerp(0.05, 0, k) + CH.courK * 0.55); bras.rotateZ(r * 0.35); bras.updateMatrixWorld(true);
+    _cb.set(lerp(0.19, 0, k) + Math.sin(CH.pasC * 0.5) * 0.012 * (1 - k), lerp(-0.18, brasMire, k) - Math.abs(bob) * 0.4 - r * 0.015 - CH.courK * 0.07, lerp(-0.4, -0.3, k) + kick * 0.09).applyQuaternion(CP.quaternion);
+    animeArme(dt);
+    bras.position.copy(CP.position).add(_cb); bras.quaternion.copy(CP.quaternion); bras.rotateX(kick * 0.09 - r * 0.1 - CH.courK * 0.25); bras.rotateY(lerp(0.05, 0, k) + CH.courK * 0.55); bras.rotateZ(r * 0.5); bras.updateMatrixWorld(true);
   }
   for (const o of decorLoin) if (o.userData.ciel) { o.position.set(CP.position.x, 0, CP.position.z); }
 }
@@ -210,7 +255,7 @@ let onglet = 'recit', cleSalon = '';
 function installeSalon() { // le chasseur pose devant son camp, sur la carte choisie
   const cle = REG.carte + REG.meteo; if (cle !== cleSalon || !salon) { clearAll(); gameMode = 'chasse'; CH = null; rendSoleil(); applyMap({ map: REG.carte }); setWeather(REG.meteo); postMat.uniforms.fog.value = 0; const c = campPos(); salon = { camp: { x: c[0], z: c[1] }, rot: 0, mesh: null }; faitLointain(); poseCamp(); cleSalon = cle; for (const L of [trees, grass]) for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i].x - c[0], L[i].z - c[1] + 6) < 11) { L === trees ? oteArbre(L[i]) : scene.remove(L[i].m); L.splice(i, 1); } }
   sun.position.set(-12, 34, -34); // de face, pour voir le personnage
-  if (salon.mesh) scene.remove(salon.mesh); if (bras) { scene.remove(bras); bras = null; } const m = salon.mesh = onglet === 'armes' ? maquetteArme(armeDe(REG.arme, cfgVue(REG.arme))) : heroMesh(), x = salon.camp.x + 0.5, z = salon.camp.z - 5; m.position.set(x, floorY(x, z) + (m.userData.maquette ? 1.45 : 0), z); m.rotation.y = Math.PI + 0.35; scene.add(m);
+  if (salon.mesh) scene.remove(salon.mesh); videEtuis(); if (bras) { scene.remove(bras); bras = null; } const m = salon.mesh = onglet === 'armes' ? maquetteArme(armeDe(REG.arme, cfgVue(REG.arme))) : heroMesh(), x = salon.camp.x + 0.5, z = salon.camp.z - 5; m.position.set(x, floorY(x, z) + (m.userData.maquette ? 1.45 : 0), z); m.rotation.y = Math.PI + 0.35; scene.add(m);
 }
 function stepSalon(dt) {
   const m = salon.mesh, p = $('page').getBoundingClientRect(), large = innerWidth > 720; salon.rot += dt; if (m.userData.maquette) { m.rotation.y = Math.PI / 2 + Math.sin(salon.rot * 0.5) * 0.45; m.rotation.x = 0; } else { m.rotation.y = Math.PI + 0.3 + Math.sin(salon.rot * 0.5) * 0.7; const ud = m.userData; ud.head.rotation.y = Math.sin(salon.rot * 0.9) * 0.25; }
@@ -266,5 +311,5 @@ function montreFin(r) {
   on('chGeode', () => { $('chasse').style.display = 'none'; salon = null; showChasse('geode'); }); on('chMenu', quitteChasse); on('chPrep', () => { $('chasse').style.display = 'none'; salon = null; showChasse(ch || r.contrat === 'apprendre' ? 'recit' : 'chasse'); }); on('chRe', demarreChasse);
 }
 function quitteChasse() { // rend l'écran et la caméra au reste du jeu
-  if (document.exitPointerLock && document.pointerLockElement) { verrou = false; document.exitPointerLock(); } rendReglages(); fermeSalon(); if (bras) { scene.remove(bras); bras = null; } campObj.forEach(m => scene.remove(m)); campObj = []; retireLointain(); CH = null; phase = 'menu'; $('chasse').style.display = 'none'; $('guide').style.display = 'none'; document.body.classList.remove('achasse'); vueCam = camera; postMat.uniforms.persp.value.set(0, 0, 0); mapReady = false; showMenu(); // showMenu remet la météo, donc le fond
+  if (document.exitPointerLock && document.pointerLockElement) { verrou = false; document.exitPointerLock(); } rendReglages(); fermeSalon(); videEtuis(); if (bras) { scene.remove(bras); bras = null; } campObj.forEach(m => scene.remove(m)); campObj = []; retireLointain(); CH = null; phase = 'menu'; $('chasse').style.display = 'none'; $('guide').style.display = 'none'; document.body.classList.remove('achasse'); vueCam = camera; postMat.uniforms.persp.value.set(0, 0, 0); mapReady = false; showMenu(); // showMenu remet la météo, donc le fond
 }

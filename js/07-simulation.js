@@ -266,6 +266,13 @@ function step(dt) {
 function stepCorpse(u, dt) {
   u.dead += dt; const m = u.mesh; if (!m) return;
   if (u.def.trap) { m.visible = false; return; }
+  if (u.ud.cou) {
+    const k = Math.min(1, u.dead / dureeMort(u)), g = u.def.waterOnly ? WATER_Y + 0.1 : floorY(u.x, u.z);
+    if (!(u.capt && u.an && u.an.couche > 0.99)) animMort(u, k, g);
+    if (k >= 0.95 && !u.thud) { u.thud = true; dust(u.x, u.z, isBig(u) ? 14 : 4); if (isBig(u)) { shake = Math.max(shake, 0.5); snd('pas', u.x, u.z, 1.5); } }
+    if (u.dead > 25) { m.position.y -= (u.dead - 25) * 0.3; if (u.dead > 32) m.visible = false; }
+    m.userData.mat.emissive.setHex(0); return;
+  }
   const k = Math.min(1, u.dead * (isBig(u) ? 1.3 : 2.5)), e = k * k;
   if (u.def.building || u.def.wall) m.scale.y = Math.max(0.15, 1 - e);
   else if (u.def.team === 'hunters' && u.def.radius > 0.9) { m.rotation.z = e * 0.35 * u.fallSide; m.userData.mat.color.setHex(0x55555a); if (u.dead < 6 && Math.random() < dt * 6) puff(m.position.x, m.position.y + 1, m.position.z, 0x4a4a52, 1); }
@@ -458,7 +465,7 @@ function meleeTry(u, t) { if (u.cool <= 0 && hyp(u, t) <= u.def.range + t.def.ra
 
 // ---- Pose et animation ----
 function pose(u, dt) {
-  const def = u.def, t = u.target;
+  const def = u.def, t = u.target; u.dtPose = dt;
   if (def.fly) {
     const dive = !def.hover && t && t.alive && hyp(u, t) < def.range + t.def.radius + 4;
     const want = floorY(u.x, u.z) + (def.hover ? (u.landed > 0 ? 0 : def.fly) : dive ? 1.3 : def.fly);
@@ -473,6 +480,7 @@ function pose(u, dt) {
   if (u.stunT > 0) m.rotation.z = Math.sin(time * 14) * 0.08; else m.rotation.z = 0;
   m.position.set(u.x, y, u.z); m.rotation.y = u.rot; m.rotation.x = rx;
   u.phase += dt * (2 + u.speedNow * 2.2);
+  if (ud.cou) { animDino(u, dt, m, u.y + (u.dash && u.dash.jump ? Math.sin(clamp(1 - u.dash.t / u.dash.t0, 0, 1) * 3.14) * 2 : 0)); suitePose(u); return; }
   const amp = Math.min(0.7, u.speedNow * 0.24);
   for (let i = 0; i < ud.legs.length; i++) ud.legs[i].rotation.x = Math.sin(u.phase) * amp * ((ud.quad ? i === 0 || i === 3 : i === 0) ? 1 : -1);
   const run = Math.min(1, u.speedNow * 0.4), idle = time * 0.7 + u.phase * 0.02 + u.x;
@@ -483,6 +491,10 @@ function pose(u, dt) {
   for (const w of ud.wings) w.g.rotation.z = w.side * Math.sin(u.phase * 2.2) * 0.7;
   ud.segs.forEach((s, i) => { s.position.x = Math.sin(u.phase * 1.2 - i * 0.7) * 0.35 * (i / 4 + 0.3); });
   if (ud.rotor) ud.rotor.rotation.y += dt * (u.landed > 0 ? 4 : 26);
+  suitePose(u);
+}
+function suitePose(u) { // pas lourds, poussière et éclat des coups
+  const def = u.def, ud = u.ud, dt = u.dtPose || 0.016;
   if (u.speedNow > 0.2 && !def.fly && !def.waterOnly) { u.stepD += u.speedNow * dt; if (u.stepD > 1.1 + def.radius * 0.7) { u.stepD = 0; if (isBig(u)) { snd('pas', u.x, u.z, 0.35 + def.radius * 0.18); dust(u.x, u.z, 3); if (def.boss) shake = Math.max(shake, 0.25); } else if (u.speedNow > 1.6 || inWaterAt(u.x, u.z)) dust(u.x, u.z, 1); } }
   u.flash -= dt; ud.mat.emissive.setHex(u.flash > 0 ? 0x884444 : u.shellT > 0 ? 0x223344 : 0);
 }

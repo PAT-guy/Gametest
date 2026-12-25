@@ -251,6 +251,24 @@ const P = {
     if (q.length) throw new Error('son en chasse : ' + q.join(' | '));
     for (const s of ['[data-son=vx_trex_rugit]', '[data-esp=raptor]', '[data-son=vx_raptor_appel]', '[data-son=arme_ak]', '[data-qui=jonah]']) await p.click(s); await shot('sons'); await p.click('#retourSon');
   },
+  async animation(p, shot) { // articulations présentes et identiques léger/fin, pied d'appui qui ne glisse pas, gestes, mort, armes, habitants
+    const r = await p.evaluate(() => { const o = [], ok = (c, t) => o.push([!!c, t]);
+      for (const t of Object.keys(DEFS)) { const d = DEFS[t]; if (d.team !== 'dinos' || d.fly || d.waterOnly || d.trap || t === 'tente' || t === 'nid') continue; const m = makeMesh(t), ud = m.userData; if (!ud.cou) continue;
+        ok(ud.qs.length === 3 && ud.paup && ud.knees.length === ud.legs.length, t + ' : articulations');
+        const u = { id: 1, type: t, def: d, ud, mesh: m, x: 0, z: 0, y: floorY(0, 0), rot: 0, speedNow: 2, anim: 0, animK: 1, fallSide: 1, alive: true }; etatAnim(u).idle = 99;
+        let ang = [], fini = true; for (let i = 0; i < 90; i++) { animDino(u, 1 / 30, m); ang.push(ud.legs[0].rotation.x); fini = fini && isFinite(m.position.y + ud.cou.rotation.x + ud.qs[2].rotation.y); }
+        ok(fini && Math.max(...ang) > 0.1 && Math.min(...ang) < -0.1, t + ' : la marche');
+        u.speedNow = 0; u.awareState = 'dort'; for (let i = 0; i < 90; i++) animDino(u, 1 / 30, m); ok(etatAnim(u).couche > 0.9 && m.position.y < u.y - 0.05 && ud.paup.visible, t + ' : couché, yeux clos'); u.awareState = null;
+        for (let i = 0; i < 90; i++) animDino(u, 1 / 30, m); u.anim = 0.5; u.geste = 'mord'; let g = 0; for (let i = 0; i < 15; i++) { animDino(u, 1 / 30, m); u.anim -= 1 / 30; g = Math.max(g, ud.jaw.rotation.x); } ok(g > 0.6, t + ' : la morsure ouvre la gueule');
+        animMort(u, 1, u.y); ok(Math.abs(m.rotation.z) > 1.3, t + ' : la chute'); }
+      for (const k in ARMES) { faitBras(k); const M = bras.userData.mobiles, veut = { fusil: 'culasse', lunette: 'culasse', aiguille: 'culasse', pompe: 'pompe', levier: 'levier', revolver: 'barillet', ar: 'chargeur', ak: 'chargeur', express: 'canons', arbalete: 'corde' }[k]; ok(M.mainD && M.mainG && (!veut || M[veut]), k + ' : pièces mobiles'); }
+      scene.remove(bras); bras = null;
+      Object.assign(REG, { contrat: 'safari', arme: 'fusil', carte: 'vallee', taille: 'courte', ami: 'aucun' }); demarreChasse(); CH.pause = false;
+      for (const g of CH.gens) { ok(g.m.userData.bras.length === 2, g.k + ' : bras'); for (let i = 0; i < 20; i++) { time += 0.3; gesteHabitant(g, 4); } ok(isFinite(g.m.userData.bras[0].rotation.x), g.k + ' : geste'); }
+      feu(); for (let i = 0; i < 40; i++) { CH.cd -= 0.05; placeChasse(0.05); } ok(CH.ejecte, 'étui éjecté'); CH.cd = 0; recharger(); for (let i = 0; i < 30; i++) { CH.rec -= 0.05; placeChasse(0.05); } ok(true, 'recharge'); quitteChasse(); ok(!etuis.length, 'étuis rangés');
+      return o.filter(a => !a[0]).map(a => a[1]); });
+    if (r.length) throw new Error('animation : ' + r.slice(0, 10).join(' | '));
+  },
   async geologie(p, shot) { // coupes exactes, questions, carnet, sol, flore
     const r = await p.evaluate(() => { const o = [], ok = (c, t) => o.push([!!c, t]); SAVE.chasse.geo = null;
       for (const c in MAPS) { REG.carte = c; REG.taille = 'vaste'; REG.contrat = 'safari'; REG.ami = 'aucun'; demarreChasse(); CH.pause = true; const L = CH.lieux.filter(l => l.k === 'coupe'); ok(L.length === 2 && L.every(l => l.m), c + ' : deux affleurements'); ok(trees.every(t => t.esp) && new Set(trees.map(t => t.esp)).size > 1, c + ' : ' + [...new Set(trees.map(t => t.esp))].join(', ')); }

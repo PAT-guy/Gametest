@@ -129,9 +129,10 @@ function buildBiped(o) {
   const a = o.neckAng, nl = o.nl, nr = o.nr || bw * 0.34 + o.hw * 0.3, bz = bl * 0.92, yb = by + bh * 0.42, ez = bz + Math.sin(a) * nl, ey = yb + Math.cos(a) * nl;
   const T = (S.T || T_THERO).map(([z, y, w, h]) => [0, by + y * bh * (S.ventreBas || 1), z * bl, w * bw, h * bh]), sa = Math.sin(a) * nl, ca = Math.cos(a) * nl;
   const corps = T.concat([[0, yb + ca * 0.12, bz + sa * 0.22 + nl * 0.06, nr * 1.28, nr * 1.36], [0, yb + ca * 0.5, bz + sa * 0.52 + nl * 0.02, nr * 1.0, nr * 1.08], [0, yb + ca * 0.82, bz + sa * 0.76 - nl * 0.05, nr * 0.92, nr * 1.0], [0, ey + hh * 0.06, ez - hl * 0.04, Math.min(nr * 0.95, hw * 0.62), nr * 0.95]]);
-  gaine(part, M, g, corps, robe(o, S.motif, { L: bl }));
+  gaine(part, M, g, corps.slice(0, T.length + 1), robe(o, S.motif, { L: bl }));
+  const bc = corps[T.length], [cou, couIn] = pivot([0, bc[1], bc[2]], g); gaine(part, M, couIn, corps.slice(T.length), robe(o, S.motif, { L: bl }));
   const tail = newGroup(0, by + bh * 0.22, -bl * 0.85, g), Q = [[0, tl * 0.1, -tl, 0.02, 0.02], [0, tl * 0.06, -tl * 0.78, bw * 0.08, bh * 0.1], [0, tl * 0.02, -tl * 0.52, bw * 0.18, bh * 0.21], [0, -0.01 * tl, -tl * 0.26, bw * 0.34, bh * 0.4], [0, -bh * 0.02, -tl * 0.08, bw * 0.48, bh * 0.56], [0, 0, bl * 0.12, bw * 0.5, bh * 0.6]];
-  gaine(part, M, tail, Q, robe(o, S.motif, { L: bl, dz: -bl * 0.85 }), { N: FIN ? 12 : 8 });
+  for (const bout of [Q.slice(0, 2), Q.slice(1, 4), Q.slice(3)]) gaine(part, M, tail, bout, robe(o, S.motif, { L: bl, dz: -bl * 0.85 }), { N: FIN ? 12 : 8 });
   const head = newGroup(0, ey, ez, g), X = { part, M, g, tail, head, o, bw, bh, bl, by, lh, tl, hw, hh, hl, bras: {} };
   const surDos = (P, k) => { const i = Math.min(P.length - 2, Math.floor(k * (P.length - 1))), f = k * (P.length - 1) - i, A = P[i], B = P[i + 1], y = A[1] + (B[1] - A[1]) * f, z = A[2] + (B[2] - A[2]) * f, h = A[4] + (B[4] - A[4]) * f, w = A[3] + (B[3] - A[3]) * f, d = Math.hypot(B[1] - A[1], B[2] - A[2]) || 1; return [y + h * (B[2] - A[2]) / d, z - h * (B[1] - A[1]) / d, w]; };
   X.dos = k => surDos(corps, 0.97 - k * 0.92); X.dosQ = k => surDos(Q, 0.9 - k * 0.88); if (S.tete) head.scale.setScalar(S.tete);
@@ -149,19 +150,21 @@ function buildBiped(o) {
   if (o.scutes) echine(X, FIN ? 20 : 9, 0.13, ton(o.dark, 0.72)); if (o.spikes) echine(X, FIN ? 16 : 9, 0.32, o.acc);
   if (o.scar) [0, 1, 2].forEach(i => { const z = bl * (0.18 - i * 0.13), w = interp(T.map(r => [r[2], 0, 0, r[3]]), z, 3); gaine(part, M, g, [[w * 0.9, by + bh * 0.42, z - bl * 0.06, 0.008, 0.01], [w * 1.0, by + bh * 0.12, z, 0.02, 0.035], [w * 0.98, by - bh * 0.22, z + bl * 0.05, 0.008, 0.01]], mel(o.belly, 0xc4452e, 0.35), { N: 5, sub: 2 }); });
   // pattes : cuisse, jambe avec mollet, métatarse dressé, trois doigts à coussinets, ergot
-  const legs = [], knees = [], tw = (0.2 * o.lw + bw * 0.12) * (S.cuisse || 1);
+  const legs = [], knees = [], chev = [], tw = (0.2 * o.lw + bw * 0.12) * (S.cuisse || 1);
   for (const s of [-1, 1]) {
     const hip = newGroup(s * bw * 0.6, lh, -bl * 0.12, g), kn = newGroup(0, -lh * 0.4, lh * 0.16, hip), cp = (k, t, sd, i, j) => { const c = sd === s ? (S.motif && k < 0.7 && S.motif(k * 0.45 + 0.1, 0.5) && t < 2.2 ? mel(o.skin, o.mark === undefined ? o.dark : o.mark, 0.6) : o.skin) : mel(o.skin, o.belly, 0.45); return grain(i + 5, j) < 0.2 ? ton(c, 0.86) : c; }, bas = (k, t, sd, i, j) => grain(i, j + 7) < 0.3 ? ton(o.dark, 0.84) : mel(o.dark, o.skin, 0.25);
     gaine(part, M, hip, [[0, lh * 0.2, -lh * 0.03, tw * 0.42, tw * 0.85], [s * tw * 0.12, lh * 0.04, -lh * 0.01, tw * 0.82, tw * 1.5], [s * tw * 0.12, -lh * 0.14, lh * 0.05, tw * 0.84, tw * 1.36], [0, -lh * 0.31, lh * 0.125, tw * 0.58, tw * 0.86], [0, -lh * 0.43, lh * 0.165, tw * 0.38, tw * 0.48]], cp, { N: FIN ? 12 : 8 });
     gaine(part, M, kn, [[0, lh * 0.05, lh * 0.01, tw * 0.34, tw * 0.42], [0, -lh * 0.05, -lh * 0.05, tw * 0.48, tw * 0.7], [0, -lh * 0.16, -lh * 0.13, tw * 0.36, tw * 0.46], [0, -lh * 0.29, -lh * 0.225, tw * 0.25, tw * 0.28]], cp, { N: 8 });
-    gaine(part, M, kn, [[0, -lh * 0.27, -lh * 0.24, tw * 0.25, tw * 0.3], [0, -lh * 0.33, -lh * 0.215, tw * 0.23, tw * 0.23], [0, -lh * 0.46, -lh * 0.14, tw * 0.24, tw * 0.21], [0, -lh * 0.55, -lh * 0.085, tw * 0.34, tw * 0.25]], bas, { N: 8, sub: 2 });
+    const [che, pied] = pivot([0, -lh * 0.29, -lh * 0.225], kn);
+    gaine(part, M, pied, [[0, -lh * 0.27, -lh * 0.24, tw * 0.25, tw * 0.3], [0, -lh * 0.33, -lh * 0.215, tw * 0.23, tw * 0.23], [0, -lh * 0.46, -lh * 0.14, tw * 0.24, tw * 0.21], [0, -lh * 0.55, -lh * 0.085, tw * 0.34, tw * 0.25]], bas, { N: 8, sub: 2 });
     const f = Math.max(0.15, tw * 1.6), y0 = -lh * 0.6, z0 = -lh * 0.09; [-1, 0, 1].forEach(q => { const an = q * 0.42, L = f * (q ? 0.95 : 1.15), at = (k, y) => [q * f * 0.12 + Math.sin(an) * L * k, y0 + y, z0 + Math.cos(an) * L * k], sk = o.sickle && q === -s;
-      if (sk) { gaine(part, M, kn, [[...at(0, f * 0.24), f * 0.13, f * 0.13], [...at(0.35, f * 0.42), f * 0.11, f * 0.12], [...at(0.55, f * 0.55), f * 0.09, f * 0.1]], bas, { N: 6, sub: 1 }); const c = at(0.55, f * 0.55); gaine(part, M, kn, [[...c, f * 0.08, f * 0.13], [c[0], c[1] + f * 0.3, c[2] + f * 0.22, f * 0.06, f * 0.12], [c[0], c[1] + f * 0.22, c[2] + f * 0.52, f * 0.04, f * 0.07], [c[0], c[1] - f * 0.08, c[2] + f * 0.62, 0.004, 0.004]], 0xead9ac, { N: 6, sub: 2 }); return; } // griffe en faucille, tenue levée
-      gaine(part, M, kn, [[...at(0, f * 0.2), f * 0.17, f * 0.17], [...at(0.4, f * 0.17), f * 0.16, f * 0.15], [...at(0.7, f * 0.15), f * 0.13, f * 0.13], [...at(1, f * 0.12), f * 0.12, f * 0.11]], bas, { N: 6, sub: FIN ? 2 : 1 }); griffe(part, M, kn, at(0.97, f * 0.15), [Math.sin(an), -0.05, Math.cos(an)], f * 0.46, f * 0.095, o.claw ? 0xead9ac : noir, 0.55); });
-    griffe(part, M, kn, [-s * f * 0.1, y0 + f * 0.42, z0 - f * 0.08], [-s * 0.4, -0.5, -0.7], f * 0.34, f * 0.07, noir, 0.4); // ergot
-    legs.push(hip); knees.push(kn);
+      if (sk) { gaine(part, M, pied, [[...at(0, f * 0.24), f * 0.13, f * 0.13], [...at(0.35, f * 0.42), f * 0.11, f * 0.12], [...at(0.55, f * 0.55), f * 0.09, f * 0.1]], bas, { N: 6, sub: 1 }); const c = at(0.55, f * 0.55); gaine(part, M, pied, [[...c, f * 0.08, f * 0.13], [c[0], c[1] + f * 0.3, c[2] + f * 0.22, f * 0.06, f * 0.12], [c[0], c[1] + f * 0.22, c[2] + f * 0.52, f * 0.04, f * 0.07], [c[0], c[1] - f * 0.08, c[2] + f * 0.62, 0.004, 0.004]], 0xead9ac, { N: 6, sub: 2 }); return; } // griffe en faucille, tenue levée
+      gaine(part, M, pied, [[...at(0, f * 0.2), f * 0.17, f * 0.17], [...at(0.4, f * 0.17), f * 0.16, f * 0.15], [...at(0.7, f * 0.15), f * 0.13, f * 0.13], [...at(1, f * 0.12), f * 0.12, f * 0.11]], bas, { N: 6, sub: FIN ? 2 : 1 }); griffe(part, M, pied, at(0.97, f * 0.15), [Math.sin(an), -0.05, Math.cos(an)], f * 0.46, f * 0.095, o.claw ? 0xead9ac : noir, 0.55); });
+    griffe(part, M, pied, [-s * f * 0.1, y0 + f * 0.42, z0 - f * 0.08], [-s * 0.4, -0.5, -0.7], f * 0.34, f * 0.07, noir, 0.4); // ergot
+    legs.push(hip); knees.push(kn); chev.push(che);
   }
-  g.userData = { legs, knees, tail, head, jaw: X.jaw, mats, chest: o.chest || lh + bh, muzzle: V3(0, ey, ez + hl * 0.6), anat: anatomie(o, { by, bh, bw, bl, hh, hw, hl }) };
+  const qs = articule(g, head, tail, couIn, Q[3], Q[1], bc, nr), paup = paupieres(part, M, head, S, o, hw, hh, hl);
+  g.userData = { cou, qs, chev, paup, lh, legs, knees, tail, head, jaw: X.jaw, mats, chest: o.chest || lh + bh, muzzle: V3(0, ey, ez + hl * 0.6), anat: anatomie(o, { by, bh, bw, bl, hh, hw, hl }) };
   return g;
 }
 
@@ -194,6 +197,21 @@ Object.assign(ESP, {
   brachiosaurus: { R: [[-0.36, 0.3, -0.36, 0.44], [-0.14, 0.52, -0.44, 0.58], [0.08, 0.98, -0.4, 0.5], [0.3, 0.92, -0.36, 0.42], [0.48, 0.3, -0.34, 0.42], [0.74, 0.12, -0.36, 0.4], [0.94, -0.1, -0.38, 0.28]], oeil: [0.04, 0.2, 0.14], motif: MOTIF.girafe(3.2), patte: [1.05, 1.0], T: [[-1.0, -0.12, 0.42, 0.5], [-0.66, -0.08, 0.86, 0.9], [-0.25, 0.02, 1.0, 1.02], [0.15, 0.14, 1.04, 1.06], [0.5, 0.26, 0.96, 1.0], [0.78, 0.4, 0.7, 0.8]],
     plus(X) { for (const s of [-1, 1]) nez(X, s, 0.34, 0.6); echine(X, FIN ? 34 : 14, 0.05, ton(X.o.dark, 0.8)); } },
 });
+// ---- Articulations : un pivot, puis un repère qui annule le déplacement, pour garder les mêmes cotes ----
+const pivot = (p, parent) => { const a = newGroup(p[0], p[1], p[2], parent), b = newGroup(-p[0], -p[1], -p[2], a); return [a, b]; };
+function articule(g, head, tail, cou, Qa, Qb, neckFrom, nr) { // range les pièces de la queue et du cou dans leurs articulations
+  const centre = m => { m.geometry.computeBoundingBox(); const c = m.geometry.boundingBox.getCenter(V3(0, 0, 0)); return c.applyEuler(m.rotation).add(m.position); };
+  const [t2, i2] = pivot([0, Qa[1], Qa[2]], tail), [t3, i3] = pivot([0, Qb[1], Qb[2]], i2);
+  for (const m of tail.children.filter(c => c.isMesh)) { const z = centre(m).z; if (z < Qb[2]) i3.add(m); else if (z < Qa[2]) i2.add(m); }
+  const vy = head.position.y - neckFrom[1], vz = head.position.z - neckFrom[2], l2 = vy * vy + vz * vz || 1; // ce qui longe l'axe du cou bouge avec lui
+  for (const m of g.children.filter(c => c.isMesh)) { const c = centre(m), t = ((c.y - neckFrom[1]) * vy + (c.z - neckFrom[2]) * vz) / l2, q = clamp(t, 0, 1), d = Math.hypot(c.x, c.y - neckFrom[1] - vy * q, c.z - neckFrom[2] - vz * q); if (t > 0.04 && d < nr * 3.2) cou.add(m); }
+  cou.add(head); return [tail, t2, t3];
+}
+function paupieres(part, M, head, S, o, hw, hh, hl) {
+  const g = newGroup(0, 0, 0, head), [ez, ey, er] = S.oeil, r = Math.max(0.028, er * hh), x = interp(S.R, ez, 3) * hw * 0.97;
+  for (const s of [-1, 1]) { const m = part(new THREE.SphereGeometry(r * 1.2, 6, 4), M(ton(o.face || o.skin, 0.8)), s * (x - r * 0.1), ey * hh, ez * hl + r * 0.12, g); m.scale.set(0.8, 0.92, 1.05); }
+  g.visible = false; return g;
+}
 const nez = (X, s, z, y) => X.part(Box(X.hw * 0.06, X.hh * 0.11, X.hl * 0.07), X.M(0x1a1c2c), s * interp(X.R, z, 3) * X.hw * 0.9, y * X.hh, z * X.hl, X.head);
 function bosses(X, n, r) { for (let i = 0; i < n; i++) { const z = X.bl * (0.62 - grain(i, 11) * 1.4), a = (grain(i, 23) - 0.5) * 2.9, w = interp(X.C, z, 3), h = interp(X.C, z, 4), y = interp(X.C, z, 1); X.part(new THREE.DodecahedronGeometry(r * (0.7 + grain(i, 2) * 0.6), 0), X.M(ton(X.o.dark, 0.85)), Math.sin(a) * w, y + Math.cos(a) * h, z, X.g); } }
 function buildQuad(o) {
@@ -203,21 +221,24 @@ function buildQuad(o) {
   const T = (S.T || T_QUAD).map(([z, y, w, h]) => [0, by + y * bh + hump * 0.7 * Math.max(0, 1 - Math.abs(z + 0.15) * 1.6), z * bl, w * bw, h * bh + hump * 0.3 * Math.max(0, 1 - Math.abs(z + 0.15) * 1.6)]);
   const cou = [[0.14, 1.32, 1.42], [0.4, 1.1, 1.16], [0.7, 0.96, 1.0], [1, 0.84, 0.86]].map(([k, w, h]) => [0, yb + (ey - yb) * k, bz + (ez - bz) * k + bend * Math.sin(k * 3.1) + nl * 0.04, nr * w, nr * h]), corps = T.concat(cou);
   const Q = [[0, tl * drop, -tl, 0.035, 0.035], [0, tl * drop * 0.86, -tl * 0.74, bw * 0.08, bh * 0.11], [0, tl * drop * 0.55, -tl * 0.46, bw * 0.17, bh * 0.22], [0, tl * drop * 0.2, -tl * 0.2, bw * 0.31, bh * 0.4], [0, 0, bl * 0.1, bw * 0.47, bh * 0.56]];
-  gaine(part, M, g, corps, robe(o, S.motif, { L: bl })); const tail = newGroup(0, by + (S.T ? S.T[0][1] * bh : 0), -bl * 0.86, g); gaine(part, M, tail, Q, robe(o, S.motif, { L: bl, dz: -bl * 0.86 }), { N: FIN ? 12 : 8 });
+  gaine(part, M, g, corps.slice(0, T.length + 1), robe(o, S.motif, { L: bl })); const bc = corps[T.length], [gcou, couIn] = pivot([0, bc[1], bc[2]], g); gaine(part, M, couIn, corps.slice(T.length), robe(o, S.motif, { L: bl }));
+  const tail = newGroup(0, by + (S.T ? S.T[0][1] * bh : 0), -bl * 0.86, g); for (const bout of [Q.slice(0, 2), Q.slice(1, 4), Q.slice(3)]) if (bout.length > 1) gaine(part, M, tail, bout, robe(o, S.motif, { L: bl, dz: -bl * 0.86 }), { N: FIN ? 12 : 8 });
   const head = newGroup(0, ey, ez, g), X = { part, M, g, tail, head, o, bw, bh, bl, by, lh, tl, hw, hh, hl, drop, C: T.map(r => [r[2], r[1], 0, r[3], r[4]]) };
   const surDos = (P, k, bas = 1) => { const i = Math.min(P.length - 2, Math.floor(k * (P.length - 1))), f = k * (P.length - 1) - i, A = P[i], B = P[i + 1], y = A[1] + (B[1] - A[1]) * f, z = A[2] + (B[2] - A[2]) * f, h = (A[4] + (B[4] - A[4]) * f) * bas, d = Math.hypot(B[1] - A[1], B[2] - A[2]) || 1; return [y + h * (B[2] - A[2]) / d, z - h * (B[1] - A[1]) / d, A[3]]; };
   X.dos = k => surDos(corps, 0.95 - k * 0.92); X.dosQ = k => surDos(Q, 0.94 - k * 0.92); X.gorge = k => surDos(corps, 0.7 + k * 0.28, -1);
   machoire(X, S); if (S.plus) S.plus(X);
   // pattes en colonnes : coude en arrière devant, genou en avant derrière, sabots
-  const legs = [], [fa, fr] = S.patte || [1, 1];
+  const legs = [], knees = [], [fa, fr] = S.patte || [1, 1];
   [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([x, z]) => {
     const av = z > 0, hip = newGroup(x * bw * 0.66, lh, z * bl * (av ? 0.56 : 0.58), g), r = 0.27 * o.lw * (av ? fa : fr), h0 = av ? S.avant || 1 : 1, dx = -x * bw * 0.08;
     const cp = (k, t, sd, i, j) => { const c = k > 0.8 ? mel(o.skin, o.dark, 0.5) : sd === x ? o.skin : mel(o.skin, o.belly, 0.4); return grain(i + 3, j) < 0.22 ? ton(c, 0.85) : k > 0.5 && i % 3 === 0 && t < 1 ? ton(c, 0.92) : c; };
-    gaine(part, M, hip, av ? [[dx * 2, lh * 0.3 * h0, -lh * 0.02, r * 0.7, r * 1.0], [0, lh * 0.02, -lh * 0.01, r * 1.2, r * 1.65], [x * r * 0.18, -lh * 0.28, -lh * 0.07, r * 1.0, r * 1.18], [x * r * 0.08, -lh * 0.5, -lh * 0.01, r * 0.76, r * 0.8], [0, -lh * 0.78, lh * 0.03, r * 0.7, r * 0.72], [0, -lh * 0.9, lh * 0.04, r * 0.86, r * 0.92], [0, -lh * 0.95, lh * 0.04, r * 0.98, r * 1.06], [0, -lh * 0.995, lh * 0.04, r * 1.0, r * 1.1]]
-      : [[dx * 2, lh * 0.34, -lh * 0.05, r * 0.7, r * 1.3], [0, lh * 0.06, 0.01 * lh, r * 1.32, r * 2.05], [x * r * 0.1, -lh * 0.22, lh * 0.08, r * 1.16, r * 1.62], [0, -lh * 0.44, lh * 0.09, r * 0.86, r * 1.0], [0, -lh * 0.64, -lh * 0.02, r * 0.74, r * 0.8], [0, -lh * 0.82, -lh * 0.03, r * 0.72, r * 0.76], [0, -lh * 0.9, lh * 0.0, r * 0.88, r * 0.96], [0, -lh * 0.95, lh * 0.01, r * 0.98, r * 1.1], [0, -lh * 0.995, lh * 0.01, r * 1.0, r * 1.14]], cp, { N: FIN ? 12 : 8, sub: FIN ? 3 : 1 });
-    const no = av ? 4 : 3; for (let i = 0; i < no; i++) { const q = (i - (no - 1) / 2) * 0.62, m = part(new THREE.SphereGeometry(r * 0.3, 6, 4), M(0x4a3a30), Math.sin(q) * r * 0.86, -lh + r * 0.2, lh * (av ? 0.04 : 0.01) + Math.cos(q) * r * 1.0, hip); m.scale.set(0.95, 0.85, 0.9); }
-    legs.push(hip);
+    const P = av ? [[dx * 2, lh * 0.3 * h0, -lh * 0.02, r * 0.7, r * 1.0], [0, lh * 0.02, -lh * 0.01, r * 1.2, r * 1.65], [x * r * 0.18, -lh * 0.28, -lh * 0.07, r * 1.0, r * 1.18], [x * r * 0.08, -lh * 0.5, -lh * 0.01, r * 0.76, r * 0.8], [0, -lh * 0.78, lh * 0.03, r * 0.7, r * 0.72], [0, -lh * 0.9, lh * 0.04, r * 0.86, r * 0.92], [0, -lh * 0.95, lh * 0.04, r * 0.98, r * 1.06], [0, -lh * 0.995, lh * 0.04, r * 1.0, r * 1.1]]
+      : [[dx * 2, lh * 0.34, -lh * 0.05, r * 0.7, r * 1.3], [0, lh * 0.06, 0.01 * lh, r * 1.32, r * 2.05], [x * r * 0.1, -lh * 0.22, lh * 0.08, r * 1.16, r * 1.62], [0, -lh * 0.44, lh * 0.09, r * 0.86, r * 1.0], [0, -lh * 0.64, -lh * 0.02, r * 0.74, r * 0.8], [0, -lh * 0.82, -lh * 0.03, r * 0.72, r * 0.76], [0, -lh * 0.9, lh * 0.0, r * 0.88, r * 0.96], [0, -lh * 0.95, lh * 0.01, r * 0.98, r * 1.1], [0, -lh * 0.995, lh * 0.01, r * 1.0, r * 1.14]], n = P.length - 1, kp = P[3], [ge, bas] = pivot([kp[0], kp[1], kp[2]], hip), teinte = (k0, k1) => (k, t, sd, i, j) => cp(k0 + k * (k1 - k0), t, sd, i, j);
+    gaine(part, M, hip, P.slice(0, 4), teinte(0, 3 / n), { N: FIN ? 12 : 8, sub: FIN ? 3 : 1 }); gaine(part, M, bas, P.slice(3), teinte(3 / n, 1), { N: FIN ? 12 : 8, sub: FIN ? 3 : 1 });
+    const no = av ? 4 : 3; for (let i = 0; i < no; i++) { const q = (i - (no - 1) / 2) * 0.62, m = part(new THREE.SphereGeometry(r * 0.3, 6, 4), M(0x4a3a30), Math.sin(q) * r * 0.86, -lh + r * 0.2, lh * (av ? 0.04 : 0.01) + Math.cos(q) * r * 1.0, bas); m.scale.set(0.95, 0.85, 0.9); }
+    legs.push(hip); knees.push(ge);
   });
-  g.userData = { legs, tail, head, jaw: X.jaw, mats, chest: o.chest || lh + bh, quad: true, muzzle: V3(0, ey, ez + hl * 0.5), anat: anatomie(o, { by, bh, bw, bl, hh, hw, hl, hump }) };
+  const qs = articule(g, head, tail, couIn, Q[3], Q[1], bc, nr), paup = paupieres(part, M, head, S, o, hw, hh, hl);
+  g.userData = { cou: gcou, qs, paup, lh, knees, legs, tail, head, jaw: X.jaw, mats, chest: o.chest || lh + bh, quad: true, muzzle: V3(0, ey, ez + hl * 0.5), anat: anatomie(o, { by, bh, bw, bl, hh, hw, hl, hump }) };
   return g;
 }

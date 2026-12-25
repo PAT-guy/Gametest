@@ -1,0 +1,114 @@
+// ================= Animation des dinosaures : marche, poids, gestes, repos, mort =================
+// Rien ici ne touche au jeu : seules les articulations bougent. Tirages à part.
+const alea2 = makeRng(911), entre = (a, b) => a + alea2() * (b - a), frac = v => v - Math.floor(v);
+const approche = (a, b, k, dt) => a + (b - a) * Math.min(1, dt * k);
+function etatAnim(u) { return u.an || (u.an = { c: alea2(), v: 0, rot: u.rot, penche: 0, p: 0, r: 0, couche: 0, nx: 0, ny: 0, hx: 0, prec: 0, d: 0.3, cli: entre(1, 5), idle: entre(3, 9), acte: 0, actet: 0 }); }
+// Ordre d'appui des pattes. Bipède : en opposition. Quadrupède au pas : latéral ; au trot : en diagonale.
+const APPUIS = { bipede: [0, 0.5], pas: [0.25, 0.75, 0, 0.5], trot: [0, 0.5, 0.5, 0], amble: [0.15, 0.65, 0, 0.5] };
+
+function animDino(u, dt, m, sol = u.y) {
+  const ud = u.ud, def = u.def, a = etatAnim(u), b = u.b, k = m.scale.y || 1, lh = (ud.lh || 1) * k, quad = !!ud.quad, gros = def.radius >= 1.7;
+  const sp = u.speedNow || 0; a.v = approche(a.v, sp, 5, dt); const v = a.v, elan = clamp(v / 0.7, 0, 1), court = v > (quad ? 3.6 : 3.2);
+  const A = clamp(0.2 + v * 0.05, 0.2, 0.62) * elan, appui = quad ? (court ? 0.52 : 0.7) : (court ? 0.48 : 0.62);
+  if (v > 0.06) a.c = frac(a.c + v * dt * appui / Math.max(0.15, 2 * lh * Math.sin(clamp(0.2 + v * 0.05, 0.2, 0.62))));
+  const off = !quad ? APPUIS.bipede : u.type === 'brachiosaurus' ? APPUIS.amble : court && !gros ? APPUIS.trot : APPUIS.pas;
+  // Repos et sommeil : la bête se couche pour de bon.
+  const veutDormir = v < 0.3 && (b && (b.st === 'repos' || b.st === 'dort') || u.awareState === 'dort');
+  a.couche = approche(a.couche, veutDormir ? 1 : 0, veutDormir ? 1.3 : 3.5, dt); const C = smooth(0, 1, a.couche);
+  // Occupations : se gratter, s'ébrouer, fouetter de la queue.
+  const paisibleA = v < 0.15 && !veutDormir && (!b || b.al < 0.3 && b.st === 'calme') && !u.target;
+  if ((a.idle -= dt) <= 0) { a.idle = entre(5, 13); if (paisibleA) { a.acte = 1 + Math.floor(alea2() * 3); a.actet = 1.6; } }
+  if (!paisibleA) a.actet = 0; a.actet = Math.max(0, a.actet - dt); const env = a.actet > 0 ? Math.sin(a.actet / 1.6 * Math.PI) : 0;
+
+  // ---- Les pattes ----
+  let chute = 0, portes = 0;
+  for (let i = 0; i < ud.legs.length; i++) {
+    const p = frac(a.c + off[i]); let th, pli;
+    if (p < appui) { const s = p / appui; th = -A + 2 * A * s; pli = 0; chute += 1 - Math.cos(th); portes++; } // pied au sol : il recule à la vitesse du corps
+    else { const s = (p - appui) / (1 - appui); th = A - 2 * A * smooth(0, 1, s); pli = Math.sin(s * Math.PI) * elan; }
+    if (b && b.boite && i === 1) { th *= 0.45; pli *= 0.4; }
+    let gen, che = 0; const av = quad && i < 2;
+    if (!quad) { gen = pli * (0.75 + v * 0.07); che = -(th + gen) + pli * 0.75; }
+    else gen = pli * (av ? 1.15 : 0.85) * clamp(0.6 + v * 0.1, 0.6, 1);
+    if (C > 0.001) { const T = !quad ? -1.05 : av ? -1.25 : -0.95, G = !quad ? 2.15 : av ? 2.35 : 1.95; th = lerp(th, T, C); gen = lerp(gen, G, C); if (!quad) che = lerp(che, -(T + G), C); }
+    if (a.acte === 1 && env > 0 && i === ud.legs.length - 1) { th = lerp(th, -0.75 + Math.sin(time * 26) * 0.16, env); gen = lerp(gen, 1.35 + Math.sin(time * 26) * 0.25, env); }
+    ud.legs[i].rotation.x = th; if (ud.knees[i]) ud.knees[i].rotation.x = gen; if (ud.chev && ud.chev[i]) ud.chev[i].rotation.x = che;
+  }
+
+  // ---- Le corps : il suit le terrain, se penche dans les virages, pèse à chaque pas ----
+  const s = Math.sin(u.rot), c = Math.cos(u.rot), L = Math.max(0.5, def.radius * 0.9), W = L * 0.6;
+  const pente = def.fly || def.waterOnly ? 0 : clamp(-Math.atan2(floorY(u.x + s * L, u.z + c * L) - floorY(u.x - s * L, u.z - c * L), 2 * L), -0.38, 0.38);
+  const devers = def.fly || def.waterOnly ? 0 : clamp(Math.atan2(floorY(u.x + c * W, u.z - s * W) - floorY(u.x - c * W, u.z + s * W), 2 * W), -0.22, 0.22);
+  const virage = dt > 0 ? angle(u.rot - a.rot) / dt : 0; a.rot = u.rot; a.penche = approche(a.penche, clamp(virage * v * 0.018, -0.17, 0.17), 4, dt);
+  a.p = approche(a.p, pente, 6, dt); a.r = approche(a.r, devers, 6, dt);
+  let rx = a.p + clamp((v - sp) * 0.035, -0.12, 0.12) + (court && !quad ? 0.07 : 0), rz = a.r - a.penche, dy = portes ? -lh * chute / portes : court ? lh * 0.05 : 0;
+  dy += Math.sin(time * (b && b.perte > 0 ? 5 : 1.7) + u.id) * 0.008 * ud.chest * k; // respiration
+  dy -= couchage(u, lh, k) * C;
+
+  // ---- Cou, tête, mâchoire ----
+  let nx = 0, ny = 0, hx = 0, hy = 0, gueule = 0.08 + Math.max(0, Math.sin(time * 0.9 + u.id * 3)) * 0.05;
+  const broute = b && !u.capt && v < 0.25 && (b.st === 'mange' || b.st === 'calme' && b.tmp !== 'chasse' && !(typeof estSent === 'function' && b.troupe && estSent(u)));
+  const guette = b && b.st === 'calme' && typeof estSent === 'function' && b.troupe && estSent(u);
+  if (broute && !C) { const up = b.st === 'mange' ? 0 : smooth(0.55, 0.75, Math.sin(time * 0.33 + u.id)); nx = 0.62 * (1 - up); hx = 0.34 * (1 - up) + Math.sin(time * 7 + u.id) * 0.05 * (1 - up); gueule = Math.abs(Math.sin(time * 5.5)) * 0.22 * (1 - up); }
+  else if (guette) { nx = -0.34; hx = 0.1; ny = Math.sin(time * 0.6 + u.id) * 0.5; }
+  else if (b && b.st === 'elan') { nx = 0.45; hx = 0.25; }
+  else if (court) { nx = 0.14; hx = -0.06; }
+  else if (!C) { ny = Math.sin(time * 0.45 + u.id * 2) * 0.28; hy = Math.sin(time * 0.8 + u.id) * 0.18; nx = Math.sin(time * 0.3 + u.id) * 0.06; }
+  nx += 0.24 * C; hx -= 0.14 * C;
+  // il regarde ce qui l'inquiète
+  const vise = b && b.al >= 0.5 && !u.capt && !court && CH && CH.h ? CH.h : u.target && u.target.alive && !court ? u.target : null;
+  if (vise) { const ec = clamp(angle(Math.atan2(vise.x - u.x, vise.z - u.z) - u.rot), -1.1, 1.1); ny = ec * 0.55; hy = ec * 0.4; }
+  if (a.acte === 2 && env > 0) { ny += Math.sin(time * 19) * 0.45 * env; hy += Math.sin(time * 19 - 0.8) * 0.3 * env; rz += Math.sin(time * 19) * 0.04 * env; }
+  // gestes : la morsure se prépare, part, claque et secoue ; le cri lève la tête, gueule grande ouverte
+  if (u.anim > a.prec + 0.001 && u.animK > 0) { a.d = u.anim; a.geste = u.geste || 'mord'; u.geste = null; }
+  a.prec = Math.max(0, u.anim - dt);
+  if (u.anim > 0 && u.animK > 0) {
+    const t = clamp(1 - u.anim / a.d, 0, 1), sin = Math.sin(t * Math.PI);
+    if (a.geste === 'cri') { nx -= 0.36 * sin; hx -= 0.3 * sin; gueule = 0.95 * smooth(0, 0.2, t) * (1 - smooth(0.8, 1, t)); ny += Math.sin(time * 31) * 0.03 * sin; rx -= 0.04 * sin; }
+    else {
+      const recul = smooth(0, 0.3, t) * (1 - smooth(0.3, 0.48, t)), frappe = smooth(0.32, 0.55, t) * (1 - smooth(0.72, 1, t));
+      nx += -0.38 * recul + 0.5 * frappe; hx += -0.22 * recul + 0.16 * frappe; rx += -0.06 * recul + 0.17 * frappe; gueule = t < 0.56 ? 0.92 * smooth(0, 0.3, t) : 0.04;
+      if (t > 0.6) ny += Math.sin(time * 27) * 0.22 * (1 - t) * 2.2;
+    }
+  }
+  // la douleur : sursaut du côté touché
+  if (u.tressaut && u.tressaut.t > 0) {
+    const T = u.tressaut; T.t -= dt; const q = Math.sin(clamp(T.t / 0.55, 0, 1) * Math.PI);
+    rz += 0.13 * q * T.cote; ny += 0.6 * q * T.cote; nx -= 0.22 * q; gueule = Math.max(gueule, 0.6 * q); if (T.zone === 'patte') { dy -= lh * 0.18 * q; rx += 0.06 * q; }
+  }
+  a.nx = approche(a.nx, nx, 9, dt); a.ny = approche(a.ny, ny, 7, dt); a.hx = approche(a.hx, hx, 9, dt);
+  ud.cou.rotation.set(a.nx + Math.sin(a.c * 12.566) * 0.035 * elan, a.ny, 0);
+  if (ud.head) ud.head.rotation.set(a.hx - a.p * 0.4, hy, 0);
+  if (ud.jaw) ud.jaw.rotation.x = gueule;
+  // ---- La queue : trois tronçons qui suivent avec retard, contrepoids dans les virages ----
+  const run = Math.min(1, v * 0.35);
+  for (let i = 0; i < ud.qs.length; i++) {
+    const q = ud.qs[i];
+    q.rotation.y = Math.sin(a.c * 6.283 - i * 1.1) * (0.04 + run * 0.09) + Math.sin(time * 0.9 + u.id - i * 0.9) * 0.09 * (1 - run) + a.penche * (0.9 + i * 0.3) + (a.acte === 3 ? Math.sin(time * 9 - i * 1.2) * 0.4 * env : 0);
+    q.rotation.x = (i === 0 ? -a.p * 0.35 : 0) + Math.sin(a.c * 12.566 - i) * 0.04 * run - (i ? 0.03 : 0.1) * C;
+  }
+  if (ud.paup) { if ((a.cli -= dt) < -0.13) a.cli = entre(1.8, 6); ud.paup.visible = a.cli < 0 || a.couche > 0.7; }
+  m.position.y = sol + dy; m.rotation.x = rx; m.rotation.z = u.stunT > 0 ? Math.sin(time * 14) * 0.08 : rz;
+}
+
+// De combien descendre pour poser le ventre, ni plus ni moins.
+const couchage = (u, lh, k) => { const a = u.ud.anat; return a ? clamp((a.by - a.bh * 0.92) * k, lh * 0.12, lh * 0.72) : lh * 0.5; };
+
+// Mort ou endormissement forcé, k de 0 à 1 : les genoux lâchent, le corps bascule, la tête et la queue suivent.
+function animMort(u, k, sol) {
+  const m = u.mesh, ud = u.ud, a = etatAnim(u), e = m.scale.y || 1, lh = (ud.lh || 1) * e, quad = !!ud.quad;
+  const plie = smooth(0, 0.38, k), t = clamp((k - 0.26) / 0.74, 0, 1), tombe = t < 0.82 ? Math.pow(t / 0.82, 2.1) : 1 - Math.sin((t - 0.82) / 0.18 * Math.PI) * 0.06, cote = u.fallSide || 1;
+  for (let i = 0; i < ud.legs.length; i++) {
+    const av = quad && i < 2, T = !quad ? -0.95 : av ? -1.05 : -0.8, G = !quad ? 1.9 : av ? 2.0 : 1.6, lache = tombe * (i % 2 ? 0.75 : 0.55), th = lerp(T * plie, (i % 2 ? -0.35 : 0.25), lache), gen = lerp(G * plie, 0.5, lache);
+    ud.legs[i].rotation.x = th; if (ud.knees[i]) ud.knees[i].rotation.x = gen; if (ud.chev && ud.chev[i]) ud.chev[i].rotation.x = -(th + gen) * (1 - tombe) + 0.4 * tombe;
+  }
+  const tard = smooth(0.45, 1, k);
+  ud.cou.rotation.set(lerp(-0.22 * Math.sin(plie * Math.PI), 0.3, tard), cote * 0.34 * tard, cote * 0.18 * tard);
+  if (ud.head) ud.head.rotation.set(0.3 * tard, cote * 0.2 * tard, 0);
+  if (ud.jaw) ud.jaw.rotation.x = 0.42 * tard;
+  ud.qs.forEach((q, i) => q.rotation.set(-0.12 * tard, cote * -(0.12 + i * 0.1) * tard, 0));
+  if (ud.paup) ud.paup.visible = k > 0.7;
+  m.rotation.z = tombe * 1.46 * cote; m.rotation.x = 0.1 * Math.sin(plie * Math.PI);
+  m.position.y = sol - couchage(u, lh, e) * plie * (1 - tombe) + Math.min(1.2, u.def.radius * 0.46) * tombe;
+}
+const dureeMort = u => u.def.radius >= 1.7 ? 1.9 : u.def.radius > 0.9 ? 1.25 : 0.85;

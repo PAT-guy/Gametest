@@ -1,6 +1,6 @@
 # Bataille de dinosaures
 
-Version V0.37. Jeu de stratégie tactique en 3D pixel art : chasseurs contre dinosaures. On peut aussi partir en chasse à pied, en première ou troisième personne.
+Version V0.38. Jeu de stratégie tactique en 3D pixel art : chasseurs contre dinosaures. On peut aussi partir en chasse à pied, en première ou troisième personne.
 
 Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 
@@ -12,6 +12,7 @@ Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 | `js/03b-dinos.js` | anatomie des dinosaures terrestres, en deux niveaux de détail |
 | `js/05-sons.js`, `06-effets.js` | sons synthétisés, musique, particules |
 | `js/07-simulation.js` | déplacements, tirs, moral, embuscade |
+| `js/07b-anim.js` | animation des dinosaures : marche, poids, morsure, douleur, repos, mort |
 | `js/08-ia.js`, `09-modes.js` | général adverse, renforts, modes, événements |
 | `js/09b-ruses.js` | ruses d'embuscade, champs de vision |
 | `js/10-campagne.js` | sauvegarde, succès, campagne, défi du jour |

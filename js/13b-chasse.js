@@ -159,7 +159,7 @@ function toucher(u, q) {
   hurt(u, q.dmg * (calme ? 1.5 : 1), h, { ranged: true, pierce: true });
   CH.marque = 0.18; blesse(u, q);
   if (!u.alive) { compter(u, false); return; }
-  voixDe(u, 'mal', 0.9);
+  voixDe(u, 'mal', 0.9); u.tressaut = { t: 0.55, zone: q.zone, cote: q.pt && (q.pt.x - u.x) * Math.cos(u.rot) - (q.pt.z - u.z) * Math.sin(u.rot) > 0 ? -1 : 1 };
   b.al = 1.2; b.look = { x: h.x, z: h.z }; reagir(u, h, true);
   if (q.zone === 'crane' && q.dmg > 5 && isBig(u) && time > (b.chancT || 0)) { b.chancT = time + 5; b.mord = 0; u.stunT = 1; u.cool = Math.max(u.cool, 1); floatText(u, 'IL CHANCELLE', '#ffe08a'); }
 }
@@ -207,7 +207,7 @@ function sentir(u) { // gain d'alerte par seconde causé par le chasseur
   return g * CH.D.s * (b.st === 'mange' ? 0.5 : 1);
 }
 const texteSens = t => { const q = v => v >= 1.35 ? 'excellent' : v >= 1.1 ? 'bon' : v >= 0.85 ? 'moyen' : 'faible', S = sensDe(t), f = v => q(v).replace('excellent', 'excellente').replace(/bon$/, 'bonne').replace('moyen', 'moyenne'); return `vue ${f(S[0])}, ouïe ${f(S[1])}, odorat ${q(S[2])}`; };
-function crier(u, v = 1, k = 'rugit') { voixDe(u, k, v); if (!SIM) { u.anim = 0.5; u.animK = 1; } }
+function crier(u, v = 1, k = 'rugit') { voixDe(u, k, v); if (!SIM) { u.anim = k === 'rugit' ? 1.1 : 0.6; u.geste = 'cri'; u.animK = 1; } }
 function etat(u, st, t) { u.b.st = st; u.b.t = t; u.path = null; }
 function reagir(u, src, blesse) {
   const b = u.b; if (u.capt || b.st === 'fuite' && !blesse) return; const deja = b.st === 'attaque' || b.st === 'charge';
@@ -301,7 +301,9 @@ function marcher(u, gx, gz, sp, face, direct, dt) {
 }
 function poseBete(u, dt) { // foulée accordée à la taille : un géant ne trottine pas
   const v = u.speedNow; u.phase += dt * (v * 2.9 / u.ud.chest - v * 2.2 - 1.2); pose(u, dt); if (!u.mesh) return;
-  const b = u.b; if (b.boite && v > 0.3 && !u.capt) { u.mesh.rotation.z = Math.sin(u.phase) * 0.09; u.mesh.position.y -= Math.max(0, Math.sin(u.phase)) * u.ud.chest * 0.06; } if (b.st === 'repos' && v < 0.3) { u.mesh.position.y -= u.ud.chest * 0.28; if (u.ud.head) u.ud.head.rotation.x = 0.35; }
+  const b = u.b;
+  if (u.ud.cou) { if (u.capt) { b.couche = Math.min(1, (b.couche || 0) + dt / dureeMort(u)); animMort(u, b.couche, u.y); } return; }
+  if (b.boite && v > 0.3 && !u.capt) { u.mesh.rotation.z = Math.sin(u.phase) * 0.09; u.mesh.position.y -= Math.max(0, Math.sin(u.phase)) * u.ud.chest * 0.06; } if (b.st === 'repos' && v < 0.3) { u.mesh.position.y -= u.ud.chest * 0.28; if (u.ud.head) u.ud.head.rotation.x = 0.35; }
   if (u.capt) { u.mesh.rotation.z = lerp(u.mesh.rotation.z || 0, 0, 1); b.couche = Math.min(1, (b.couche || 0) + dt * 0.8); u.mesh.rotation.z = b.couche * 1.45 * u.fallSide; u.mesh.position.y = u.y + b.couche * Math.min(0.9, u.def.radius * 0.35); }
   else if (u.ud.head) { if (estSent(u) && b.st === 'calme') u.ud.head.rotation.x = -0.25; else if (b.st === 'calme' && v < 0.2 && b.tmp !== 'chasse' || b.st === 'mange') u.ud.head.rotation.x = 0.55 + Math.sin(time * 3 + u.id) * 0.08; else if (b.st === 'elan') u.ud.head.rotation.x = 0.4; }
 }

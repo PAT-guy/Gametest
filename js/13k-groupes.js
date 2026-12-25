@@ -13,7 +13,7 @@ Object.assign(SND, {
 });
 Object.assign(BRUITS, { alarmeP: 'Alarme', alarmeG: 'Alarme', appelP: 'Appel', appelG: 'Appel', menaceP: 'Menace', menaceG: 'Menace', corne: 'Trompe de parasaurolophus', piaule: 'Petit qui appelle' });
 function voix(u, k, v = 1) { // k : alarme, appel, menace
-  voixDe(u, k, v); if (!SIM) { u.anim = 0.5; u.animK = 1; }
+  voixDe(u, k, v); if (!SIM) { u.anim = 0.8; u.geste = 'cri'; u.animK = 1; }
 }
 
 // ---- Les petits ----

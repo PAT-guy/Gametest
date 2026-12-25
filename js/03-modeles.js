@@ -144,7 +144,9 @@ function buildHunter(o) {
   // l'arme se tient à deux mains, à hauteur de poitrine ; le lance-roquettes se porte à l'épaule
   const y = o.gun === 'tube' ? 1.72 : 1.3, x = o.gun === 'tube' ? 0.4 : 0.14, L = o.gunLen, sh = 0.4 * big;
   const h1 = V3(x, y - 0.05, 0.3), h2 = V3(x - 0.02, y - 0.04, Math.min(0.62, L * 0.55));
-  [[sh, h1, 0.2], [-sh, h2, -0.14]].forEach(([sx, h, k]) => { const s = V3(sx, 1.52, 0), e = V3(sx + k * 0.6, 1.24, 0.14); part(Sph(0.15 * big), vest, s.x, s.y, s.z, b); limb(part, o.sleeve ? shirt : vest, s, e, 0.12 * big, 0.1 * big, b, 5); limb(part, o.sleeve ? skin : shirt, e, h, 0.095, 0.08, b, 5); part(Sph(0.09), skin, h.x, h.y, h.z, b); });
+  const bras = []; // les habitants bougent les bras : chacun a son articulation à l'épaule
+  [[sh, h1, 0.2], [-sh, h2, -0.14]].forEach(([sx, h, k]) => { const s = V3(sx, 1.52, 0), e = V3(sx + k * 0.6, 1.24, 0.14); let p = b; if (o.vivant) { const a = newGroup(sx, 1.52, 0, b); p = newGroup(-sx, -1.52, 0, a); bras.push(a); } part(Sph(0.15 * big), vest, s.x, s.y, s.z, p); limb(part, o.sleeve ? shirt : vest, s, e, 0.12 * big, 0.1 * big, p, 5); limb(part, o.sleeve ? skin : shirt, e, h, 0.095, 0.08, p, 5); part(Sph(0.09), skin, h.x, h.y, h.z, p); });
+  const avantOutil = b.children.length;
   const bar = (w, len, z, mat, dy = 0) => part(Box(w, w, len), mat, x, y + dy, z, b);
   if (o.gun === 'tube') { limb(part, M(0x5a6a3a), V3(x, y, -0.65), V3(x, y, 0.95), 0.15, 0.15, b, 7); part(Cone(0.17, 0.42, 6), M(0xc4452e), x, y, 1.12, b).rotation.x = Math.PI / 2; limb(part, gun, V3(x, y, -0.8), V3(x, y, -0.62), 0.21, 0.15, b, 7); }
   else if (o.gun === 'marteau') { part(Box(0.07, 0.07, 0.6), wood, x, y, 0.4, b); part(Box(0.34, 0.18, 0.18), steel, x, y, 0.72, b); part(Box(0.46, 0.5, 0.05), M(0x744630), 0, 1.02, 0.27, b); }
@@ -162,6 +164,7 @@ function buildHunter(o) {
     if (o.gun === 'feu') { part(Cone(0.12, 0.24, 6), M(0xf2c14e), x, y + 0.02, L * 1.1, b).rotation.x = Math.PI / 2; limb(part, gun, V3(0.18, 1.2, -0.3), V3(x + 0.16, y - 0.1, 0.35), 0.04, 0.04, b, 4); }
     if (o.gun === 'aiguille') { part(Box(0.12, 0.12, 0.3), M(0x5a9ab8), x, y + 0.13, 0.42, b); part(Cone(0.05, 0.16, 4), M(0xe8743b), x, y + 0.02, L * 1.06, b).rotation.x = Math.PI / 2; }
   }
+  if (o.vivant && ['marteau', 'louche', 'sabre'].includes(o.gun)) b.children.slice(avantOutil).filter(m => m.isMesh && m.position.y > 1.18).forEach(m => bras[0].children[0].add(m)); // l'outil suit la main
   if (o.pack === 'cuves') { const c = M(0xc4452e); [-0.17, 0.17].forEach(s => { part(new THREE.CylinderGeometry(0.16, 0.16, 0.72, 7), c, s, 1.36, -0.4, b); part(Sph(0.15), steel, s, 1.74, -0.4, b); }); }
   if (o.pack === 'sac') { part(Box(0.52, 0.56, 0.3), M(o.packC), 0, 1.32, -0.4, b); const r = part(new THREE.CylinderGeometry(0.13, 0.13, 0.62, 6), M(0x8f7d52), 0, 1.68, -0.4, b); r.rotation.z = Math.PI / 2; [-0.18, 0.18].forEach(x => { part(Box(0.06, 0.6, 0.04), belt, x, 1.32, -0.565, b); part(Box(0.08, 0.06, 0.05), M(0xf2c14e), x, 1.22, -0.58, b); part(Box(0.07, 0.29, 0.29), belt, x, 1.68, -0.4, b); }); part(Box(0.3, 0.2, 0.08), M(nuance(o.packC, 0.7)), 0, 1.18, -0.57, b); }
   if (o.pack === 'soin') { const w = M(0xf4e8c1), r = M(0xc4452e); part(Box(0.58, 0.62, 0.32), w, 0, 1.32, -0.4, b); part(Box(0.36, 0.12, 0.04), r, 0, 1.34, -0.57, b); part(Box(0.12, 0.36, 0.04), r, 0, 1.34, -0.57, b); }
@@ -169,7 +172,7 @@ function buildHunter(o) {
   if (o.strap) { const s = part(Box(0.12, 0.82, 0.06), M(nuance(o.strap, 0.55)), 0, 1.3, 0.27 * big, b); s.rotation.z = 0.7; const c = M(o.strap); for (let i = 0; i < 6; i++) { const k = -0.32 + i * 0.128; part(Box(0.05, 0.13, 0.06), c, -k * 0.64, 1.3 + k * 0.76, 0.31 * big, b).rotation.z = -0.87; } }
   const head = newGroup(0, 1.6, 0.02, b); headgear(part, M, head, o.hatK, o.hat, o.face, o.skin, o.hair, o.long);
   if (o.plus) o.plus(part, M, b, head);
-  g.userData = { legs, mats, head, muzzle: V3(x * K, y * K, (o.gun === 'tube' ? 1.2 : L * 1.05) * K), chest: 1.3 };
+  g.userData = { legs, bras, mats, head, muzzle: V3(x * K, y * K, (o.gun === 'tube' ? 1.2 : L * 1.05) * K), chest: 1.3 };
   return g;
 }
 
@@ -322,12 +325,12 @@ function makeProto(type) {
   const ix = o => all.indexOf(o);
   g.updateMatrixWorld(true); const top = new THREE.Box3().setFromObject(g).max.y;
   g.userData = {};
-  return protos[type] = { g, top, knees: (ud.knees || []).map(ix), tail: ix(ud.tail), head: ix(ud.head), jaw: ix(ud.jaw), legs: (ud.legs || []).map(ix), wings: (ud.wings || []).map(w => ({ i: ix(w.g), side: w.side })), segs: (ud.segs || []).map(ix), rotor: ud.rotor ? ix(ud.rotor) : -1, chest: ud.chest, muzzle: ud.muzzle || new THREE.Vector3(0, ud.chest, 1), quad: ud.quad, anat: ud.anat };
+  return protos[type] = { g, top, knees: (ud.knees || []).map(ix), tail: ix(ud.tail), head: ix(ud.head), cou: ix(ud.cou), qs: (ud.qs || []).map(ix), chev: (ud.chev || []).map(ix), paup: ix(ud.paup), lh: ud.lh, jaw: ix(ud.jaw), bras: (ud.bras || []).map(ix), legs: (ud.legs || []).map(ix), wings: (ud.wings || []).map(w => ({ i: ix(w.g), side: w.side })), segs: (ud.segs || []).map(ix), rotor: ud.rotor ? ix(ud.rotor) : -1, chest: ud.chest, muzzle: ud.muzzle || new THREE.Vector3(0, ud.chest, 1), quad: ud.quad, anat: ud.anat };
 }
 function makeMesh(type) {
   const p = protos[type] || makeProto(type), g = p.g.clone(true), mat = unitMaterial(), all = [];
   g.traverse(o => { all.push(o); if (o.isMesh) o.material = mat; });
   g.rotation.order = 'YXZ';
-  g.userData = { mat, top: p.top, knees: p.knees.map(i => all[i]), tail: all[p.tail], head: all[p.head], jaw: all[p.jaw], legs: p.legs.map(i => all[i]), wings: p.wings.map(w => ({ g: all[w.i], side: w.side })), segs: p.segs.map(i => all[i]), rotor: p.rotor >= 0 ? all[p.rotor] : null, chest: p.chest, muzzle: p.muzzle, quad: p.quad, anat: p.anat };
+  g.userData = { mat, top: p.top, knees: p.knees.map(i => all[i]), tail: all[p.tail], head: all[p.head], cou: all[p.cou], qs: p.qs.map(i => all[i]), chev: p.chev.map(i => all[i]), paup: all[p.paup], lh: p.lh, jaw: all[p.jaw], bras: p.bras.map(i => all[i]), legs: p.legs.map(i => all[i]), wings: p.wings.map(w => ({ g: all[w.i], side: w.side })), segs: p.segs.map(i => all[i]), rotor: p.rotor >= 0 ? all[p.rotor] : null, chest: p.chest, muzzle: p.muzzle, quad: p.quad, anat: p.anat };
   return g;
 }
