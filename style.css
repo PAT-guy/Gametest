@@ -275,3 +275,11 @@ img.mineral { width: 72px; height: 72px; flex: none; } .fiche { display: flex; g
 body.dalton .bon { color: #6cc4ff !important; } body.dalton .mal { color: #ffa030 !important; }
 body.dalton .pxb.non { background: #a85a10; }
 body.gros #chDoigt button { scale: 1.18; }
+
+/* Titre et boutons déplaçables */
+#page h1.titre { font-size: clamp(30px, 6vw, 54px); letter-spacing: 3px; line-height: 1; color: #ffd35c; text-shadow: 0 3px 0 #a85a10, 0 6px 0 #5d3b2a, 0 9px 0 #1a1c2c; margin-bottom: 14px; }
+#page h1.titre span { display: block; font-size: .42em; letter-spacing: 6px; color: #f4e8c1; text-shadow: 0 2px 0 #1a1c2c; }
+.accroche { margin: 0 0 10px; color: #b9bdd2; }
+@media (max-height: 480px) { .accroche { display: none; } #page h1.titre { font-size: 24px; margin-bottom: 8px; } }
+#bougeB { position: fixed; top: 38%; left: 50%; transform: translate(-50%, -50%); z-index: 40; background: rgba(26,28,44,.94); border: 2px solid #4a4a52; padding: 10px 14px; color: #fff; text-align: center; }
+body.bouge #chDoigt button { outline: 2px dashed #ffd35c; touch-action: none; }

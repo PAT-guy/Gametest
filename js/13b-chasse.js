@@ -332,7 +332,7 @@ function marcher(u, gx, gz, sp, face, direct, dt) {
   for (const tr of def.fly || def.waterOnly ? [] : trees) { const dx = u.x - tr.x, dz = u.z - tr.z; if (Math.abs(dx) > 3 || Math.abs(dz) > 3) continue; const d = Math.hypot(dx, dz), m = tr.r + def.radius * 0.6; if (d < m) { if (isBig(u) && sp > 3) { fellTree(tr, -dx, -dz); snd('arbre', tr.x, tr.z); break; } if (d > 0.001) { u.x = tr.x + dx / d * m; u.z = tr.z + dz / d * m; } } }
   u.speedNow = Math.hypot(u.x - x0, u.z - z0) / Math.max(dt, 1e-4);
   if (sp > 3 && u.speedNow < sp * 0.15) { u.b.coince = (u.b.coince || 0) + dt; if (u.b.coince > 0.8) { u.b.coince = 0; u.path = null; u.b.gT = 0; u.b.side *= -1; } } else u.b.coince = 0;
-  if (u.hp < u.maxHp * 0.65 && (u.b.sang += u.speedNow * dt) > 2.2) { u.b.sang = 0; if (!SIM) decal(u.x + rnd(-0.3, 0.3), u.z + rnd(-0.3, 0.3), 0.22 + def.radius * 0.12, 0x8e2c25); }
+  if (u.hp < u.maxHp * 0.65 && (u.b.sang += u.speedNow * dt) > 2.2) { u.b.sang = 0; if (!SIM) goutteSang(u, u.x + rnd(-0.3, 0.3), u.z + rnd(-0.3, 0.3), 0.22 + def.radius * 0.12); }
   if (u.speedNow > 0.4) laissePas(u, dt);
   poseBete(u, dt);
 }

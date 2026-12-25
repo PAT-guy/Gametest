@@ -68,7 +68,7 @@ function blesse(u, q) { // ce qui reste après le coup
 }
 function saigne(u, dt) { // hémorragie : la bête peut tomber longtemps après le tir. Vrai si elle vient de mourir
   const b = u.b; if (!(b.perte > 0) || u.capt) return false; const v = Math.min(b.perte, b.taux * dt * (b.st === 'repos' ? 0.6 : 1)); b.perte -= v; u.hp -= v; if (b.perte <= 0) b.perte = b.taux = 0;
-  if ((b.gout = (b.gout || 0) - dt * (0.4 + u.speedNow * 0.25)) <= 0) { b.gout = 0.8; if (!SIM) decal(u.x + rnd(-0.3, 0.3), u.z + rnd(-0.3, 0.3), 0.16 + u.def.radius * 0.1, 0x8e2c25); }
+  if ((b.gout = (b.gout || 0) - dt * (0.4 + u.speedNow * 0.25)) <= 0) { b.gout = 0.8; if (!SIM) goutteSang(u, u.x + rnd(-0.3, 0.3), u.z + rnd(-0.3, 0.3), 0.16 + u.def.radius * 0.1); }
   if (u.hp > 0) return false; b.tard = true; die(u, CH.h); compter(u, false); return true;
 }
 const allure = u => u.b.boite ? u.ud.quad ? 0.6 : 0.5 : 1;
