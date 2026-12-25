@@ -134,12 +134,12 @@ function headgear(part, M, h, kind, c, face = '', sk = 0xe0b07a, hr = 0x3b2a22, 
 function buildHunter(o) {
   const g = new THREE.Group(), b = new THREE.Group(), K = 1.2; b.scale.setScalar(K); g.add(b);
   const { mats, M, part } = kit();
-  const vest = M(o.vest), shirt = M(o.shirt || 0xe0b07a), pants = M(o.pants || 0x6b5a3e), boot = M(0x3b2a22), belt = M(0x1a1c2c), skin = M(o.skin || 0xe0b07a), gun = M(0x23262f), steel = M(0x6e6e78), wood = M(o.bois || 0x8a5a3a);
+  const vest = M(o.vest), shirt = M(o.shirt || 0xe0b07a), pants = M(o.pants || 0x6b5a3e), boot = M(o.baskets || 0x3b2a22), belt = M(0x1a1c2c), skin = M(o.skin || 0xe0b07a), gun = M(0x23262f), steel = M(0x6e6e78), wood = M(o.bois || 0x8a5a3a);
   const big = o.big || 1, legs = [], F = o.femme, fin = F ? 0.72 : 1; // silhouette féminine : jambes et bras plus fins
   [-1, 1].forEach(s => {
     const hip = newGroup(s * 0.15 * big, 0.92, 0, b);
     if (FIN > 1) { jambeFine(part, M, hip, o, big, fin); if (o.knee) part(Box(0.19, 0.17, 0.07), M(o.knee), 0, -0.36, 0.14, hip); legs.push(hip); return; }
-    limb(part, pants, V3(0, 0.02, 0), V3(0, -0.6, 0), 0.16 * big * fin, 0.12 * big * fin, hip); part(Box(0.24, 0.34, 0.26), boot, 0, -0.72, 0, hip); part(Box(0.24, 0.14, 0.2), boot, 0, -0.84, 0.18, hip); part(Box(0.27, 0.05, 0.5), belt, 0, -0.9, 0.08, hip); [-0.62, -0.72].forEach(q => part(Box(0.14, 0.03, 0.03), shirt, 0, q, 0.14, hip)); part(Box(0.2, 0.16, 0.1), o.knee ? M(o.knee) : pants, 0, -0.34, 0.11, hip); if (!F) part(Box(0.07, 0.2, 0.18), M(nuance(o.pants || 0x6b5a3e, 0.7)), s * 0.14 * big, -0.2, 0, hip);
+    limb(part, pants, V3(0, 0.02, 0), V3(0, -0.6, 0), 0.16 * big * fin, 0.12 * big * fin, hip); part(Box(0.24, 0.34, 0.26), o.baskets ? pants : boot, 0, -0.72, 0, hip); if (o.bande) part(Box(0.03, 0.6, 0.06), M(o.bande), s * 0.15 * big * fin, -0.32, 0, hip); part(Box(0.24, 0.14, 0.2), boot, 0, -0.84, 0.18, hip); part(Box(0.27, 0.05, 0.5), o.baskets ? M(0xffffff) : belt, 0, -0.9, 0.08, hip); [-0.62, -0.72].forEach(q => part(Box(0.14, 0.03, 0.03), shirt, 0, q, 0.14, hip)); part(Box(0.2, 0.16, 0.1), o.knee ? M(o.knee) : pants, 0, -0.34, 0.11, hip); if (!F) part(Box(0.07, 0.2, 0.18), M(nuance(o.pants || 0x6b5a3e, 0.7)), s * 0.14 * big, -0.2, 0, hip);
     if (F) hip.children.forEach(p => { if (p.position.y < -0.6) { p.scale.x *= 0.72; p.scale.z *= 0.82; } });
     legs.push(hip);
   });
@@ -154,10 +154,12 @@ function buildHunter(o) {
     if (o.jupe) { const j = M(o.jupe), H = o.longue ? 0.78 : 0.5; part(new THREE.CylinderGeometry(0.29 * big, 0.45 * big, H, 10), j, 0, 0.99 - H / 2, 0, b).scale.z = 0.8; part(new THREE.CylinderGeometry(0.455 * big, 0.465 * big, 0.05, 10), M(nuance(o.jupe, 0.7)), 0, 1.0 - H, 0, b).scale.z = 0.8; }
   } else {
   const torso = part(new THREE.CylinderGeometry(0.4 * big, 0.29 * big, 0.68, 8), vest, 0, 1.28, 0, b); torso.scale.z = 0.68;
+  if (!o.baskets) {
   part(Box(0.16 * big, 0.62, 0.1), shirt, 0, 1.3, 0.23 * big, b);
   const bl = part(new THREE.CylinderGeometry(0.31 * big, 0.31 * big, 0.1, 8), belt, 0, 0.96, 0, b); bl.scale.z = 0.75; part(Box(0.14, 0.16, 0.12), belt, -0.28 * big, 0.92, 0.1, b); part(Box(0.12, 0.1, 0.04), M(0xf2c14e), 0, 0.96, 0.24 * big, b);
   [-1, 1].forEach(s => { part(Box(0.15, 0.15, 0.05), M(nuance(o.vest, 0.72)), s * 0.2 * big, 1.36, 0.245 * big, b); part(Box(0.15, 0.04, 0.06), belt, s * 0.2 * big, 1.43, 0.25 * big, b); part(Box(0.16, 0.12, 0.14), M(nuance(o.vest, 0.72)), s * 0.19 * big, 1.58, 0.1, b); });
   { const c = part(new THREE.CylinderGeometry(0.1, 0.1, 0.09, 7), M(0x5c5c66), 0.31 * big, 0.9, -0.08, b); c.rotation.z = Math.PI / 2; part(Box(0.07, 0.34, 0.09), wood, 0.33 * big, 0.78, 0.1, b); }
+  }
   }
   // l'arme se tient à deux mains, à hauteur de poitrine ; le lance-roquettes se porte à l'épaule
   const y = o.gun === 'tube' ? 1.72 : 1.3, x = o.gun === 'tube' ? 0.4 : 0.14, L = o.gunLen, sh = (F ? 0.26 : 0.4) * big;
@@ -215,6 +217,7 @@ function buildHunter(o) {
 
 // ================= Volants =================
 function buildFlyer(o) {
+  o = parSexe(o); if (o.crest) o = Object.assign({}, o, { crest: o.crest * orn(0.38) });
   const g = new THREE.Group(), { mats, M, part } = kit(), S = skins(M, o), wing = M(o.wing), edge = M(o.edge), acc = M(o.acc), acc2 = M(0x72b0c8), s = o.s, nl = o.nl * s, hl = o.hl * s;
   loft(part, g, [[-0.75 * s, 0, 0.08 * s, 0.07 * s], [-0.35 * s, 0.02 * s, 0.25 * s, 0.2 * s], [0.2 * s, 0.03 * s, 0.36 * s, 0.31 * s], [0.6 * s, 0.1 * s, 0.2 * s, 0.2 * s], [0.65 * s + nl * 0.5, 0.18 * s + nl * 0.18, 0.12 * s, 0.13 * s], [0.65 * s + nl, 0.25 * s + nl * 0.25, 0.11 * s, 0.12 * s]], S, null);
   const head = newGroup(0, 0.25 * s + nl * 0.25, 0.65 * s + nl, g);
@@ -243,6 +246,7 @@ function buildFlyer(o) {
 
 // ================= Mosasaure =================
 function buildSerpent(o) {
+  o = parSexe(o);
   const g = new THREE.Group(), { mats, M, part } = kit(), S = skins(M, o), acc = M(o.acc), ivory = M(0xfbf3d9), s = o.s, n = 9, segs = [], R = [0.8, 0.95, 1.0, 0.92, 0.76, 0.58, 0.42, 0.3, 0.22];
   for (let i = 0; i < n; i++) {
     const q = newGroup(0, 0, -i * 0.95 * s, g), r0 = R[i] * s * 0.82, r1 = (R[i + 1] || 0.12) * s * 0.82; q.userData.baseZ = q.position.z;
@@ -364,7 +368,7 @@ function makeProto(type) {
   g.userData = {};
   return protos[type] = { g, top, knees: (ud.knees || []).map(ix), tail: ix(ud.tail), head: ix(ud.head), cou: ix(ud.cou), qs: (ud.qs || []).map(ix), chev: (ud.chev || []).map(ix), paup: ix(ud.paup), lh: ud.lh, jaw: ix(ud.jaw), bras: (ud.bras || []).map(ix), legs: (ud.legs || []).map(ix), wings: (ud.wings || []).map(w => ({ i: ix(w.g), side: w.side })), segs: (ud.segs || []).map(ix), rotor: ud.rotor ? ix(ud.rotor) : -1, chest: ud.chest, muzzle: ud.muzzle || new THREE.Vector3(0, ud.chest, 1), quad: ud.quad, anat: ud.anat };
 }
-const ECAILLES = { trex: 10, spinosaurus: 10, triceratops: 9, stegosaurus: 10, ankylosaurus: 9, brachiosaurus: 6.5, allosaurus: 12, mosasaurus: 9, iguanodon: 11, parasaurolophus: 11, raptor: 24, deinonychus: 24, compy: 44, microraptor: 40, oviraptor: 30, gallimimus: 26, dilophosaurus: 20, pachycephalosaurus: 20, pteranodon: 22, quetzalcoatlus: 16 }; // écailles par mètre
+const ECAILLES = { trex: 10, spinosaurus: 10, triceratops: 9, stegosaurus: 10, ankylosaurus: 9, brachiosaurus: 6.5, allosaurus: 12, mosasaurus: 9, iguanodon: 11, parasaurolophus: 11, raptor: -13, deinonychus: -13, compy: 44, microraptor: -22, oviraptor: -16, gallimimus: -13, dilophosaurus: 20, pachycephalosaurus: 20, pteranodon: 22, quetzalcoatlus: 16 }; // écailles par mètre ; négatif : plumes
 function makeMesh(type) {
   const p = protos[type] || makeProto(type), g = p.g.clone(true), mat = unitMaterial(), all = [];
   g.traverse(o => { all.push(o); if (o.isMesh) o.material = mat; });

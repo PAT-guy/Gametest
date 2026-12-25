@@ -22,7 +22,7 @@ const CONTRATS = {
   cretes: { nom: 'Les crêtes bleues', risque: 'Facile', desc: 'Deux parasaurolophus. Leur troupeau est surveillé par un prédateur.', cible: { parasaurolophus: 2 }, faune: { parasaurolophus: 2, gallimimus: 2, dilophosaurus: 1, compy: 2 } },
   meute: { nom: 'La meute', risque: 'Dangereux', desc: 'Six raptors en deux bandes. En blesser un prévient les autres.', cible: { raptor: 6 }, faune: { iguanodon: 2, gallimimus: 3 } },
   cornes: { nom: 'Trois cornes', risque: 'Dangereux', desc: 'Un tricératops. Il prévient avant de charger, puis renverse tout. Esquive de côté.', cible: { triceratops: 1 }, faune: { triceratops: 1, pachycephalosaurus: 2, gallimimus: 2, dilophosaurus: 2 } },
-  roi: { nom: 'Le roi', risque: 'Mortel', desc: 'Un T-Rex qui chasse lui aussi. Il voit mal ce qui ne bouge pas, mais son odorat porte à cinquante mètres. Deux morsures suffisent à te tuer. Des raptors suivent ses traces.', cible: { trex: 1 }, faune: { parasaurolophus: 2, gallimimus: 3, raptor: 2 } },
+  roi: { nom: 'Le roi', risque: 'Mortel', desc: 'Un T-Rex qui chasse lui aussi. Il voit loin, même un chasseur immobile, et son odorat porte à cinquante mètres. Garde un rocher entre vous. Deux morsures suffisent à te tuer. Des raptors suivent ses traces.', cible: { trex: 1 }, faune: { parasaurolophus: 2, gallimimus: 3, raptor: 2 } },
   safari: { nom: 'Safari', risque: 'À toi de voir', desc: 'Aucune cible imposée : tout rapporte des points. Rentre au camp quand tu veux.', cible: null, faune: { gallimimus: 3, parasaurolophus: 2, triceratops: 1, raptor: 2, stegosaurus: 1, allosaurus: 1, compy: 2 } },
 };
 const CH_DIFF = { facile: { nom: 'Facile', d: 0.65, s: 0.75, p: 0.8 }, normal: { nom: 'Normal', d: 1, s: 1, p: 1 }, difficile: { nom: 'Difficile', d: 1.45, s: 1.3, p: 1.35 } };
@@ -37,7 +37,7 @@ const REG0 = { contrat: 'repas', arme: 'fusil', poing: 'pistolet', carte: 'valle
 let LOOK = Object.assign({}, LOOK0, SAVE.chasse.look), REG = Object.assign({}, REG0, SAVE.chasse.reg);
 function heroModel() {
   const id = CH && phase === 'chasse' ? CH.reg.arme : ARMES[REG.arme] ? REG.arme : 'fusil', A = armeDe(id, cfgVue(id));
-  return buildHunter({ femme: LOOK.silhouette === 'f', skin: LOOK.skin, hair: LOOK.hair, long: LOOK.coupe === 'long', face: LOOK.face === 'rien' ? 'rase' : LOOK.face, hatK: LOOK.hatK, hat: LOOK.hat, vest: LOOK.vest, shirt: LOOK.shirt, pants: LOOK.pants, knee: 0x23262f, sleeve: true, big: { fine: 0.88, moyenne: 1, large: 1.18 }[LOOK.carrure] || 1, pack: 'sac', packC: LOOK.sac, strap: id === 'pompe' ? 0xf2c14e : 0, gunLen: A.len, gunW: A.w, gun: A.gun, arme: A, bois: A.look.bois, metal: A.look.metal, lunette: A.lunette, sil: A.sil });
+  return buildHunter({ femme: LOOK.silhouette === 'f', skin: LOOK.skin, hair: LOOK.hair, long: LOOK.coupe === 'long', face: LOOK.face === 'rien' ? 'rase' : LOOK.face, hatK: LOOK.hatK, hat: LOOK.hat, vest: LOOK.vest, shirt: LOOK.shirt, pants: LOOK.pants, knee: LOOK.baskets ? 0 : 0x23262f, baskets: LOOK.baskets, bande: LOOK.bande, plus: LOOK.plus, sleeve: !LOOK.long, big: { fine: 0.88, moyenne: 1, large: 1.18 }[LOOK.carrure] || 1, pack: 'sac', packC: LOOK.sac, strap: id === 'pompe' ? 0xf2c14e : 0, gunLen: A.len, gunW: A.w, gun: A.gun, arme: A, bois: A.look.bois, metal: A.look.metal, lunette: A.lunette, sil: A.sil });
 }
 DEFS.chasseur = { key: 'chasseur', team: 'hunters', label: 'Chasseur', cost: 0, desc: '', build: heroModel, hp: 14, speed: 4, range: 0, damage: 0, cooldown: 99, radius: 0.45, passive: true };
 function heroMesh() { delete protos.chasseur; return makeMesh('chasseur'); }
@@ -149,7 +149,7 @@ function rayon(o, d, t0, max) {
   let best = null; _ray.set(o, d); _ray.near = t0;
   for (const u of units) {
     if (!u.alive || u === CH.h || u.tunnel > 0) continue;
-    const cy = u.y + u.ud.chest, t = (u.x - o.x) * d.x + (cy - o.y) * d.y + (u.z - o.z) * d.z, R = u.def.radius * 2.4 + 1; if (t < t0 - R || t > end + R) continue;
+    const cy = u.y + u.ud.chest, t = (u.x - o.x) * d.x + (cy - o.y) * d.y + (u.z - o.z) * d.z, R = (DEFS[u.type].radius * 2.4 + 1) * Math.max(1, u.ech || 1); if (t < t0 - R || t > end + R) continue;
     const gap = Math.hypot(o.x + d.x * t - u.x, o.y + d.y * t - cy, o.z + d.z * t - u.z); if (gap > R) continue;
     let q = null, zone = 'corps', J = null;
     if (u.mesh) {
@@ -159,7 +159,7 @@ function rayon(o, d, t0, max) {
     if (q === null && gap < u.def.radius * 0.45 + 0.08 && t > t0 && t < end) q = t; // tolérance pour les petites cibles
     if (q !== null && q < end) { end = q; best = { u, zone, I: J }; sol = false; }
   }
-  const e = V ? energieA(V, end) : 1; CH.freine = e;
+  const e = (V ? energieA(V, end) : 1) * (CH.freine0 || 1); CH.freine = e;
   if (best) best.zone = analyseImpact(best.u, best.zone, best.I, o, d);
   return { t: end, u: best && best.u, zone: best && best.zone, pt: best && best.I && best.I.point, sol, e, V };
 }
@@ -170,10 +170,10 @@ function tirer(o, d, t0, bouche) {
   const disp = lerp(A.disp, A.vise, CH.visK) * (CH.v > 4 ? 1.8 : CH.v > 0.5 ? 1.25 : 1) * (CH.bas ? 0.75 : 1), n = A.plombs || 1, sum = new Map();
   for (let i = 0; i < n; i++) {
     const v = d.clone(); v.x += rnd(-disp, disp); v.y += rnd(-disp, disp); v.z += rnd(-disp, disp); v.normalize();
-    const r = rayon(o, v, t0, A.portee ? A.portee * 1.4 : 120); _hit.copy(o).addScaledVector(v, r.t);
+    const r = trajectoire(o, v, t0, A.portee ? A.portee * 1.4 : 120); _hit.copy(r.fin);
     if (!SIM && (n < 3 || i % 2 === 0)) tracer(bouche || o, _hit, A.trace || 0xffe08a);
     if (r.u) { const f = A.portee ? clamp(1.35 - r.t / A.portee, 0.15, 1) : 1, q = sum.get(r.u) || nouvelImpact(r); ajouteImpact(q, r, A.dmg * f * r.e); q.e = Math.min(q.e === undefined ? 1 : q.e, r.e); sum.set(r.u, q); }
-    if (r.V) marqueBois(r, o, v, A.dmg / 1);
+    for (const g of r.S) if (g.V) marqueBois(g, g.o, g.d, A.dmg);
     if (!r.u && r.sol && !SIM && !(r.V && r.V.fin <= r.t)) puff(_hit.x, _hit.y + 0.05, _hit.z, MAPCFG.dust || 0xb8814e, 2);
   }
   if (sum.size) { CH.touches++; CH.marque = 0.18; }
@@ -195,8 +195,8 @@ function toucher(u, q) {
 function capture(u) { u.capt = true; u.target = null; u.awareState = null; u.b.st = 'dort'; if (!SIM) floatText(u, 'ENDORMI', '#8cc5d6'); compter(u, true); }
 function compter(u, capt) {
   if (u.juv) { CH.petits = (CH.petits || 0) + 1; say(capt ? 'Un petit endormi. Ça ne compte pas, et sa mère arrive.' : 'C\'était un petit. Zéro point, et personne n\'en parlera à la veillée.', 4); return; }
-  const b = u.b, base = Math.max(20, u.def.cost * 10), p = Math.round(base * (b.tete ? 1.4 : 1) * (b.surpris ? 1.25 : 1) * (capt ? 1.6 : 1) * CH.D.p + Math.min(60, b.dist)), C = CH.C.cible;
-  CH.journal.push({ type: u.type, pts: p, tete: b.tete, dist: b.dist, capt, surpris: b.surpris, zone: b.zone, tard: b.tard }); if (capt || !(chapitre() && chapitre().vivant && C && C[u.type])) CH.fait[u.type] = (CH.fait[u.type] || 0) + 1;
+  const b = u.b, base = Math.max(20, u.def.cost * 10), p = Math.round(base * (b.tete ? CH.C.trophee ? 0.4 : 1.4 : 1) * (b.surpris ? 1.25 : 1) * (capt ? 1.6 : 1) * CH.D.p + Math.min(60, b.dist)), C = CH.C.cible;
+  CH.journal.push({ type: u.type, pts: p, tete: b.tete, dist: b.dist, capt, surpris: b.surpris, zone: b.zone, tard: b.tard }); if (!CH.C.trophee && (capt || !(chapitre() && chapitre().vivant && C && C[u.type]))) CH.fait[u.type] = (CH.fait[u.type] || 0) + 1;
   say(u.def.label + (capt ? ' endormi' : ' abattu') + (!capt && b.zone ? ', ' + causeMort({ zone: b.zone, tard: b.tard }) : '') + ' : ' + p + ' points.');
   if (C && !CH.rempli && Object.keys(C).every(t => (CH.fait[t] || 0) >= C[t])) { CH.rempli = true; later(1.6, () => { say('Contrat rempli. Rentre au camp.', 4); snd('renfort'); }); }
 }
@@ -211,12 +211,11 @@ const SENS = {
   pteranodon: [1.5, 0.7, 0.5], quetzalcoatlus: [1.5, 0.8, 0.7], microraptor: [1.2, 1, 0.8], mosasaurus: [0.8, 1.1, 1.4],
   gallimimus: [1.4, 1, 0.7], parasaurolophus: [0.9, 1.5, 1], iguanodon: [1, 1.1, 1], oviraptor: [1.2, 1.1, 0.8], compy: [0.6, 0.8, 0.7],
   triceratops: [0.7, 0.9, 1.2], stegosaurus: [0.6, 0.7, 1], ankylosaurus: [0.5, 0.6, 1.1], pachycephalosaurus: [1, 0.9, 0.8], brachiosaurus: [1.3, 0.6, 0.5],
-  raptor: [1.15, 1.2, 1.1], deinonychus: [1.15, 1.2, 1.1], dilophosaurus: [1, 1, 1], allosaurus: [1.1, 0.9, 1.3], trex: [0.9, 1.1, 1.7], spinosaurus: [1, 0.9, 1.2],
+  raptor: [1.15, 1.2, 1.1], deinonychus: [1.15, 1.2, 1.1], dilophosaurus: [1, 1, 1], allosaurus: [1.1, 0.9, 1.3], trex: [1.4, 1.1, 1.7], spinosaurus: [1, 0.9, 1.2],
 };
 const sensDe = t => SENS[t] || [1, 1, 1];
 function porteeVue(t) { // distance à laquelle l'espèce te voit de face, sans obstacle
-  const h = CH.h, fige = CH.v < 0.1; let s = 33 * sensDe(t)[0] * WX.stealth * (CH.lampe && CH.nuit > 0.4 ? 1.7 : 1) * (CH.bas ? (fige ? 0.38 : 0.5) : fige ? 0.75 : CH.court ? 1.35 : 1);
-  if (fige && t === 'trex') s *= 0.45; // le roi repère mal ce qui ne bouge pas
+  const h = CH.h, fige = CH.v < 0.1 && t !== 'trex'; let s = 33 * sensDe(t)[0] * WX.stealth * (CH.lampe && CH.nuit > 0.4 ? 1.7 : 1) * (CH.bas ? (fige ? 0.38 : 0.5) : fige ? 0.75 : CH.court ? 1.35 : 1);
   return inGrass(h.x, h.z) ? s * (CH.bas ? 0.4 : 0.85) : s;
 }
 const porteeOuie = t => CH.v < 0.3 ? 0 : (CH.court ? 17 : CH.bas ? 2 : 7) * bruitSol() * WX.hear * sensDe(t)[1];
@@ -361,9 +360,9 @@ function stepChasse(dt, I) {
   stepGroupes(dt);
   // une piste vague vers la cible la plus proche, rafraîchie de temps en temps
   if ((CH.indT -= dt) <= 0) {
-    CH.indT = 7; CH.indice = null; const C = CH.C.cible, L = units.filter(u => u.b && u.alive && !u.capt && !u.juv && (!C || C[u.type] && (CH.fait[u.type] || 0) < C[u.type]));
+    CH.indT = 7; CH.indice = null; const C = CH.C.cible, L = units.filter(u => u.b && u.alive && !u.capt && !u.juv && (!C || C[u.type] && (CH.fait[u.type] || 0) < C[u.type]) && (!CH.C.trophee || candidat(u)));
     if (!CH.rempli && L.length) { CH.indT = MAP > 60 ? 20 : 7; const q = L.reduce((a, u) => hyp(u, h) < hyp(a, h) ? u : a); CH.indice = { r: clamp(hyp(q, h) * 0.3, 6, 34), x: 0, z: 0 }; const I = CH.indice; I.x = q.x + rnd(-0.7, 0.7) * I.r; I.z = q.z + rnd(-0.7, 0.7) * I.r; }
-    if (C && !CH.rempli) for (const t in C) { const reste = C[t] - (CH.fait[t] || 0), la = units.filter(u => u.type === t && u.alive && !u.capt && !u.juv).length; if (la < reste) { ajouteTroupe(t, reste - la, true); say('Un autre animal recherché entre dans la vallée.', 2.8, 'a'); } }
+    if (C && !CH.rempli && !(CH.C.trophee && enAttente())) for (const t in C) { const reste = C[t] - (CH.fait[t] || 0), la = units.filter(u => u.type === t && u.alive && !u.capt && !u.juv && (!CH.C.trophee || candidat(u))).length; if (la < reste) { ajouteTroupe(t, reste - la, true); say('Un autre animal recherché entre dans la vallée.', 2.8, 'a'); } }
   }
   stepLieux(dt); stepCarcasses(dt); stepEquipe(dt); stepPistage(dt); stepRecit(dt); stepPort(dt); stepHumour(dt); stepSecrets(dt); stepReperes(dt); stepReliques(); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
   if (!h.alive) { CH.fin += dt; if (CH.fin > 3) return finChasse(false); }

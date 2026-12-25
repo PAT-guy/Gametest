@@ -12,20 +12,16 @@ const DEFIS = {
   indemne: { nom: 'Indemne', txt: 'Rentrer sans une égratignure.', ok: () => !CH.blessure },
 };
 const stats = () => { const S = SAVE.chasse; return S.stats || (S.stats = { temps: 0, tirs: 0, touches: 0, prises: 0, morts: 0, loin: 0 }); };
-const tailleAuHasard = () => { const r = Math.random(); return r < 0.04 ? rnd(1.18, 1.3) : 0.86 + (rnd() + rnd()) * 0.14; }; // un géant sur vingt-cinq
-function grandit(u, k) { u.taille = k; if (u.mesh) u.mesh.scale.setScalar(k); }
+function grandit(u, k) { u.taille = k; echelle(u, k); }
 
 // Note sur 1000 : la bête (500), le tir (300), la distance (100), la surprise (100).
 function noteTrophee(u, b, capt) {
-  const t = clamp(((u.taille || 1) - 0.86) / 0.4, 0, 1) * 420 + 80;
-  const tir = capt ? 300 : /coeur|cerveau/.test(b.zone || '') ? (b.tard ? 240 : 300) : b.zone === 'poumon' ? 220 : b.zone === 'cou' ? 180 : 90;
+  const t = clamp(((u.taille || 1) / tailleMax(u.type) - 0.86) / 0.36, 0, 1) * 420 + 80;
+  const tir = capt ? 300 : b.crane ? 30 : /coeur|cerveau/.test(b.zone || '') ? (b.tard ? 240 : 300) : b.zone === 'poumon' ? 220 : b.zone === 'cou' ? 180 : 90;
   return Math.round(t + tir + Math.min(100, (b.dist || 0) * 2) + (b.surpris ? 100 : 0));
 }
 
 // ---- Accroches au reste de la chasse ----
-const _ajoute = ajouteBete;
-ajouteBete = function (type, x, z, troupe) { const u = _ajoute(type, x, z, troupe); if (!SIM) grandit(u, tailleAuHasard()); return u; };
-
 const _compter = compter;
 compter = function (u, capt) {
   const n0 = CH.journal.length; _compter(u, capt); if (CH.journal.length === n0) return;
@@ -53,7 +49,7 @@ lanceChasse = function (reg) {
   const B = SAVE.chasse.betes || [];
   if (B.length && Math.random() < 0.7) {
     const r = pick(B), u = units.find(u => u.b && u.type === r.type && !u.juv && !u.def.fly) || (() => { ajouteTroupe(r.type, 1); return units.filter(u => u.b && u.type === r.type).pop(); })();
-    if (u) { u.nomme = r; grandit(u, Math.min(1.35, r.taille + 0.04 * r.n)); u.hp = u.maxHp = u.maxHp * (1 + 0.15 * r.n); u.b.mefiant = 1; later(5, () => say(r.nom + ', ' + DEFS[r.type].label.toLowerCase() + ', rôde dans le secteur. Elle se souvient de toi.', 6, 'a')); }
+    if (u) { u.nomme = r; grandit(u, Math.min(1.35 * tailleMax(r.type), r.taille + 0.04 * r.n)); u.hp = u.maxHp = u.maxHp * (1 + 0.15 * r.n); u.b.mefiant = 1; if (r.boite) { u.b.boite = true; u.b.pat = 1; } later(5, () => say(r.nom + ', ' + DEFS[r.type].label.toLowerCase() + ', rôde dans le secteur' + (r.boite ? '. Elle boite encore, et elle' : '. Elle') + ' se souvient de toi.', 6, 'a')); }
   }
 };
 
@@ -81,10 +77,12 @@ finChasse = function (ok) {
   CH.fini = true;
   const S = SAVE.chasse, d = DEFIS[CH.reg.defi] || DEFIS.aucun; let prime = 0, tenu = false;
   if (ok && d.ok && d.ok() && (CH.journal.length || CH.photos)) { tenu = true; prime = Math.round(pointsChasse() * 0.5); CH.bonus += prime; }
+  const lost = !SIM && horsRecit(CH.reg) ? perdues() : [], malus = Math.min(Math.max(0, pointsChasse()), lost.reduce((s, u) => s + Math.round(Math.max(20, u.def.cost * 10) * (condamnee(u) ? 0.5 : 0.3)), 0)); CH.bonus -= malus;
   const r = _fin(ok); if (SIM) return r;
   const st = stats(); st.temps += time; st.tirs += CH.tirs; st.touches += CH.touches; st.prises += CH.journal.length; if (!CH.h.alive) st.morts++;
   for (const j of CH.journal) st.loin = Math.max(st.loin, Math.round(j.dist));
-  r.prime = prime; let h = '';
+  r.prime = prime - malus; let h = '';
+  if (lost.length) { const n = lost.filter(condamnee).length; h += `<p class="mal">${lost.length > 1 ? lost.length + ' bêtes blessées abandonnées' : 'Une bête blessée abandonnée'} : -${malus} points.${n ? ' ' + (n > 1 ? n + ' mourront' : 'Elle mourra') + ' pour rien, au fond d\'un fourré.' : ''}</p>`; }
   if (d.ok) h += tenu ? `<p class="bon">Contrainte « ${d.nom} » tenue : +${prime} points.</p>` : `<p class="dim">Contrainte « ${d.nom} » non tenue.</p>`;
   if (ok) { S.best = S.best || {}; for (const j of CH.journal) if (!S.best[j.type] || j.note > S.best[j.type].note) { if (S.best[j.type]) h += `<p class="bon">Nouveau record de ${DEFS[j.type].label.toLowerCase()} : ${metres(j.type, j.taille)}, ${j.med}.</p>`; S.best[j.type] = { note: j.note, taille: j.taille, med: j.med }; } }
   if (horsRecit(CH.reg)) {
@@ -92,9 +90,9 @@ finChasse = function (ok) {
     for (const j of CH.journal) P[j.type] = (P[j.type] || 0) + 2;
     const B = S.betes = S.betes || [];
     for (const u of units) {
-      if (!u.b || !u.alive || u.capt || u.juv || u.hp > u.maxHp * 0.85) continue;
+      if (!u.b || !u.alive || u.capt || u.juv || u.hp > u.maxHp * 0.85 || condamnee(u)) continue;
       if (u.nomme) { const b = B.find(b => b.nom === u.nomme.nom); if (b) b.n = Math.min(3, b.n + 1); h += `<p>${u.nomme.nom} s'en est encore tiré. Il sera plus gros la prochaine fois.</p>`; }
-      else if (B.length < 4 && u.def.radius >= 0.8) { const libres = NOMS_BETES.filter(n => !B.some(b => b.nom === n)); const nom = pick(libres); B.push({ type: u.type, nom, taille: u.taille || 1, n: 1 }); h += `<p>Un ${DEFS[u.type].label.toLowerCase()} blessé s'est échappé. Au camp, on l'appelle déjà <b class="or">${nom}</b>.</p>`; }
+      else if (B.length < 4 && u.def.radius >= 0.8) { const libres = NOMS_BETES.filter(n => !B.some(b => b.nom === n)); const nom = pick(libres); B.push({ type: u.type, nom, taille: u.taille || 1, n: 1, boite: !!u.b.boite }); h += `<p>Un ${DEFS[u.type].label.toLowerCase()} blessé s'est échappé. Au camp, on l'appelle déjà <b class="or">${nom}</b>.</p>`; }
     }
   }
   if (CH.reg.jour) {

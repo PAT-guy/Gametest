@@ -9,7 +9,7 @@ const hostile = (a, b) => a.owner !== b.owner && a.owner !== 'neutral' && b.owne
 const fighter = u => u.alive && !u.def.passive && !u.def.trap && !u.def.support;
 const fighters = o => units.filter(u => u.owner === o && fighter(u));
 const maxHp = u => u.maxHp;
-const isBig = u => u.def.radius >= 1.9;
+const isBig = u => u.def.grand === undefined ? u.def.radius >= 1.9 : u.def.grand;
 const kindOf = u => u.def.waterOnly ? 'eau' : u.def.swimmer ? 'nage' : u.def.radius <= 1.0 && !u.def.building ? 'petit' : 'sol';
 
 function addUnit(type, x, z, owner, vet) {

@@ -76,7 +76,7 @@ function majFinesse(dt) {
     for (const t of trees) { const m = t.inst ? t.inst.im : t.m; if (!m || V.has(m)) continue; V.add(m); if (t.inst) { const b = m.boundingSphere; va(m, b ? Math.hypot(b.center.x - h.x, b.center.z - h.z) - b.radius * 0.8 : 99); } else va(m, Math.hypot(t.x - h.x, t.z - h.z)); }
     for (const g of grass) if (g.m) va(g.m, Math.hypot(g.x - h.x, g.z - h.z) - g.r);
   }
-  if (PRES > 0 && (FP.p = (FP.p || 1.5) - dt) <= 0) { FP.p = 0.7; const u = units.find(u => u.b && u.mesh && estFine(u.type) && (!fines[u.type + 1] || !fines[u.type + 2])); if (u) geoFines(u.type, fines[u.type + 1] ? 2 : 1); } // une espèce à la fois, avant qu'elle n'approche
+  if (PRES > 0 && (FP.p = (FP.p || 1.5) - dt) <= 0) { FP.p = 0.7; const u = units.find(u => u.b && u.mesh && estFine(u.type) && (!fines[u.type + (u.mesh.userData.sx || '') + 1] || !fines[u.type + (u.mesh.userData.sx || '') + 2])); if (u) { const s = u.mesh.userData.sx || ''; geoFines(u.type, fines[u.type + s + 1] ? 2 : 1, s); } } // une espèce à la fois, avant qu'elle n'approche
 }
 const _pas6 = stepChasse;
 stepChasse = function (dt, I) { const r = _pas6(dt, I); if (CH && CH.h && !SIM) majFinesse(dt); return r; };

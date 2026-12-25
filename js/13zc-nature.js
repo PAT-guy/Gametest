@@ -9,11 +9,12 @@ function goutteSang(u, x, z, r) { const k = cleSang(u); decal(x, z, r, k ? SANG[
 
 // ---- Sexes et âges ----
 function distingue(u) {
-  if (u.juv || !u.b) return; const r = Math.random(), vieux = Math.random() < 0.12; u.sexe = r < 0.5 ? 'm' : 'f'; u.vieux = vieux;
-  if (vieux) grandit(u, (u.taille || 1) * 1.07);
-  if (u.mesh) { const c = u.mesh.userData.mat.color, k = u.sexe === 'm' ? 1.12 : 0.92; if (vieux) c.setRGB(0.95, 0.95, 1.02); else c.setRGB(k, k * (u.sexe === 'm' ? 0.98 : 1), k); }
+  if (u.juv || !u.b) return; const D = DIMO[u.type] || { m: 1, f: 1, v: 0.1 }, a = Math.random(), T = CH.C && CH.C.trophee && CH.C.cible[u.type] && !units.some(o => o !== u && o.b && o.alive && candidat(o)); // une chasse au trophée a toujours sa bête
+  u.sexe = T && CH.C.sexe || (Math.random() < 0.5 ? 'm' : 'f'); const vieux = u.vieux = T || a < 0.12; u.jeune = !T && a > 0.84;
+  grandit(u, D[u.sexe] * (1 + (rnd() + rnd() - 1) * D.v) * (vieux ? Math.random() < 0.3 ? 1.18 : 1.07 : u.jeune ? 0.8 : 1)); u.hp = u.maxHp = u.maxHp * u.taille; if (u.sexe === 'f' && u.mesh) feminise(u.mesh, u.type);
+  if (u.mesh) { const c = u.mesh.userData.mat.color, k = rnd(0.93, 1.07); if (vieux) c.setRGB(0.95, 0.95, 1.02); else c.setRGB(k, k, k); }
 }
-const nomSexe = u => u.vieux ? (u.sexe === 'm' ? 'vieux mâle' : 'vieille femelle') : u.sexe === 'm' ? 'mâle' : 'femelle';
+const nomSexe = u => u.jeune ? (u.sexe === 'm' ? 'jeune mâle' : 'jeune femelle') : u.vieux ? (u.sexe === 'm' ? 'vieux mâle' : 'vieille femelle') : u.sexe === 'm' ? 'mâle adulte' : 'femelle adulte';
 const _ajoute5 = ajouteBete;
 ajouteBete = function (...a) { const u = _ajoute5(...a); if (!SIM) distingue(u); return u; };
 const _compter5 = compter;
@@ -58,7 +59,7 @@ function stepPetite(dt) {
 const _pas5 = stepChasse;
 stepChasse = function (dt, I) {
   const r = _pas5(dt, I); if (!CH || !CH.h || SIM) return r; stepVie(dt); stepPetite(dt);
-  if (CH.gouttes && (CH.sangT = (CH.sangT || 0) - dt) <= 0) { CH.sangT = 0.4; CH.sangVu = CH.sangVu || new Set(); const g = CH.gouttes.find(g => !CH.sangVu.has(g.id) && Math.hypot(g.x - CH.h.x, g.z - CH.h.z) < 2); if (g) { CH.sangVu.add(g.id); say(SANG[g.k][1], 5, 'a'); } }
+  if (CH.gouttes && (CH.sangT = (CH.sangT || 0) - dt) <= 0) { CH.sangT = 0.4; CH.sangVu = CH.sangVu || new Set(); const g = CH.gouttes.find(g => !CH.sangVu.has(g.id) && Math.hypot(g.x - CH.h.x, g.z - CH.h.z) < 2); if (g) { CH.sangVu.add(g.id); say(SANG[g.k][1], 5); } }
   return r;
 };
 const _quitte5 = quitteChasse;

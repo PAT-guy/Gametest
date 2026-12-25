@@ -18,8 +18,8 @@ function voix(u, k, v = 1) { // k : alarme, appel, menace
 
 // ---- Les petits ----
 function ajoutePetit(mere) {
-  const u = ajouteBete(mere.type, mere.x + rnd(-2, 2), mere.z + rnd(-2, 2), mere.b.troupe), k = 0.5; u.juv = true; u.def = Object.assign(Object.create(DEFS[u.type]), { radius: DEFS[u.type].radius * k, damage: 0.4, label: 'Petit ' + DEFS[u.type].label.toLowerCase() });
-  u.ud = Object.assign({}, u.ud, { chest: u.ud.chest * k }); if (u.mesh) u.mesh.scale.setScalar(k); u.hp = u.maxHp = Math.max(3, u.maxHp * 0.3); u.b.tmp = 'fuit'; return u;
+  const u = ajouteBete(mere.type, mere.x + rnd(-2, 2), mere.z + rnd(-2, 2), mere.b.troupe), k = rnd(0.42, 0.56); u.juv = true; u.jeune = u.vieux = false; echelle(u, 1, k); if (u.mesh && !u.mesh.userData.sx) feminise(u.mesh, u.type); // robe terne des jeunes
+  u.hp = u.maxHp = Math.max(3, u.maxHp * 0.3); u.b.tmp = 'fuit'; return u;
 }
 const enMarche = u => u.b.vite > time; // le récit ou une fuite lui a donné un but
 function peuplePetits(L) { if (CH.C === CONTRATS.apprendre || L.length < 2 || !PETITS.has(L[0].type) || Math.random() < 0.3) return; for (let i = 0; i < (L.length > 3 ? 2 : 1); i++) ajoutePetit(L[i]); }

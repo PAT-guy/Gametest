@@ -172,7 +172,9 @@ function unitMaterial() {
       vec3 alea3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
       vec2 cellules(vec3 p) { vec3 i = floor(p - 0.5); float a = 9.0, b = 9.0; for (int k = 0; k < 8; k++) { vec3 c = i + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)); vec3 r = c + 0.5 + (alea3(c) - 0.5) * 0.55 - p; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return vec2(sqrt(a), sqrt(b)); }
       ` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      if (ecaille > 0.0 && detail > 0.0 && vEc > 0.5) { vec3 q = vLoc * ecaille; float net = 1.0 - smoothstep(0.22, 0.6, max(length(dFdx(q)), length(dFdy(q))));
+      if (ecaille < 0.0 && detail > 0.0 && vEc > 0.5) { vec3 q = vLoc * vec3(-ecaille, -ecaille, ecaille * 0.34); float net = 1.0 - smoothstep(0.22, 0.6, max(length(dFdx(q)), length(dFdy(q)))); // plumes couchées vers l'arrière
+        if (net > 0.0) { vec2 c = cellules(q); float barbe = sin(vLoc.z * ecaille * 5.0 + abs(fract(q.x + q.y) - 0.5) * 14.0); diffuseColor.rgb *= mix(1.0, (0.74 + 0.4 * smoothstep(0.75, 0.05, c.x)) * mix(0.8, 1.0, smoothstep(0.0, 0.16, c.y - c.x)) * (1.0 + 0.07 * barbe), net * 0.9); } }
+      else if (ecaille > 0.0 && detail > 0.0 && vEc > 0.5) { vec3 q = vLoc * ecaille; float net = 1.0 - smoothstep(0.22, 0.6, max(length(dFdx(q)), length(dFdy(q))));
         if (net > 0.0) { vec2 c = cellules(q); float bord = smoothstep(0.02, 0.2, c.y - c.x), bombe = 1.0 - c.x * 0.75; diffuseColor.rgb *= mix(1.0, mix(0.5, 0.82 + 0.42 * bombe, bord), net * 0.85); } }
       else if (trame > 0.0 && detail > 0.0) { vec3 q = vLoc * trame; float net = 1.0 - smoothstep(0.3, 0.9, max(length(dFdx(q)), length(dFdy(q)))); diffuseColor.rgb *= 1.0 + net * 0.06 * (sin(q.x * 6.283 + q.z * 6.283) * sin(q.y * 6.283)); }`)
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = unitTag;');
