@@ -11,7 +11,7 @@ function frame(now) {
   if (phase === 'chasse' ? !CH.pause : phase !== 'battle' || !paused) stepEffects(phase === 'over' ? dt * 0.4 : dt * Math.max(0.5, gameSpeed > 1 ? 1.5 : gameSpeed));
   if ((hudT -= dt) <= 0) { hudT = 0.15; updateHud(); stepTuto(); }
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').textContent = '';
-  stepMusic(dt); renderScene(); drawOverlay(dt); requestAnimationFrame(frame);
+  stepMusic(dt); stepSon(dt); renderScene(); drawOverlay(dt); requestAnimationFrame(frame);
 }
 showMenu(); requestAnimationFrame(frame);
 

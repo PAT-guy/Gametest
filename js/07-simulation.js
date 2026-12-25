@@ -56,7 +56,7 @@ function die(u, src) {
   u.alive = false; u.dead = 0; u.hp = 0; u.killer = src || null; if (u.mesh) u.mesh.userData.mat.userData.tag.value = 1; if (u.bro) broFell(u);
   if (src) { src.kills++; }
   if (!SIM) {
-    snd(u.team === 'hunters' ? (u.def.radius > 1 ? 'explosion' : 'cri') : u.def.radius > 1.5 ? 'roar' : u.def.radius > 0.9 ? 'moyencri' : 'petitcri', u.x, u.z, 0.8);
+    if (u.def.team === 'dinos') voixDe(u, 'mort', 0.9); else snd(u.team === 'hunters' ? (u.def.radius > 1 ? 'explosion' : 'cri') : u.def.radius > 1.5 ? 'roar' : u.def.radius > 0.9 ? 'moyencri' : 'petitcri', u.x, u.z, 0.8);
     if (u.def.team === 'hunters' && u.def.radius >= 1.2 && !u.def.wall) boom(u.x, u.z, 2.4, u.y);
     if (u.owner === 'player' && u.vet && u.lvl > 0) say(u.vet.name + ' est tombé au combat.');
   }

@@ -89,7 +89,7 @@ function bouge(h, dx, dz) {
 }
 function stepHero(dt, I) {
   const h = CH.h; CH.cd -= dt; CH.esq -= dt; CH.soinT = (CH.soinT || 0) - dt;
-  if (CH.rec > 0 && (CH.rec -= dt) <= 0) { const n = Math.min(CH.A.mag - CH.mag, CH.res); CH.mag += n; CH.res -= n; snd('clic'); }
+  if (CH.rec > 0 && (CH.rec -= dt) <= 0) { const n = Math.min(CH.A.mag - CH.mag, CH.res); CH.mag += n; CH.res -= n; }
   const L = Math.hypot(I.x, I.y), av = L > 0.1;
   CH.court = I.court && av && I.y > 0.3 && !CH.vise && CH.souffle > 0 && !CH.essouffle; if (CH.court) CH.bas = false;
   CH.souffle = clamp(CH.souffle + dt * (CH.court ? (CH.menace < 1 && MAP > 60 ? -8 : -19) * (CH.soupe > 0 ? 0.65 : 1) : av ? 11 : 18), 0, 100); if (CH.souffle <= 0) CH.essouffle = true; if (CH.souffle > 30) CH.essouffle = false;
@@ -98,7 +98,7 @@ function stepHero(dt, I) {
   if (CH.esq > 0) { dx = CH.ex; dz = CH.ez; sp = 11; } else if (av) { dx = (fx * I.y - fz * I.x) / L; dz = (fz * I.y + fx * I.x) / L; } else sp = 0;
   const x0 = h.x, z0 = h.z; if (sp > 0) bouge(h, dx * sp * dt, dz * sp * dt);
   CH.v = Math.hypot(h.x - x0, h.z - z0) / Math.max(dt, 1e-4); h.speedNow = Math.min(CH.v, 6.5); h.rot = CH.yaw;
-  if (CH.v > 0.5) { CH.pasD = (CH.pasD || 0) + CH.v * dt; if (CH.pasD > (CH.court ? 2.3 : 1.7)) { CH.pasD = 0; if (!CH.bas) snd(eau ? 'plouf' : 'marche', h.x, h.z, CH.court ? 0.9 : 0.5); } }
+  if (CH.v > 0.5) { CH.pasD = (CH.pasD || 0) + CH.v * dt; if (CH.pasD > (CH.court ? 2.3 : 1.7)) { CH.pasD = 0; pasHeros(); } }
   h.flash -= 0; h.stunT = 0; const y = h.y; pose(h, dt); h.y = Math.max(floorY(h.x, h.z), WATER_Y - 1.25); if (Math.abs(h.y - y) < 2) h.y = lerp(y, h.y, Math.min(1, dt * 16));
   if (h.mesh) { h.mesh.position.y = h.y; h.mesh.scale.y = lerp(h.mesh.scale.y, CH.bas ? 0.72 : 1, Math.min(1, dt * 10)); h.mesh.rotation.x = 0; }
   if (fire[nav(h.x, h.z)] > 0) { h.burnT = (h.burnT || 0) - dt; if (h.burnT <= 0) { h.burnT = 0.7; hurt(h, 1, null); } }
@@ -108,7 +108,7 @@ function esquive(I) {
   const L = Math.hypot(I.x, I.y), x = L > 0.1 ? I.x / L : 0, y = L > 0.1 ? I.y / L : -1, fx = Math.sin(CH.yaw), fz = Math.cos(CH.yaw);
   CH.ex = fx * y - fz * x; CH.ez = fz * y + fx * x; CH.esq = 0.32; CH.souffle -= 28; dust(CH.h.x, CH.h.z, 3); return true;
 }
-function recharger() { if (CH.rec > 0 || CH.mag >= CH.A.mag || !CH.res) return false; CH.rec = CH.A.rec; CH.vise = false; snd('recharge'); return true; }
+function recharger() { if (CH.rec > 0 || CH.mag >= CH.A.mag || !CH.res) return false; CH.rec = CH.A.rec; CH.vise = false; sonRecharge(); return true; }
 function soigner() { const h = CH.h; if (!h.alive || CH.soins <= 0 || CH.soinT > 0 || h.hp >= h.maxHp) return false; CH.soins--; CH.soinT = 1; h.hp = Math.min(h.maxHp, h.hp + 6); snd('ordre'); say('Bandage posé. Il t\'en reste ' + CH.soins + '.'); return true; }
 
 // ---- Tir : rayon contre le sol, les troncs, les rochers et la forme réelle des animaux ----
@@ -138,7 +138,7 @@ function rayon(o, d, t0, max) {
 function tirer(o, d, t0, bouche) {
   const A = CH.A, h = CH.h; if (CH.cd > 0 || CH.rec > 0 || !h.alive || CH.esq > 0) return false;
   if (!CH.mag) { CH.cd = 0.3; if (!recharger()) { snd('vide'); if (!CH.res) say('Plus de munitions. Le camp en a.'); } return false; }
-  CH.mag--; CH.cd = A.cd; CH.tirs++; h.anim = 0.18; h.animK = -1; snd(A.sil ? 'sourd' : A.son, h.x, h.z, 1);
+  CH.mag--; CH.cd = A.cd; CH.tirs++; h.anim = 0.18; h.animK = -1; sonTir();
   const disp = lerp(A.disp, A.vise, CH.visK) * (CH.v > 4 ? 1.8 : CH.v > 0.5 ? 1.25 : 1) * (CH.bas ? 0.75 : 1), n = A.plombs || 1, sum = new Map();
   for (let i = 0; i < n; i++) {
     const v = d.clone(); v.x += rnd(-disp, disp); v.y += rnd(-disp, disp); v.z += rnd(-disp, disp); v.normalize();
@@ -159,6 +159,7 @@ function toucher(u, q) {
   hurt(u, q.dmg * (calme ? 1.5 : 1), h, { ranged: true, pierce: true });
   CH.marque = 0.18; blesse(u, q);
   if (!u.alive) { compter(u, false); return; }
+  voixDe(u, 'mal', 0.9);
   b.al = 1.2; b.look = { x: h.x, z: h.z }; reagir(u, h, true);
   if (q.zone === 'crane' && q.dmg > 5 && isBig(u) && time > (b.chancT || 0)) { b.chancT = time + 5; b.mord = 0; u.stunT = 1; u.cool = Math.max(u.cool, 1); floatText(u, 'IL CHANCELLE', '#ffe08a'); }
 }
@@ -206,12 +207,12 @@ function sentir(u) { // gain d'alerte par seconde causé par le chasseur
   return g * CH.D.s * (b.st === 'mange' ? 0.5 : 1);
 }
 const texteSens = t => { const q = v => v >= 1.35 ? 'excellent' : v >= 1.1 ? 'bon' : v >= 0.85 ? 'moyen' : 'faible', S = sensDe(t), f = v => q(v).replace('excellent', 'excellente').replace(/bon$/, 'bonne').replace('moyen', 'moyenne'); return `vue ${f(S[0])}, ouïe ${f(S[1])}, odorat ${q(S[2])}`; };
-function crier(u, v = 1) { snd(u.def.radius > 1.5 ? 'roar' : u.def.radius > 0.9 ? 'moyencri' : 'petitcri', u.x, u.z, v); if (!SIM) { u.anim = 0.5; u.animK = 1; } }
+function crier(u, v = 1, k = 'rugit') { voixDe(u, k, v); if (!SIM) { u.anim = 0.5; u.animK = 1; } }
 function etat(u, st, t) { u.b.st = st; u.b.t = t; u.path = null; }
 function reagir(u, src, blesse) {
   const b = u.b; if (u.capt || b.st === 'fuite' && !blesse) return; const deja = b.st === 'attaque' || b.st === 'charge';
   if (!blesse && src === CH.h && time < (b.renonce || 0)) return; if (!deja) { b.alerteT = time; if (src === CH.h && paisible(b)) donneAlarme(u); }
-  if (b.tmp === 'fuit') { b.men = src; etat(u, 'fuite', rnd(7, 10)); b.gT = 0; if (!deja) crier(u, 0.6); }
+  if (b.tmp === 'fuit') { b.men = src; etat(u, 'fuite', rnd(7, 10)); b.gT = 0; if (!deja) crier(u, 0.6, 'alarme'); }
   else if (b.tmp === 'chasse') { if (blesse && u.def.radius < 1.2 && u.hp < u.maxHp * 0.35) { b.men = src; etat(u, 'fuite', 6); b.gT = 0; return; } if (!deja && b.st !== 'bluff' && veutBluffer(u, src, blesse)) { lanceBluff(u); return; } if (b.cible !== src || !deja) { b.cible = src; etat(u, 'attaque', 0); crier(u); } b.vu = time; }
   else if (b.st !== 'charge') { b.cible = src; if (blesse && hyp(u, src) < 34) preparerCharge(u); else if (b.st !== 'menace') { etat(u, 'menace', 4); voix(u, 'menace', 0.9); } }
   for (const o of units) if (o !== u && o.alive && o.b && !o.capt && o.b.troupe === b.troupe && (o.b.al < 1 || src === CH.h && paisible(o.b)) && hyp(o, u) < (b.tmp === 'fuit' ? 38 : 20)) { o.b.al = 1; later(rnd(0.3, 1.1), () => { if (o.alive && !o.capt && CH) reagir(o, src); }); }
@@ -264,7 +265,7 @@ function stepBete(u, dt) {
     else if (time - b.vu > (t === h ? 9 : 7) || d > 55) { b.gx = t.x; b.gz = t.z; b.cible = null; b.al = 0.6; etat(u, 'cherche', 6); }
     else if (b.mord > 0) { face = t; b.mord -= dt; if (b.mord <= 0) { const fr = ((t.x - u.x) * Math.sin(u.rot) + (t.z - u.z) * Math.cos(u.rot)) / (d || 1); if (d < port * 1.12 && fr > 0.3) frapper(u, t); u.cool = def.cooldown * 1.5 * rnd(0.9, 1.2); } }
     else if (def.ranged && d < def.range && d > 4 && t === h) { face = t; if (u.cool <= 0 && voit(u, t)) { u.cool = 2.6; if (!SIM) { _a.set(u.x, u.y + u.ud.chest * 1.4, u.z); _b.set(t.x + rnd(-0.4, 0.4), t.y + 1.4, t.z + rnd(-0.4, 0.4)); tracer(_a, _b, def.shotColor); u.anim = 0.3; u.animK = 1; } snd('crachat', u.x, u.z); if (CH.esq <= 0 && Math.random() < (CH.v > 3 ? 0.35 : 0.7)) frapper(u, t); } }
-    else if (d < port) { face = t; if (u.cool <= 0) { b.mord = isBig(u) ? 0.62 : 0.34; if (!SIM) { u.anim = b.mord; u.animK = 1; if (isBig(u)) snd('moyencri', u.x, u.z, 1.1); } } }
+    else if (d < port) { face = t; if (u.cool <= 0) { b.mord = isBig(u) ? 0.62 : 0.34; if (!SIM) { u.anim = b.mord; u.animK = 1; if (isBig(u)) voixDe(u, 'menace', 1.1); } } }
     else if ((enc = encercle(u, t, d))) { if (Math.hypot(enc.x - u.x, enc.z - u.z) > 2) { D(enc, vCourse(u)); } else face = t; }
     else { // approche ; les petits prédateurs arrivent par les flancs
       const fl = def.radius < 1.2 && d > 6 ? Math.min(7, d * 0.45) * b.side : 0, ux = (t.x - u.x) / d, uz = (t.z - u.z) / d; D({ x: clamp(t.x - uz * fl, -MAP + 5, MAP - 5), z: clamp(t.z + ux * fl, -MAP + 5, MAP - 5) }, vCourse(u) * (u.cool > 0 && d < 5 ? 0.6 : 1)); direct = d < 7;

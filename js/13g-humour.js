@@ -13,7 +13,7 @@ REG0.ami = 'guylain'; if (!AMIS[REG.ami]) REG.ami = 'guylain';
 
 // ---- Parole : une bulle si la personne est visible, la radio sinon ----
 function dit(k, txt, t = 3.6) {
-  const g = CH.gens.find(g => g.k === k); if (g && Math.hypot(g.x - CH.h.x, g.z - CH.h.z) < 26 && !CH.carte) { const p = toScreen(g.x, g.m.position.y + 3, g.z); if (!p.hors && p.x > 30 && p.x < ov.width - 30) { CH.bulles = CH.bulles.filter(b => b.g !== g); CH.bulles.push({ g, txt, t, t0: t }); return; } }
+  const g = CH.gens.find(g => g.k === k); if (g && Math.hypot(g.x - CH.h.x, g.z - CH.h.z) < 26 && !CH.carte) { const p = toScreen(g.x, g.m.position.y + 3, g.z); if (!p.hors && p.x > 30 && p.x < ov.width - 30) { CH.bulles = CH.bulles.filter(b => b.g !== g); CH.bulles.push({ g, txt, t, t0: t }); parole(k, txt); return; } }
   parle(k, txt, t + 1);
 }
 function dessineBulles() {

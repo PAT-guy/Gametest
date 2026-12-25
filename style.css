@@ -162,3 +162,6 @@ body.contraste { --nuit: #0b0c14; --bleu: #14172a; --creme: #ffffff; } .contrast
 .carte img.arme { width: 104px; height: 39px; image-rendering: auto; }
 img.mineral { width: 72px; height: 72px; flex: none; } .fiche { display: flex; gap: 12px; align-items: center; margin: 8px 0; } .fiche p { margin: 0; }
 .kayoux { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin: 10px 0; } .kayou { display: flex; gap: 10px; align-items: center; background: var(--bleu); border: 2px solid #59608a; padding: 6px 10px; } .kayou img.mineral { width: 52px; height: 52px; } .kayou > div { flex: 1; } .kayou small { display: block; }
+
+.reponses.sons { display: flex; flex-wrap: wrap; gap: 6px; }
+.reponses.sons .pxb { flex: 0 0 auto; width: auto; }

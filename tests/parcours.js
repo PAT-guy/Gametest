@@ -232,6 +232,25 @@ const P = {
     const tirs = await p.evaluate(async () => { const n = {}; for (const a of ['ar', 'ak']) { armu().a['arme_' + a] = 1; Object.assign(REG, { contrat: 'safari', arme: a, taille: 'courte' }); demarreChasse(); units.slice().forEach(u => { if (u !== CH.h) removeUnit(u); }); CH.pause = false; await new Promise(r => setTimeout(r, 300)); gachette = coupDu = true; await new Promise(r => setTimeout(r, 1200)); gachette = false; n[a] = CH.tirs; } REG.taille = 'vaste'; return n; }); if (tirs.ar !== 1 || tirs.ak < 2) throw new Error('détente maintenue : ' + JSON.stringify(tirs));
     await p.evaluate(() => { geode().sac = [{ m: 'pyrite', q: 1 }, { m: 'azurite', q: 2 }]; quitteChasse(); showChasse('geode'); }); await p.click('#vendeur_jonah'); await p.click('#kv_0'); await p.click('#kMarch'); await p.click('#kTout'); if (await p.evaluate(() => geode().sac.length)) throw new Error('minéraux : vente au clic'); await shot('geode');
   },
+  async son(p, shot) { // chaque son se rend sans erreur ni silence ; direction, distance, sonothèque, chasse sonore
+    const r = await p.evaluate(async () => { const bad = [], garde = [AC, nappes]; let n = 0;
+      for (const id in SND) { if (id === 'parole') continue; AC = null; const ctx = new OfflineAudioContext(1, 22050 * 4, 22050); monte(ctx); SND[id](0.02, 1); const d = (await ctx.startRendering()).getChannelData(0); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); n++; if (!(pk > 0.01 && pk < 2)) bad.push(id + ' ' + pk); }
+      for (const q of Object.keys(TIMBRES)) { AC = null; const ctx = new OfflineAudioContext(1, 22050 * 3, 22050); monte(ctx); babil(0.02, 1, q, 'Tu viens ? Bwarhh.'); const d = (await ctx.startRendering()).getChannelData(0); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); if (!(pk > 0.02)) bad.push('voix ' + q + ' ' + pk); }
+      AC = null; nappes = null; [AC, nappes] = [null, null];
+      for (const t of Object.keys(DEFS)) if (DEFS[t].team === 'dinos' && t !== 'tente' && t !== 'nid' && !VOIX[t]) bad.push('sans voix : ' + t);
+      return { n, bad }; });
+    if (r.bad.length || r.n < 150) throw new Error('sons : ' + r.n + ' ' + r.bad.slice(0, 8).join(' | '));
+    await p.mouse.click(5, 5); await p.evaluate(() => { initAudio(); if (AC instanceof OfflineAudioContext) { AC = null; initAudio(); } });
+    const q = await p.evaluate(() => { const o = [], ok = (c, t) => o.push([!!c, t]); VOL.fx = 0.7;
+      Object.assign(REG, { contrat: 'safari', arme: 'fusil', carte: 'canyon', meteo: 'pluie', taille: 'vaste', ami: 'aucun' }); demarreChasse(); CH.pause = false; const h = CH.h;
+      stepSon(0.1); ok(acoust === 'canyon' && nappes && nappes.pluie, 'acoustique et nappes');
+      CH.yaw = 0; ok(place(h.x - 10, h.z).pan > 0.7 && place(h.x + 10, h.z).pan < -0.7, 'droite et gauche'); ok(place(h.x, h.z - 10).coupe < place(h.x, h.z + 10).coupe / 2, 'étouffé derrière'); ok(place(h.x, h.z + 90).gain < 0.2 && place(h.x, h.z + 90).retard > 0.2, 'loin : faible et en retard');
+      units.slice().forEach(u => { if (u !== h) removeUnit(u); }); CH.silT = 0; stepSon(0.1); ok(!CH.silence, 'forêt bavarde'); const x = ajouteBete('allosaurus', h.x + 20, h.z, 9001); x.b.tmp = 'chasse'; CH.silT = 0; stepSon(0.1); ok(CH.silence, 'la forêt se tait');
+      for (const k in ARMES) { CH.reg.arme = k; CH.A = armeDe(k, {}); sonTir(); sonRecharge(); } for (let i = 0; i < 4; i++) pasHeros(); parle('guylain', 'Bwarhh !'); CH.souffle = 10; h.hp = 1; CH.halT = CH.coeurT = CH.presT = CH.insT = 0; CH.menace = 2; for (let i = 0; i < 30; i++) { stepSon(0.1); stepMusic(0.1); } voixDe(x, 'mal'); voixDe(x, 'mort'); CH.menace = 0.7; stepMusic(0.1); CH.pause = true; stepSon(0.1);
+      quitteChasse(); showSons(showMenu); return o.filter(a => !a[0]).map(a => a[1]); });
+    if (q.length) throw new Error('son en chasse : ' + q.join(' | '));
+    for (const s of ['[data-son=vx_trex_rugit]', '[data-esp=raptor]', '[data-son=vx_raptor_appel]', '[data-son=arme_ak]', '[data-qui=jonah]']) await p.click(s); await shot('sons'); await p.click('#retourSon');
+  },
   async geologie(p, shot) { // coupes exactes, questions, carnet, sol, flore
     const r = await p.evaluate(() => { const o = [], ok = (c, t) => o.push([!!c, t]); SAVE.chasse.geo = null;
       for (const c in MAPS) { REG.carte = c; REG.taille = 'vaste'; REG.contrat = 'safari'; REG.ami = 'aucun'; demarreChasse(); CH.pause = true; const L = CH.lieux.filter(l => l.k === 'coupe'); ok(L.length === 2 && L.every(l => l.m), c + ' : deux affleurements'); ok(trees.every(t => t.esp) && new Set(trees.map(t => t.esp)).size > 1, c + ' : ' + [...new Set(trees.map(t => t.esp))].join(', ')); }

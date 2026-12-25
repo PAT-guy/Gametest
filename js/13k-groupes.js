@@ -4,7 +4,6 @@ const PETITS = new Set(['triceratops', 'parasaurolophus', 'stegosaurus', 'iguano
 const ditUneFois = (k, t) => { CH.ditsG = CH.ditsG || {}; if (SIM || CH.ditsG[k]) return; CH.ditsG[k] = 1; say(t, 4.5); };
 
 // ---- Cris : alarme (bref, aigu, répété), appel (long, modulé), menace (grave, roulé) ----
-const HAUTEUR = u => clamp(1.9 / (u.def.radius + 0.35), 0.5, 2.6); // plus la bête est grosse, plus la voix est grave
 Object.assign(SND, {
   alarmeP: (t, v) => { for (let i = 0; i < 4; i++) tone(t + i * 0.11, 0.08, v * 0.28, 'square', 1300, 1700); }, alarmeG: (t, v) => { for (let i = 0; i < 3; i++) tone(t + i * 0.2, 0.15, v * 0.35, 'sawtooth', 420, 560); },
   appelP: (t, v) => { tone(t, 0.3, v * 0.24, 'triangle', 700, 1100); tone(t + 0.36, 0.45, v * 0.24, 'triangle', 1100, 620); }, appelG: (t, v) => { tone(t, 0.7, v * 0.35, 'triangle', 170, 230); tone(t + 0.75, 0.9, v * 0.3, 'triangle', 230, 130); },
@@ -14,7 +13,7 @@ Object.assign(SND, {
 });
 Object.assign(BRUITS, { alarmeP: 'Alarme', alarmeG: 'Alarme', appelP: 'Appel', appelG: 'Appel', menaceP: 'Menace', menaceG: 'Menace', corne: 'Trompe de parasaurolophus', piaule: 'Petit qui appelle' });
 function voix(u, k, v = 1) { // k : alarme, appel, menace
-  snd(u.juv ? 'piaule' : u.type === 'parasaurolophus' && k !== 'menace' ? 'corne' : k + (u.def.radius > 1.1 ? 'G' : 'P'), u.x, u.z, v); if (!SIM) { u.anim = 0.5; u.animK = 1; }
+  voixDe(u, k, v); if (!SIM) { u.anim = 0.5; u.animK = 1; }
 }
 
 // ---- Les petits ----
