@@ -96,29 +96,4 @@ function snd(id, x, z, v = 1) {
   f.type = 'lowpass'; f.frequency.value = P.coupe; if (g.pan) g.pan.value = P.pan; e.gain.value = P.echo; f.connect(g); g.connect(busFx); g.connect(e); e.connect(verbIn);
   SORTIE = f; try { SND[id](t + P.retard, v * P.gain); } finally { SORTIE = null; }
 }
-// Musique : un séquenceur de 16 pas. Plus le combat chauffe, plus il y a d'instruments.
-let musStep = 0, musNext = 0;
-const BASS = [55, 55, 65.4, 49], MEL = [220, 0, 261.6, 0, 329.6, 0, 293.7, 261.6, 220, 0, 196, 0, 246.9, 0, 220, 0];
-function stepMusic(dt) {
-  heat = Math.max(0, heat - dt * 0.09);
-  if (!AC || VOL.mus <= 0 || AC.state !== 'running') return;
-  const pied = phase === 'chasse' && CH, menace = pied && !CH.pause ? CH.menace || 0 : 0; // à pied, la musique suit le danger, pas le bruit
-  const P = pisteChoisie(); if (P && menace < 2 && (pied ? !CH.pause : page === 'chasse' && typeof onglet !== 'undefined' && onglet === 'camp')) return jouePiste(P);
-  const inB = phase === 'battle' || phase === 'over' || menace >= 2, k = inB ? (pied ? Math.max(0.55, heat) : heat) : 0, len = 60 / (inB ? 96 + k * 34 : 72) / 4;
-  if (musNext < AC.currentTime) musNext = AC.currentTime + 0.05;
-  while (musNext < AC.currentTime + 0.15) {
-    const s = musStep % 16, bar = (musStep >> 4) % 4, t = musNext;
-    if (pied && !inB) { // calme : quelques notes, de longs silences. Bête en éveil : un battement sourd et une note qui frotte.
-      if (menace >= 0.5) { if (s % 8 === 0) tone(t, len * 3, 0.55, 'sine', 55, 49, busMus); if (s === 4 && bar % 2) tone(t, len * 10, 0.12, 'sawtooth', 233, 220, busMus, len * 4); }
-      else if ((musStep >> 4) % 8 < 2 && MEL[s]) tone(t, len * 6, 0.14, 'triangle', MEL[s], 0, busMus, len);
-      musStep++; musNext += len; continue;
-    }
-    if (s % 8 === 0) tone(t, len * 7, 0.5, 'triangle', BASS[bar], 0, busMus);
-    if (inB && (s === 0 || s === 6 || s === 10)) tone(t, 0.22, 0.9, 'sine', 95, 38, busMus);
-    if (k > 0.25 && s % 4 === 2) noise(t, 0.05, 0.3, 'highpass', 5000, 0, busMus);
-    if (k > 0.5 && (s === 4 || s === 12)) noise(t, 0.14, 0.6, 'bandpass', 1400, 700, busMus);
-    if (k > 0.7 && s % 2 === 0) tone(t, len * 1.6, 0.22, 'square', BASS[bar] * 2, 0, busMus);
-    if (MEL[s] && (musStep >> 4) % 2 === (inB ? 1 : 0)) tone(t, len * 3, inB ? 0.16 : 0.24, 'square', MEL[s] * (bar === 3 ? 0.89 : 1), 0, busMus);
-    musStep++; musNext += len;
-  }
-}
+// La musique est écrite dans 13zn-partitions.js et jouée par 13zo-orchestre.js.

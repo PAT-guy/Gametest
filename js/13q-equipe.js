@@ -32,51 +32,17 @@ function applyPlat() {
   SAVE.chasse.plat = ''; SAVE.chasse.vin = ''; save();
 }
 
-// ---- Les morceaux de Lucas : des boucles composées pour le jeu, jouées par le synthétiseur ----
-// Une case = une double croche. Nombres en demi-tons au-dessus du la (220 Hz) ; « . » = silence.
+// ---- Les morceaux de Lucas : les partitions sont dans 13zn-partitions.js ----
 const PISTES = {
-  blues: { nom: 'Blues de la forge', genre: 'Blues', prix: 120, bpm: 82, onde: 'triangle', swing: 0.16,
-    bass: ['-24 . . -20 . . -17 . -15 . . -17 . . -20 .', '-19 . . -15 . . -12 . -10 . . -12 . . -15 .', '-24 . . -20 . . -17 . -15 . . -17 . . -20 .', '-17 . . -13 . . -10 . -19 . . -20 . . -22 .'],
-    mel: ['. . 12 . 15 . 17 18 17 . 15 . 12 . . .', '. . 17 . 20 . 22 . 20 17 . . . . . .', '. . 12 . 15 . 17 18 19 . 17 . 15 . 12 .', '14 . . . 12 . 10 . 12 . . . . . . .'], bat: ['x.....x.x.......', '....o.......o...', 'h..h..h..h..h..h'] },
-  rock: { nom: 'Le col à fond', genre: 'Rock', prix: 150, bpm: 126, onde: 'sawtooth',
-    bass: ['-24 . -24 . -24 . -24 . -24 . -24 . -21 . -19 .', '-19 . -19 . -19 . -19 . -19 . -19 . -17 . -16 .', '-17 . -17 . -17 . -17 . -17 . -17 . -19 . -21 .', '-24 . -24 . -21 . -19 . -17 . -19 . -21 . -23 .'],
-    mel: ['0 . . 3 . . 5 . . . 3 . 0 . . .', '5 . . 8 . . 10 . . . 8 . 5 . . .', '7 . . 10 . . 12 . 14 . 12 . 10 . 7 .', '12 . . . . . 10 . 7 . . . 3 . 0 .'], bat: ['x.....x.x.....x.', '....o.......o...', 'h.h.h.h.h.h.h.h.'] },
-  reggae: { nom: 'Mangrove tranquille', genre: 'Reggae', prix: 120, bpm: 76, onde: 'square',
-    bass: ['-24 . . . . . -17 . -21 . . . . . . .', '-19 . . . . . -12 . -16 . . . . . . .', '-24 . . . . . -17 . -21 . . -19 . . . .', '-17 . . . -17 . -19 . -22 . . . . . . .'],
-    mel: ['. . 3 . . . 3 . . . 3 . . . 3 .', '. . 8 . . . 8 . . . 8 . . . 8 .', '. . 3 . . . 3 . 12 . 10 . 7 . . .', '. . 5 . . . 5 . . . 2 . . . 2 .'], bat: ['........x.......', '........o.......', 'h.h.h.h.h.h.h.hh'] },
-  musette: { nom: 'Valse de Port-Refuge', genre: 'Musette', prix: 150, bpm: 104, onde: 'sawtooth', trois: true,
-    bass: ['-24 . . . -12 . . . -12 . . .', '-19 . . . -12 . . . -12 . . .', '-17 . . . -10 . . . -10 . . .', '-24 . . . -12 . . . -20 . . .'],
-    mel: ['12 . 11 . 12 . 15 . . . 12 .', '17 . 16 . 17 . 20 . . . 17 .', '19 . 17 . 15 . 14 . . . 11 .', '12 . . . . . . . 7 . 8 .'], bat: ['x...........', '....o...o...', '............'] },
-  electro: { nom: 'Phare rebranché', genre: 'Électro', prix: 180, bpm: 122, onde: 'square',
-    bass: ['-24 . -12 . -24 . -12 . -24 . -12 . -24 . -12 .', '-28 . -16 . -28 . -16 . -28 . -16 . -28 . -16 .', '-21 . -9 . -21 . -9 . -21 . -9 . -21 . -9 .', '-26 . -14 . -26 . -14 . -22 . -10 . -22 . -10 .'],
-    mel: ['0 . 7 . 12 . 7 . 3 . 7 . 12 . 7 .', '-4 . 3 . 8 . 3 . 0 . 3 . 8 . 3 .', '3 . 10 . 15 . 10 . 7 . 10 . 15 . 10 .', '-2 . 5 . 10 . 5 . 2 . 5 . 14 . 10 .'], bat: ['x...x...x...x...', '....o.......o...', '..h...h...h...h.'] },
-  metal: { nom: 'Gorge Noire', genre: 'Métal', prix: 180, bpm: 152, onde: 'sawtooth',
-    bass: ['-29 -29 . -29 -29 . -29 -29 . -29 -29 . -28 . -26 .', '-29 -29 . -29 -29 . -29 -29 . -29 -29 . -23 . -24 .', '-29 -29 . -29 -29 . -29 -29 . -29 -29 . -28 . -26 .', '-24 . . . -26 . . . -28 . . . -29 -29 -29 -29'],
-    mel: ['7 . . . . . . . 8 . . . 7 . 5 .', '7 . . . . . . . 13 . . . 12 . . .', '7 . . . . . . . 8 . . . 10 . 12 .', '12 . . . 10 . . . 8 . . . 7 . . .'], bat: ['x.x...x.x.x...x.', '....o.......o...', 'h...h...h...h...'] },
-  gavotte: { nom: 'Gavotte du Breton mouillé', genre: 'Fest-noz', prix: 130, bpm: 112, onde: 'square',
-    bass: ['-24 . . . -24 . . . -24 . . . -24 . . .', '-26 . . . -26 . . . -24 . . . -24 . . .', '-24 . . . -24 . . . -19 . . . -19 . . .', '-26 . . . -26 . . . -24 . . . -24 . . .'],
-    mel: ['12 . 12 14 15 . 14 . 12 . 10 . 12 . . .', '14 . 14 15 17 . 15 . 14 . 12 . 10 . . .', '12 . 12 14 15 . 17 . 19 . 17 . 15 . . .', '17 . 15 . 14 . 10 . 12 . . . 12 . . .'], bat: ['x...x...x...x...', '......o.......o.', 'h.h.h.h.h.h.h.h.'] },
+  blues: { nom: 'Blues de la forge', genre: 'Blues', prix: 120 }, rock: { nom: 'Le col à fond', genre: 'Rock', prix: 150 }, reggae: { nom: 'Mangrove tranquille', genre: 'Reggae', prix: 120 }, musette: { nom: 'Valse de Port-Refuge', genre: 'Musette', prix: 150 },
+  electro: { nom: 'Phare rebranché', genre: 'Électro', prix: 180 }, metal: { nom: 'Gorge Noire', genre: 'Métal', prix: 180 }, gavotte: { nom: 'Gavotte du Breton mouillé', genre: 'Fest-noz', prix: 130 },
 };
-for (const P of Object.values(PISTES)) { const lit = L => L.join(' ').split(' ').map(n => n === '.' ? 0 : 220 * Math.pow(2, n / 12)); P.B = lit(P.bass); P.M = lit(P.mel); }
 const mesMorceaux = () => SAVE.chasse.musiques || (SAVE.chasse.musiques = {});
 const pisteChoisie = () => PISTES[SAVE.chasse.piste] && mesMorceaux()[SAVE.chasse.piste] ? PISTES[SAVE.chasse.piste] : null;
 function choisitPiste(k) { // achète au besoin, puis met sur la platine ; k vide : silence de la forêt
   if (k && !mesMorceaux()[k]) { const S = armu(); if (S.pts < PISTES[k].prix) return false; S.pts -= PISTES[k].prix; mesMorceaux()[k] = 1; }
-  SAVE.chasse.piste = k; musStep = 0; save(); return true;
+  SAVE.chasse.piste = k; relancePiste(); save(); return true;
 }
-function jouePiste(P) {
-  const pas = 60 / P.bpm / 4, n = P.trois ? 12 : 16; if (musNext < AC.currentTime) musNext = AC.currentTime + 0.05;
-  while (musNext < AC.currentTime + 0.15) {
-    const i = musStep % P.M.length, s = musStep % n, t = musNext + (P.swing && musStep % 2 ? pas * P.swing : 0), doux = P.onde === 'triangle' ? 1 : 0.55;
-    if (P.B[i]) tone(t, pas * 2.6, 0.45, 'triangle', P.B[i], 0, busMus);
-    if (P.M[i]) tone(t, pas * 2.2, 0.22 * doux, P.onde, P.M[i], 0, busMus);
-    if (P.bat[0][s] === 'x') tone(t, 0.18, 0.7, 'sine', 100, 40, busMus);
-    if (P.bat[1][s] === 'o') noise(t, 0.12, 0.35, 'bandpass', 1500, 800, busMus);
-    if (P.bat[2][s] === 'h') noise(t, 0.04, 0.16, 'highpass', 6000, 0, busMus);
-    musStep++; musNext += pas;
-  }
-}
-
 // ---- L'onglet du camp ----
 function ongletCamp() {
   const S = armu(), plat = platPret(), M = mesMorceaux(), joue = SAVE.chasse.piste || '';
@@ -85,7 +51,7 @@ function ongletCamp() {
     ${plat ? dialogue([['jonah', PLATS[plat].mot]]) : ''}
     ${['pib', 'adrien'].map(qui => `<h3>La cave ${qui === 'pib' ? 'de PIB' : 'd\'Adrien'}</h3><div class="reponses">${Object.entries(VINS).filter(([, V]) => V.de === qui).map(([k, V]) => `<button class="pxb${vinPret() === k ? ' on' : ''}" id="vin_${k}"${vinPret() !== k && S.pts < prixVin(k) ? ' disabled' : ''}><b>${V.nom}</b> <span class="${vinPret() === k ? 'bon' : 'or'}">${vinPret() === k ? 'au frais' : prixVin(k) + ' points'}</span><br><span class="dim">${V.effet}</span></button>`).join('')}</div>`).join('')}
     <p class="dim">Une seule bouteille d'avance, qui s'ajoute au plat. Elle est bue au départ.</p>
-    <h3>Les morceaux de Lucas</h3><p class="dim">Joués quand la forêt est calme. Le danger reprend la main.</p>
+    <h3>Les morceaux de Lucas</h3><p class="dim">Au camp, Lucas joue le morceau choisi en direct. En forêt, il t\'accompagne tant que rien ne te menace.</p>
     <div class="reponses"><button class="pxb${joue ? '' : ' on'}" id="mus_">Rien, juste la forêt</button>${Object.entries(PISTES).map(([k, P]) => `<button class="pxb${joue === k ? ' on' : ''}" id="mus_${k}"${!M[k] && S.pts < P.prix ? ' disabled' : ''}><b>${P.nom}</b> <span class="dim">${P.genre}</span> <span class="${M[k] ? 'bon' : 'or'}">${joue === k ? 'en écoute' : M[k] ? 'à toi' : P.prix + ' points'}</span></button>`).join('')}</div>
     ${VOL.mus <= 0 ? '<p class="mal">La musique est coupée dans les réglages du son.</p>' : ''}${dialogue([['lucas', joue ? '... Je l\'ai écrite pour la route.' : '... Choisis. Ou pas.']])}`;
 }
