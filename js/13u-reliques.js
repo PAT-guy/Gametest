@@ -2,7 +2,7 @@
 // Des cassettes, des tombes, des objets. Chacun se lit devant, et quelqu'un le commente.
 const RELIQUES = [
   { id: 'k7a', f: 'cassette', nom: 'Cassette « Un »', qui: 'paulin', mot: 'Douze ans, et la bande tient. Mon enceinte a rendu l\'âme en juin.',
-    txt: 'La voix d\'Elly Clutch : « Nous sommes cinq, nous avons trois mois de vivres et Jules a emporté un accordéon. Si cette cassette vous parvient, brûlez l\'accordéon. »' },
+    txt: 'La voix d\'Elly : « Nous sommes cinq, nous avons trois mois de vivres et Jules a emporté un accordéon. Si cette cassette vous parvient, brûlez l\'accordéon. »' },
   { id: 'borne', f: 'borne', nom: 'Borne de sondage', qui: 'adrien', mot: 'Forage numéro trois. On aimerait savoir ce qu\'ils ont trouvé au un et au deux.',
     txt: 'Du béton et une plaque de laiton : « Compagnie des Gaz du Large. Forage n° 3, 1961. Ne pas fumer. »' },
   { id: 'gourde', f: 'gourde', nom: 'Gourde de la garnison', qui: 'vauquelin', mot: 'Morel. Il me devait deux paquets de tabac. Je les lui laisse.',

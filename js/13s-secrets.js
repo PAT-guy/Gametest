@@ -1,14 +1,9 @@
-// ================= Rencontres cachées : Elly Clutch, tatie Mireille et Larry =================
+// ================= Rencontres cachées : Elly, tatie Mireille et Larry =================
 // Aucun repère sur la boussole : on tombe dessus en explorant un territoire vaste, pas à chaque sortie.
 const SECRETS = {
-  elly: { nom: 'Elly Clutch', voix: null,
-    mots: ['Enfin un homme. Enfin, un chasseur. On fera avec.', 'Tu as un très joli fusil. Le reste n\'est pas mal non plus.', 'Je les aime costauds, drôles et lavés. Tu en coches un.', 'Damien est passé. Je lui ai dit : essuie-toi d\'abord.', 'J\'ai mangé trois cœurs cette semaine. Le tien, je le garde pour dimanche.', 'Ne pars pas déjà. Bon, pars. Je regarde.', 'Disparue, moi ? Je prenais l\'air. N\'en parle à personne.'] },
-  mireille: { nom: 'Tatie Mireille', o: { skin: 0xe0b07a, hair: 0xd8c9a3, hatK: 'aucun', hat: 0x1a1c2c, face: 'lunettes', big: 1.04, femme: true, coiffure: 'chignon', jupe: 0xc4452e, levres: 0xa8324a, vest: 0xc4452e, shirt: 0xf4e8c1, pants: 0x4a3a5a, gun: 'tarte', plus(part, M, b, h) { // tenue de Noël : bonnet, col et bas de robe en fourrure, ceinture noire
-      const blanc = M(0xfbf3d9), rouge = M(0xc4452e), v = M(0x3e6b2f);
-      part(new THREE.CylinderGeometry(0.235, 0.24, 0.09, 10), blanc, 0, 0.45, -0.01, h); part(new THREE.ConeGeometry(0.21, 0.4, 8), rouge, 0.05, 0.68, -0.04, h).rotation.z = -0.45; part(Sph(0.07), blanc, 0.2, 0.83, -0.04, h);
-      part(new THREE.CylinderGeometry(0.2, 0.27, 0.11, 10), blanc, 0, 1.58, 0, b).scale.z = 0.75; part(new THREE.CylinderGeometry(0.475, 0.485, 0.1, 10), blanc, 0, 0.5, 0, b).scale.z = 0.8;
-      part(new THREE.CylinderGeometry(0.19, 0.19, 0.09, 8), M(0x23262f), 0, 1.15, 0, b).scale.z = 0.78; part(Box(0.09, 0.08, 0.02), M(0xf2c14e), 0, 1.15, 0.155, b);
-      part(Box(0.06, 0.05, 0.02), v, -0.12, 1.45, 0.2, b); part(Sph(0.028), rouge, -0.085, 1.45, 0.215, b); } }, voix: [215, 0.1, 1.1, 'sawtooth'],
+  elly: { nom: 'Elly', voix: null,
+    mots: ['Douze ans sans voir personne, et on m\'envoie un type qui marche sur les brindilles.', 'Joli fusil. Dommage que le vent souffle dans ton dos.', 'J\'ai traversé le cratère en robe. Ne me parle pas de tes ampoules.', 'Damien est passé. Je lui ai dit : essuie-toi d\'abord.', 'La nappe est propre, le vin est frais, le tricératops est à cent mètres. Assieds-toi doucement.', 'Ne pars pas déjà. Bon, pars. Mais par l\'autre sentier, celui-ci mord.', 'Disparue, moi ? Je prenais l\'air. N\'en parle à personne.'] },
+  mireille: { nom: 'Tatie Mireille', o: { skin: 0xe0b07a, hair: 0xd8c9a3, hatK: 'aucun', hat: 0x1a1c2c, face: 'lunettes', big: 1.04, femme: true, coiffure: 'chignon', jupe: 0xc4452e, levres: 0xa8324a, vest: 0xc4452e, shirt: 0xf4e8c1, pants: 0x4a3a5a, gun: 'tarte' }, voix: [215, 0.1, 1.1, 'sawtooth'],
     mots: ['Joyeux Noël, mon chou ! Viens là que tatie te regarde. Tourne un peu.', 'Tu es tout maigre, mon chou. Il y a de quoi faire, mais il faut nourrir.', 'Cinquante ans, mon chou, et toutes mes dents. Demande à Vauquelin, il a la marque.', 'Le petit Lucas est passé. Il n\'a pas dit un mot. J\'aime les défis.', 'Mon chou, ta chemise est sale. Donne, tatie la lave. Comment ça, non ?', 'Jonah m\'a piqué ma recette. Et mon facteur.'] },
   larry: { nom: 'Larry', voix: null,
     mots: ['Bêêê. (Larry boite en rond. Il dit qu\'avec du foin et de la pierre, il peut servir au développement. Reviens lui parler.)', 'Bêê... (Il regarde derrière toi. Aucun brun à moto en vue. Il respire.)', 'BÊÊÊ ! (Quelqu\'un a dit « guitare ».)', 'Bêê. (Il gratte le sol. Avec du foin et de la pierre, il peut servir au développement.)', 'Bêê. (Quarante fois le même accord, toute une nuit. Larry n\'a jamais demandé de rappel.)', 'Bêêê. (Il te confie que Lucas n\'a même pas klaxonné.)'] },
@@ -31,7 +26,7 @@ function parleSecret(k) {
 }
 const lieuSecret = (nom, k, e, forme) => ({ nom, ic: '♥', c: '#ff8a70', r: 3.2, e, forme, agir(l) { l.fait = false; parleSecret(k); } });
 Object.assign(LIEUX, {
-  elly: lieuSecret('Elly Clutch', 'elly', 'aborder la belle rousse', put => { put(Box(2.2, 0.06, 1.6), 0x8e2c25, 0, 0.03, -0.3); put(Box(0.5, 0.35, 0.4), 0xb8814e, 0.8, 0.22, -0.4); put(new THREE.CylinderGeometry(0.08, 0.08, 0.45, 6), 0x23331f, -0.7, 0.28, -0.2); }),
+  elly: lieuSecret('Elly', 'elly', 'aborder l\'inconnue rousse', put => { put(Box(2.2, 0.06, 1.6), 0x8e2c25, 0, 0.03, -0.3); put(Box(0.5, 0.35, 0.4), 0xb8814e, 0.8, 0.22, -0.4); put(new THREE.CylinderGeometry(0.08, 0.08, 0.45, 6), 0x23331f, -0.7, 0.28, -0.2); }),
   mireille: lieuSecret('Tatie Mireille', 'mireille', 'saluer la dame', put => { put(Box(1.1, 0.08, 0.8), 0xf4e8c1, -1.1, 0.75, 0); [[-1.55, -0.3], [-0.65, -0.3], [-1.55, 0.3], [-0.65, 0.3]].forEach(([x, z]) => put(Box(0.08, 0.75, 0.08), 0x744630, x, 0.37, z)); put(new THREE.CylinderGeometry(0.25, 0.22, 0.14, 8), 0xe0a042, -1.1, 0.87, 0); put(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 8), 0xc4452e, -1.1, 0.96, 0); }),
   larry: lieuSecret('Larry', 'larry', 'approcher le mouton', put => { const laine = 0xf4f0e2, peau = 0x3b2a22; put(new THREE.DodecahedronGeometry(0.55, 0), laine, 0, 0.82, 0).scale.set(1, 0.85, 1.35); [[0.22, 1.12, 0.2], [-0.25, 1.08, -0.3], [0, 1.0, -0.68]].forEach(([x, y, z]) => put(new THREE.DodecahedronGeometry(0.26, 0), laine, x, y, z));
     put(Box(0.34, 0.36, 0.38), peau, 0, 1.08, 0.82); put(Box(0.36, 0.16, 0.26), laine, 0, 1.3, 0.76); [-0.22, 0.22].forEach(x => { put(Box(0.18, 0.07, 0.1), peau, x, 1.14, 0.76); put(Box(0.07, 0.07, 0.03), 0xfbf3d9, x * 0.4, 1.13, 1.02); });

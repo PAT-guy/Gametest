@@ -82,6 +82,7 @@ const PALETTE_HEX = [
   // demi-teintes : modelé des peaux, des étoffes et des métaux
   '#744630', '#a26a44', '#cc9862', '#ead09a', '#a8382a', '#4c7a35', '#6d9a41', '#94b957',
   '#336083', '#4a84a2', '#72b0c8', '#363844', '#5c5c66', '#84848e', '#b2b2b8', '#7c6c48', '#e0a042', '#6c5480',
+  '#b4835f', '#8c6049', '#997650', '#c99a72', // ombres chaudes des peaux
 ];
 const paletteRGB = PALETTE_HEX.map(h => { const c = parseInt(h.slice(1), 16); return [(c >> 16) & 255, (c >> 8) & 255, c & 255]; });
 const palette = paletteRGB.map(c => new THREE.Vector3(c[0] / 255, c[1] / 255, c[2] / 255));

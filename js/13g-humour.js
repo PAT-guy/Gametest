@@ -159,7 +159,7 @@ function stepAmi(dt) {
     else m.rotation.y += angle(Math.atan2(h.x - g.x, h.z - g.z) - m.rotation.y) * Math.min(1, dt * 4); // il te fait face
     for (const u of units) if (u.b && u.alive && !u.capt && (u.b.st === 'charge' || u.b.st === 'attaque' && u.b.cible === h) && Math.hypot(u.x - g.x, u.z - g.z) < u.def.radius + 1) { u.stunT = Math.max(u.stunT, 0.9); u.cool = Math.max(u.cool, 1.2); chute(); break; }
   }
-  A.ph = (A.ph || 0) + v * dt * 2.4; m.userData.legs.forEach((l, i) => { l.rotation.x = v > 0.3 ? Math.sin(A.ph + i * 3.14) * 0.6 : l.rotation.x * 0.8; });
+  A.ph = (A.ph || 0) + v * dt * 2.4; m.userData.legs.forEach((l, i) => { l.rotation.x = v > 0.3 ? Math.sin(A.ph + i * 3.14) * 0.6 : l.rotation.x * 0.8; }); m.userData.knees.forEach((l, i) => { l.rotation.x = v > 0.3 ? Math.max(0, -Math.cos(A.ph + i * 3.14)) * 0.85 : l.rotation.x * 0.8; });
   const au = A.sol > 0; m.rotation.x = lerp(m.rotation.x, au ? -1.45 : 0, Math.min(1, dt * 8)); m.scale.y = lerp(m.scale.y, CH.bas && !au ? 0.74 : 1, Math.min(1, dt * 8)); m.position.set(g.x, Math.max(floorY(g.x, g.z), WATER_Y - 1.2) + (au ? 0.3 : 0), g.z); if (au) return;
   if (A.t > 0) return; A.t = 0.4; const proche = units.filter(u => u.b && u.alive && !u.capt && u.b.troupe !== 'visite' && hyp(u, h) < 48);
   if (g.k === 'guylain') { const u = proche.find(u => !A.vus.has(u.type) && VUE[u.type] && Math.abs(angle(Math.atan2(u.x - h.x, u.z - h.z) - CH.yaw)) < 0.6 && voit(u, h)); if (u && time > CH.parleT) { A.vus.add(u.type); snd('bwarh'); dit('guylain', VUE[u.type], 4.6); bruit(g.x, g.z, 16); CH.parleT = time + 8; } }
