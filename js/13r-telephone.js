@@ -15,11 +15,11 @@ function pleinEcran() {
 }
 
 // ---- Qualité graphique ----
-const NIVEAUX = { bas: { pix: 3, ombre: 0, loin: 16 }, moyen: { pix: 2, ombre: 1024, loin: 24 }, haut: { pix: 2, ombre: 2048, loin: 42 } };
+const NIVEAUX = { bas: { pix: 3, ombre: 0, loin: 16, pres: 0 }, moyen: { pix: 1.5, ombre: 1024, loin: 24, pres: 10 }, haut: { pix: 1.5, ombre: 2048, loin: 42, pres: 16 } };
 let qualAuto = null; // baissée toute seule pour cette visite
 const qualite3d = () => NIVEAUX[OPT.qual] ? OPT.qual : qualAuto || (auDoigt() ? 'moyen' : 'haut');
 function appliqueQualite() {
-  const q = NIVEAUX[qualite3d()]; setPixel(Math.max(OPT.pix, q.pix)); LOIN = q.loin; sun.castShadow = !!q.ombre;
+  const q = NIVEAUX[qualite3d()]; setPixel(+OPT.pix > 2 || !CH ? Math.max(OPT.pix, q.pix) : q.pix); /* pixel fin en chasse seulement */ LOIN = q.loin; PRES = q.pres; DETAIL.value = q.pres && CH ? 1 : 0; sun.castShadow = !!q.ombre;
   if (q.ombre && sun.shadow.mapSize.x !== q.ombre) { sun.shadow.mapSize.set(q.ombre, q.ombre); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
 }
 appliqueQualite();

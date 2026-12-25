@@ -10,13 +10,14 @@ const CP = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 320);
 // ---- Ciel et lointain : la carte s'arrête à 46 m, l'horizon non ----
 let decorLoin = [];
 // Vus d'en bas, les sapins de la carte sont trop courts : la chasse a ses arbres, sous lesquels on marche.
-const grandArbre = [0, 1, 2, 3].map(k => {
+const faitSapin = k => {
   const s = 1 + k * 0.16, L = [], put = (g, c, x, y, z) => { const m = new THREE.Mesh(g, lambert(c)); m.position.set(x, y, z); L.push(m); return m; };
   put(new THREE.CylinderGeometry(0.24, 0.42, 5.4 * s, 6), k % 2 ? 0x5d3b2a : 0x744630, 0, 2.7 * s, 0); for (let i = 0; i < 4; i++) { const a = i * 1.6 + k, b = put(new THREE.CylinderGeometry(0.08, 0.2, 1.1, 4), 0x5d3b2a, Math.cos(a) * 0.42, 0.18, Math.sin(a) * 0.42); b.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * -1.1); }
   for (let i = 0; i < 3; i++) { const a = i * 2.1 + k * 0.7, b = put(new THREE.CylinderGeometry(0.03, 0.07, 1.1, 4), 0x5d3b2a, Math.cos(a) * 0.55, (2.6 + i * 0.35) * s, Math.sin(a) * 0.55); b.rotation.set(Math.sin(a) * 1.3, 0, -Math.cos(a) * 1.3); }
   [[2.7, 2.5, 4.6], [2.25, 2.3, 6], [1.7, 2.1, 7.3], [1.05, 1.9, 8.5]].forEach(([r, h, y], i) => { const c = put(new THREE.ConeGeometry(r * s, h * s, 7), (i + k) % 2 ? 0x2f4a26 : 0x3e6b2f, 0, y * s, 0); c.rotation.y = i * 0.9 + k; c.rotation.z = (i % 2 ? 1 : -1) * 0.05; });
-  return mergeMeshes(L);
-});
+  if (FIN < 2) return mergeMeshes(L); L.forEach(feuillu); return tachete(mergeMeshes(L));
+};
+const grandArbre = [0, 1, 2, 3].map(faitSapin); let grandArbreFin = null;
 const grandisArbres = () => { trees.forEach(t => { t.m.geometry = grandArbre[t.k]; }); habilleFlore(currentMap); habilleVent(); if (MAP > 60) regroupeDecor(); peintFond(); };
 const CIEL = {
   clair: { haut: 0x3b6d8f, bas: 0x8cc5d6, brume: 0x8cc5d6, n: 55, f: 230 },
@@ -65,7 +66,8 @@ let bras = null, brasBout = null, brasMire = -0.07;
 function armeEnMain() {
   faitBras(CH.reg.arme); const h = CH.h; if (!h.mesh) return; const m = heroMesh(); m.position.copy(h.mesh.position); m.rotation.copy(h.mesh.rotation); m.scale.copy(h.mesh.scale); m.userData.mat.userData.tag.value = h.mesh.userData.mat.userData.tag.value; scene.remove(h.mesh); h.mesh = m; h.ud = m.userData; scene.add(m);
 }
-function faitBras(id) {
+function faitBras(id) { aFinesse(OPT.qual === 'bas' ? 0 : 2, () => montreBras(id)); }
+function montreBras(id) {
   if (bras) scene.remove(bras); const A = armeDe(id), { M, part } = kit(), g = new THREE.Group(), { L, mire, mains, axe, mob } = piecesArme(Object.assign({}, A, { anime: true }), g, part, M); brasMire = -mire - 0.004;
   // Mains : paume, quatre doigts repliés, pouce ; poignet, puis manche retroussée avec son ourlet.
   const peau = LOOK.skin, main = ([x, y, z], s, ex, ey, ez) => {
@@ -75,7 +77,7 @@ function faitBras(id) {
   };
   const mainD = newGroup(0, 0, 0, g), mainG = newGroup(0, 0, 0, g), poser = (m, fn) => { const av = g.children.length; fn(); g.children.slice(av).forEach(c => m.add(c)); };
   poser(mainD, () => main(mains[0], -1, -0.16, -0.34, -0.34)); poser(mainG, () => main(mains[1], 1, 0.3, -0.4, 0.02));
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false }), fond = n => { const l = n.children.filter(c => c.isMesh); if (!l.length) return; const f = new THREE.Mesh(mergeMeshes(l), mat); l.forEach(c => n.remove(c)); n.add(f); };
+  const mat = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, fog: false, shininess: 38, specular: 0x3a3a40 }), fond = n => { const l = n.children.filter(c => c.isMesh); if (!l.length) return; const f = new THREE.Mesh(mergeMeshes(l), mat); l.forEach(c => n.remove(c)); n.add(f); };
   const m = new THREE.Group(), mobiles = { mainD: { a: mainD }, mainG: { a: mainG } }; for (const k in mob) { fond(mob[k].b); mobiles[k] = mob[k]; } fond(mainD); fond(mainG); fond(g); m.add(g);
   bras = new THREE.Group(); m.rotation.y = Math.PI; bras.add(m); for (const k in mobiles) mobiles[k].base = mobiles[k].a.position.clone(); bras.userData = { mobiles, gun: A.gun }; brasBout = new THREE.Vector3(0, axe, -L); bras.rotation.order = 'YXZ'; scene.add(bras);
 }
@@ -317,6 +319,7 @@ function pauseChasse(v) {
   if (!CH || phase !== 'chasse') return; CH.pause = v; gachette = false; cht.clear(); stick = null; if (!v) { hideScreen(); repriseT = performance.now(); verrouille(); return; } if (document.exitPointerLock && verrou) { verrou = false; document.exitPointerLock(); }
   const touch = auDoigt();
   show('chpause', `<h2>Pause</h2><p><b class="or">But.</b> ${chapitre() ? chapitre().but : CH.C.desc}</p>${touch ? '<p>Pouce gauche : marcher, à fond pour courir. Pouce droit : regarder.</p>' : tableTouches()}
+    ${pli('Tirer à travers les plantes', `<p>Une balle perd sa force sur l\'épaisseur de bois qu\'elle traverse. En plein cœur d\'un conifère, un fusil s\'arrête. Sur le bord, ou plus haut là où le tronc est fin, il peut passer.</p><p>Le cycas et la fougère arborescente sont mous. Le ginkgo et l\'araucaria sont durs. L\'herbe et les feuilles freinent à peine.</p><p>Le fusil à lunette traverse presque tout, l\'arme de poing presque rien. Un tronc trop touché finit par tomber, dans le sens du tir.</p>`)}
     ${pli('Rester caché', `<p>${ic('oeil0')} <b>La vue.</b> Accroupi, dans les herbes, derrière un tronc ou un rocher, tu disparais presque.</p><p>${ic('oreille')} <b>L'ouïe.</b> Courir s'entend de loin. Accroupi, presque pas.</p><p>${ic('nez')} <b>L'odorat.</b> Ton odeur suit le vent. Approche avec le vent de face.</p><p>Marche sur des empreintes pour les lire : elles précisent la piste.</p>`)}${pli('Lire le terrain', `<p><b>${geoDe().roche}.</b> ${geoDe().desc}</p><p>Un affleurement (◆ sur la carte) se lit au marteau et rapporte des points. Fougères arborescentes et prêles poussent près de l'eau.</p>`)}${pli('Lire un groupe', `<p><b>Troupeau.</b> Une bête garde la tête haute : c'est la sentinelle. Si elle te voit, tous le savent. Les petits restent au centre, ne rapportent rien, et leurs parents les défendent.</p><p><b>Meute.</b> Un raptor se montre, les autres passent sur tes flancs. Adosse-toi à un rocher. Quand il en reste un tiers, ils s'enfuient.</p><p><b>Grand prédateur.</b> Seul, il te teste d'abord. Fais-lui face sans courir : il renonce plus d'une fois sur deux.</p><p><b>Carcasse.</b> Elle attire les compsognathus, puis plus gros. Bon affût, mauvais pique-nique.</p>`)}${pli('Où viser', `<p><b>Cœur et poumons</b>, derrière l'épaule, en milieu de corps : la bête s'enfuit, puis tombe. Suis le sang.</p><p><b>Tête</b> : le cerveau est minuscule, et l'os fait ricocher les balles qui frôlent.</p><p><b>Patte</b> : elle boite, court moins vite et ne charge plus.</p>${CH.C.cible ? `<p class="or">${DEFS[Object.keys(CH.C.cible)[0]].label} : ${POINT_FAIBLE[Object.keys(CH.C.cible)[0]]}</p>` : ''}`)}
     <div class="pied"><button class="pxb non" id="chStop">Abandonner la chasse</button><button class="pxb" id="chOpt">Options</button><button class="pxb go" id="chRep">Reprendre</button></div>`);
   on('chOpt', () => showOptions(() => pauseChasse(true))); on('chRep', () => pauseChasse(false)); on('chStop', () => montreFin(finChasse(false)));

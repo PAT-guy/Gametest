@@ -69,12 +69,18 @@ function oreilles() {
   if (phase === 'chasse' && CH && CH.h) return { x: CH.h.x, z: CH.h.z, fx: Math.sin(CH.yaw), fz: Math.cos(CH.yaw), pied: true };
   return { x: camTarget.x, z: camTarget.z, fx: -Math.sin(camYaw), fz: -Math.cos(camYaw), pied: false };
 }
+function obstacle(o, x, z, d) { // 0 : rien, 1 : tout un relief
+  const a = groundY(o.x, o.z) + 1.7, b = groundY(x, z) + 1.6; let k = 0; for (let i = 1; i < 8; i++) k = Math.max(k, groundY(lerp(o.x, x, i / 8), lerp(o.z, z, i / 8)) - lerp(a, b, i / 8)); let m = clamp(k / 2.5, 0, 1);
+  const ux = (x - o.x) / d, uz = (z - o.z) / d, coupe = s => { const t = (s.x - o.x) * ux + (s.z - o.z) * uz; return t > 1 && t < d - 0.8 ? Math.abs((s.x - o.x) * uz - (s.z - o.z) * ux) : 99; };
+  for (const r of rocks) if (r.r > 1 && coupe(r) < r.r * 0.8) m += 0.35; if (d < 60) for (const t of trees) if (coupe(t) < 0.6) m += 0.09; return Math.min(1, m);
+}
 function place(x, z) { // ce que la distance et la direction font à un son
   const o = oreilles(), dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz), k = d > 0.01 ? Math.min(1, d / 4) / d : 0;
   const pan = clamp((dx * -o.fz + dz * o.fx) * k * 0.9, -1, 1), dos = Math.max(0, -(dx * o.fx + dz * o.fz) * k);
+  const mur = o.pied && d > 3 ? obstacle(o, x, z, d) : 0; // colline, rocher ou bois serré entre la source et l'oreille
   return {
-    d, pan, dos, gain: o.pied ? Math.max(0.06, 1 / (1 + d / 16)) : clamp(1.25 - d / (viewH * 1.1 + 18), 0.06, 1),
-    coupe: clamp(18000 * Math.exp(-d / (o.pied ? 42 : 90)) * (1 - 0.7 * dos), 700, 18000),
+    d, pan, dos, gain: o.pied ? Math.max(0.06, 1 / (1 + d / 16)) * (1 - 0.35 * mur) : clamp(1.25 - d / (viewH * 1.1 + 18), 0.06, 1),
+    coupe: clamp(18000 * Math.exp(-d / (o.pied ? 42 : 90)) * (1 - 0.7 * dos) * (1 - 0.72 * mur), 420, 18000),
     retard: o.pied ? Math.min(0.5, d / 340) : 0, echo: clamp(0.1 + d / 70, 0, 0.7) * ACOUSTIQUE[acoust][1],
   };
 }

@@ -32,7 +32,7 @@ function entreeOrgane(obj, o, d, E, q) { // distance à laquelle le rayon entre 
   const A = dx * dx + dy * dy + dz * dz, B = ox1 * dx + oy * dy + oz * dz, D = B * B - A * (ox1 * ox1 + oy * oy + oz * oz - 1); if (D < 0) return null; const s = Math.sqrt(D), t1 = (-B - s) / A, t2 = (-B + s) / A; return t2 < q ? null : Math.max(t1, q);
 }
 function analyseImpact(u, zone, I, o, d) { // zone : tete, corps, patte ou queue d'après la pièce touchée
-  const a = u.ud.anat, perce = !!CH.A.perce, prof = CH.A.pen; // mètres de chair traversés
+  const a = u.ud.anat, perce = !!CH.A.perce && !(CH.freine < 0.5), prof = CH.A.pen * (CH.freine === undefined ? 1 : CH.freine); // mètres de chair traversés
   if (!a || !I) return zone === 'tete' ? 'crane' : zone;
   const tete = u.ud.head, atteint = (obj, E, max) => { const t = entreeOrgane(obj, o, d, E, I.distance); return t !== null && t - I.distance <= max; };
   _in.copy(I.face.normal).transformDirection(I.object.matrixWorld); const cos = Math.abs(_in.dot(d));

@@ -55,7 +55,12 @@ function animDino(u, dt, m, sol = u.y) {
   a.p = ressort(a, 'p', pente, F(8), 0.85, dt); a.r = ressort(a, 'r', devers, F(8), 0.85, dt);
   const elanCorps = ressort(a, 'tang', clamp((v - sp) * 0.06, -0.16, 0.16), F(7), 0.45, dt); // il pique au freinage, se cabre au départ
   let rx = a.p + elanCorps + (court && !quad ? 0.07 : 0), rz = a.r - a.penche, dy = portes ? -lh * chute / portes : court ? lh * 0.05 : 0;
-  dy += Math.sin(time * (b && b.perte > 0 ? 5 : 1.7) + u.id) * 0.008 * ud.chest * k; // respiration
+  // Le souffle : l'effort l'accélère, le repos le calme. Les flancs se gonflent, et la chair tremble à chaque appui.
+  a.essouffle = approche(a.essouffle || 0, clamp(v / 5, 0, 1) + (b && b.perte > 0 ? 0.6 : 0), v > 1 ? 0.35 : 0.12, dt); const fs = Math.min(1, a.essouffle); a.souf = ((a.souf === undefined ? u.id : a.souf) + dt * (1.5 + 5.5 * fs) * (0.6 + 0.5 * poids)) % 6.2832;
+  if (portes > (a.portes || 0) && v > 0.4 && a.res.chair) a.res.chair.v -= Math.min(1.1, 0.12 + v * 0.1) * (gros ? 1.25 : 0.7); a.portes = portes; const chairT = clamp(ressort(a, 'chair', 0, F(16), 0.22, dt), -0.05, 0.05), S0 = ud.mat && ud.mat.userData.souffle;
+  if (S0 && ud.anat) S0.value.set(Math.sin(a.souf) * (0.014 + 0.022 * fs) + chairT, ud.anat.bl * 0.15, ud.anat.bl * 0.8, ud.anat.by);
+  dy += Math.sin(a.souf) * 0.008 * ud.chest * k;
+  if (!C) { const h = Math.sin(a.c * 6.2832) * elan; rz += h * (quad ? 0.018 : 0.034) * (court ? 0.6 : 1) * (gros ? 1.2 : 0.8); m.rotation.y += h * 0.03; } // le bassin roule du côté qui porte
   dy -= couchage(u, lh, k) * C;
 
   // ---- Cou, tête, mâchoire ----

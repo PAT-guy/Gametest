@@ -50,6 +50,7 @@ function rangeArmes(reg) {
 }
 let CH = null; // chasse en cours
 let LOIN = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 24 : 42; // en deçà, les animaux passent au modèle fin
+let PRES = 16; // et au très fin quand on peut compter les dents
 const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // ---- Mise en place ----
@@ -143,7 +144,7 @@ function rayon(o, d, t0, max) {
   let end = max, sol = false;
   for (let t = t0; t < max; t += 0.5) { const x = o.x + d.x * t, z = o.z + d.z * t; if (Math.abs(x) > MAP + 14 || Math.abs(z) > MAP + 14) break; if (Math.abs(x) < MAP && Math.abs(z) < MAP && o.y + d.y * t < floorY(x, z)) { end = t; sol = true; break; } }
   const D2 = d.x * d.x + d.z * d.z;
-  if (D2 > 1e-4) for (const s of trees) { const t = ((s.x - o.x) * d.x + (s.z - o.z) * d.z) / D2; if (t > t0 && t < end && Math.hypot(o.x + d.x * t - s.x, o.z + d.z * t - s.z) < 0.36 && o.y + d.y * t < groundY(s.x, s.z) + 5) { end = t; sol = true; } }
+  const V = D2 > 1e-4 ? vegetaux(o, d, t0, end, D2) : null; if (V && V.fin < end) { end = V.fin; sol = true; }
   for (const s of rocks) { const y = groundY(s.x, s.z) + 0.2, t = (s.x - o.x) * d.x + (y - o.y) * d.y + (s.z - o.z) * d.z; if (t > t0 && t < end && Math.hypot(o.x + d.x * t - s.x, o.y + d.y * t - y, o.z + d.z * t - s.z) < s.r * 0.85) { end = t; sol = true; } }
   let best = null; _ray.set(o, d); _ray.near = t0;
   for (const u of units) {
@@ -158,8 +159,9 @@ function rayon(o, d, t0, max) {
     if (q === null && gap < u.def.radius * 0.45 + 0.08 && t > t0 && t < end) q = t; // tolérance pour les petites cibles
     if (q !== null && q < end) { end = q; best = { u, zone, I: J }; sol = false; }
   }
+  const e = V ? energieA(V, end) : 1; CH.freine = e;
   if (best) best.zone = analyseImpact(best.u, best.zone, best.I, o, d);
-  return { t: end, u: best && best.u, zone: best && best.zone, pt: best && best.I && best.I.point, sol };
+  return { t: end, u: best && best.u, zone: best && best.zone, pt: best && best.I && best.I.point, sol, e, V };
 }
 function tirer(o, d, t0, bouche) {
   const A = CH.A, h = CH.h; if (CH.cd > 0 || CH.rec > 0 || !h.alive || CH.esq > 0) return false;
@@ -170,8 +172,9 @@ function tirer(o, d, t0, bouche) {
     const v = d.clone(); v.x += rnd(-disp, disp); v.y += rnd(-disp, disp); v.z += rnd(-disp, disp); v.normalize();
     const r = rayon(o, v, t0, A.portee ? A.portee * 1.4 : 120); _hit.copy(o).addScaledVector(v, r.t);
     if (!SIM && (n < 3 || i % 2 === 0)) tracer(bouche || o, _hit, A.trace || 0xffe08a);
-    if (r.u) { const f = A.portee ? clamp(1.35 - r.t / A.portee, 0.15, 1) : 1, q = sum.get(r.u) || nouvelImpact(r); ajouteImpact(q, r, A.dmg * f); sum.set(r.u, q); }
-    else if (r.sol && !SIM) puff(_hit.x, _hit.y + 0.05, _hit.z, MAPCFG.dust || 0xb8814e, 2);
+    if (r.u) { const f = A.portee ? clamp(1.35 - r.t / A.portee, 0.15, 1) : 1, q = sum.get(r.u) || nouvelImpact(r); ajouteImpact(q, r, A.dmg * f * r.e); q.e = Math.min(q.e === undefined ? 1 : q.e, r.e); sum.set(r.u, q); }
+    if (r.V) marqueBois(r, o, v, A.dmg / 1);
+    if (!r.u && r.sol && !SIM && !(r.V && r.V.fin <= r.t)) puff(_hit.x, _hit.y + 0.05, _hit.z, MAPCFG.dust || 0xb8814e, 2);
   }
   if (sum.size) { CH.touches++; CH.marque = 0.18; }
   for (const [u, q] of sum) toucher(u, q);
@@ -181,7 +184,7 @@ function tirer(o, d, t0, bouche) {
 }
 function toucher(u, q) {
   const b = u.b, h = CH.h, A = CH.A, calme = b.st === 'calme' || b.st === 'guet' || b.st === 'mange' || b.st === 'repos'; b.surpris = calme; b.tete = q.tete * 2 > (A.plombs || 1); b.dist = Math.hypot(u.x - h.x, u.z - h.z);
-  montreImpact(u, q); if (A.dose) { b.dose += q.dose * A.dose; if (b.dose >= Math.ceil(u.maxHp / 5.5)) { capture(u); return; } u.slowT = 3; }
+  montreImpact(u, q); if (q.e < 0.93 && !SIM) floatText(u, 'FREINÉE ' + Math.round((1 - q.e) * 100) + ' %', '#c8a878'); if (A.dose) { b.dose += q.dose * A.dose; if (b.dose >= Math.ceil(u.maxHp / 5.5)) { capture(u); return; } u.slowT = 3; }
   hurt(u, q.dmg * (calme ? 1.5 : 1), h, { ranged: true, pierce: true });
   CH.marque = 0.18; blesse(u, q);
   if (!u.alive) { compter(u, false); return; }
@@ -352,7 +355,7 @@ function stepChasse(dt, I) {
   time += dt; for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); }
   if (fireCount) stepFire(dt); else flames.count = 0;
   const h = CH.h; if (h.alive) stepHero(dt, I);
-  for (const u of units.slice()) if (u !== h || !h.alive) { if (u.alive) { const d = hyp(u, h); if (u.mesh) { u.mesh.visible = d < 125 && !(u.tunnel > 0); if (u.ud.fin ? d > LOIN + 5 : d < LOIN) finesse(u.mesh, u.type, !u.ud.fin); } if (d > 70 && u.b && u.b.st === 'calme') { u.b.acc = (u.b.acc || 0) + dt; if (u.b.acc > 0.12) { stepBete(u, u.b.acc); u.b.acc = 0; } } else stepBete(u, dt); } else { if (u.b) u.dead = Math.min(u.dead, 20); if (!SIM) stepCorpse(u, dt); } }
+  for (const u of units.slice()) if (u !== h || !h.alive) { if (u.alive) { const d = hyp(u, h); if (u.mesh) { u.mesh.visible = d < 125 && !(u.tunnel > 0); const f = u.ud.fin || 0, n = d < PRES + (f > 1 ? 3 : 0) ? 2 : d < LOIN + (f ? 5 : 0) ? 1 : 0; if (f !== n) finesse(u.mesh, u.type, n); } if (d > 70 && u.b && u.b.st === 'calme') { u.b.acc = (u.b.acc || 0) + dt; if (u.b.acc > 0.12) { stepBete(u, u.b.acc); u.b.acc = 0; } } else stepBete(u, dt); } else { if (u.b) u.dead = Math.min(u.dead, 20); if (!SIM) stepCorpse(u, dt); } }
   CH.marque = (CH.marque || 0) - dt; if (CH.coup && (CH.coup.t -= dt) <= 0) CH.coup = null;
   CH.menace = 0; for (const u of units) if (u.b && u.alive && !u.capt) { const b = u.b, k = b.cible === h && (b.st === 'attaque' || b.st === 'charge' || b.st === 'elan' || b.st === 'menace' || b.st === 'bluff') ? 2 : b.al; if (k > CH.menace) CH.menace = k; if (k === 2 && hyp(u, h) < 20) heat = Math.min(1, heat + dt * 0.3); }
   stepGroupes(dt);

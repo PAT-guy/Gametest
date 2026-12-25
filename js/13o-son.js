@@ -37,6 +37,7 @@ const EMOTIONS = {
   mal: { h: 2.05, dur: 0.4, n: -9, gl: 0.68, vol: 0.85, am: 1.8, br: 1.2, nom: 'Plainte' },
   mort: { h: 1.25, dur: 2.0, n: -9, gl: 0.4, vol: 0.8, am: 0.6, br: 1.6, nom: 'Râle' },
 };
+const SATURE = new Float32Array(257).map((_, i) => Math.tanh((i / 128 - 1) * 2.6) * 0.62);
 function gorge(t, v, S, E) {
   const n = Math.max(1, S.n + E.n), d = clamp(S.d * E.dur, 0.05, 3.4), f = S.f * E.h * var_(0.07), gl = E.gl * (S.gl > 1 ? 1.1 : 0.95), vol = v * E.vol;
   for (let i = 0; i < n; i++) {
@@ -46,11 +47,14 @@ function gorge(t, v, S, E) {
     fin.connect(SORTIE || busFx);
     const roule = AC.createGain(); roule.gain.value = 1;
     if (S.am) { const l = AC.createOscillator(), p = AC.createGain(); l.type = 'sine'; l.frequency.value = S.am * E.am * var_(0.1); p.gain.value = 0.55; l.connect(p); p.connect(roule.gain); l.start(t0); l.stop(t0 + di); }
-    for (const [F, q, g] of [[S.F[0], 3, 1.5], [S.F[1], 5, 0.9], [null, 0, 0.3]]) {
-      const b = AC.createBiquadFilter(), a = AC.createGain(); b.type = F ? 'bandpass' : 'lowpass'; b.frequency.value = F ? F * var_(0.06) : Math.max(120, fi * 3); if (q) b.Q.value = q; a.gain.value = g * 0.55; roule.connect(b); b.connect(a); a.connect(sortie);
+    // La voix se fabrique comme une vraie : une glotte instable, puis une gorge qui s'ouvre et se referme.
+    const rauque = E.am > 1 && di > 0.18, tremble = AC.createBufferSource(), tl = AC.createBiquadFilter(), tg = AC.createGain(); tremble.buffer = noiseBuf; tremble.loop = true; tl.type = 'lowpass'; tl.frequency.value = rauque ? 55 : 18; tg.gain.value = fi * (rauque ? 1.5 : 0.35); tremble.connect(tl); tl.connect(tg); tremble.start(t0, Math.random() * 3); tremble.stop(t0 + di);
+    let source = roule; if (rauque) { source = AC.createWaveShaper(); source.curve = SATURE; roule.connect(source); const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(fi / 2, t0); o.frequency.exponentialRampToValueAtTime(Math.max(16, fi * gl / 2), t0 + di); tg.connect(o.frequency); g.gain.setValueAtTime(0.0008, t0); g.gain.linearRampToValueAtTime(0.55, t0 + di * 0.3); g.gain.linearRampToValueAtTime(0.0008, t0 + di * 0.9); o.connect(g); g.connect(roule); o.start(t0); o.stop(t0 + di); }
+    for (const [F, q, g] of [[S.F[0], 3, 1.5], [S.F[1], 5, 0.9], [S.F[1] * 1.7, 6, 0.4], [null, 0, 0.3]]) {
+      const b = AC.createBiquadFilter(), a = AC.createGain(); b.type = F ? 'bandpass' : 'lowpass'; b.frequency.value = F ? F * var_(0.06) : Math.max(120, fi * 3); if (q) { b.Q.value = q; const F0 = b.frequency.value, o = E.ferme ? 0.12 : 0.28; b.frequency.setValueAtTime(F0 * (1 - o), t0); b.frequency.linearRampToValueAtTime(F0 * (1 + o * 0.6), t0 + di * 0.35); b.frequency.linearRampToValueAtTime(F0 * (1 - o), t0 + di); } a.gain.value = g * 0.55; source.connect(b); b.connect(a); a.connect(sortie);
     }
     for (const [mult, type] of [[1, S.o], [1.012, S.o === 'triangle' ? 'sine' : S.o]]) {
-      const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(fi * mult, t0); o.frequency.exponentialRampToValueAtTime(fi * mult * (S.gl > 1 ? S.gl : 1), t0 + di * 0.35); o.frequency.exponentialRampToValueAtTime(Math.max(18, fi * mult * gl), t0 + di); o.connect(roule); o.start(t0); o.stop(t0 + di);
+      const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(fi * mult, t0); o.frequency.exponentialRampToValueAtTime(fi * mult * (S.gl > 1 ? S.gl : 1), t0 + di * 0.35); o.frequency.exponentialRampToValueAtTime(Math.max(18, fi * mult * gl), t0 + di); tg.connect(o.frequency); o.connect(roule); o.start(t0); o.stop(t0 + di);
     }
     const br = S.br * E.br; if (br > 0.05) noise(t0, di, vol * br * 0.35, 'bandpass', S.F[0] * 1.6, S.F[0] * 0.8, null, att, 1.2);
     if (S.sub) tone(t0, di * 1.15, vol * 0.5, 'sine', Math.max(34, fi * 0.75), Math.max(26, fi * 0.55), null, att);

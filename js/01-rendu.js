@@ -19,7 +19,7 @@ let SIM = false;
 // La scène est rendue en basse résolution puis agrandie sans lissage. Un shader
 // de sortie ajoute contours, tramage ordonné et palette fixe.
 let PIXEL = 2; // réglable dans les options : 2 fins, 3 moyens, 4 gros
-function setPixel(n) { n = clamp(+n || 2, 2, 4); if (n !== PIXEL) { PIXEL = n; makeTarget(); } }
+function setPixel(n) { n = clamp(+n || 2, 1, 4); if (n !== PIXEL) { PIXEL = n; makeTarget(); } }
 const renderer = new THREE.WebGLRenderer({ antialias: false });
 renderer.setPixelRatio(1);
 renderer.setSize(innerWidth, innerHeight);
@@ -160,9 +160,23 @@ function renderScene() {
 }
 // Matériau d'unité : son alpha dit au shader de sortie quel contour tracer.
 const TAG = { player: 0.2, ai: 0.4, wild: 0.6, neutral: 0.6 };
+// De près, la peau porte ses écailles et l'étoffe sa trame, dessinées dans le repère de chaque pièce : elles suivent le mouvement.
+const DETAIL = { value: 1 };
 function unitMaterial() {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); m.userData.tag = { value: 1 };
-  m.onBeforeCompile = s => { s.uniforms.unitTag = m.userData.tag; s.fragmentShader = 'uniform float unitTag;\n' + s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = unitTag;'); };
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), U = m.userData; U.tag = { value: 1 }; U.ecaille = { value: 0 }; U.trame = { value: 0 }; U.souffle = { value: new THREE.Vector4(0, 0, 1, 1) };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { unitTag: U.tag, ecaille: U.ecaille, trame: U.trame, souffle: U.souffle, detail: DETAIL });
+    s.vertexShader = 'attribute float ec; varying float vEc; varying vec3 vLoc; uniform vec4 souffle;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vLoc = position; vEc = ec; float flanc = souffle.x * exp(-pow((position.z - souffle.y) / souffle.z, 2.0)); transformed.x *= 1.0 + flanc; transformed.y += flanc * 0.35 * min(0.0, position.y - souffle.w);`);
+    s.fragmentShader = `uniform float unitTag, ecaille, trame, detail; varying vec3 vLoc; varying float vEc;
+      vec3 alea3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+      vec2 cellules(vec3 p) { vec3 i = floor(p - 0.5); float a = 9.0, b = 9.0; for (int k = 0; k < 8; k++) { vec3 c = i + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)); vec3 r = c + 0.5 + (alea3(c) - 0.5) * 0.55 - p; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return vec2(sqrt(a), sqrt(b)); }
+      ` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      if (ecaille > 0.0 && detail > 0.0 && vEc > 0.5) { vec3 q = vLoc * ecaille; float net = 1.0 - smoothstep(0.22, 0.6, max(length(dFdx(q)), length(dFdy(q))));
+        if (net > 0.0) { vec2 c = cellules(q); float bord = smoothstep(0.02, 0.2, c.y - c.x), bombe = 1.0 - c.x * 0.75; diffuseColor.rgb *= mix(1.0, mix(0.5, 0.82 + 0.42 * bombe, bord), net * 0.85); } }
+      else if (trame > 0.0 && detail > 0.0) { vec3 q = vLoc * trame; float net = 1.0 - smoothstep(0.3, 0.9, max(length(dFdx(q)), length(dFdy(q)))); diffuseColor.rgb *= 1.0 + net * 0.06 * (sin(q.x * 6.283 + q.z * 6.283) * sin(q.y * 6.283)); }`)
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = unitTag;');
+  };
   return m;
 }
 const lambert = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });

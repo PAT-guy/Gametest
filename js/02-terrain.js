@@ -206,14 +206,15 @@ const trees = [], scenery = [], rocks = [], grass = [];
 const treeGeo = []; // quatre modèles d'arbres fusionnés, partagés par tous
 const flatMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 function mergeMeshes(list) { // fusionne des meshes (déjà placés) en une géométrie à couleurs par sommet
-  const P = [], C = []; const v = new THREE.Vector3();
+  const P = [], C = [], E = [], ec = list.some(m => m.material.userData.ec); const v = new THREE.Vector3();
   for (const m of list) {
     m.updateMatrix();
     const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, p = g.attributes.position, c = m.material.color;
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrix); P.push(v.x, v.y, v.z); C.push(c.r, c.g, c.b); }
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrix); P.push(v.x, v.y, v.z); C.push(c.r, c.g, c.b); if (ec) E.push(m.material.userData.ec ? 1 : 0); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  if (ec) g.setAttribute('ec', new THREE.Uint8BufferAttribute(E, 1)); // là où il y a des écailles
   g.computeVertexNormals(); return g;
 }
 for (let k = 0; k < 4; k++) {

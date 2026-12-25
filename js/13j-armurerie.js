@@ -140,7 +140,7 @@ function acheteOption(cat, k) {
 
 // ---- Le modèle posé à l'armurerie (piecesArme est dans 13m-armes.js) ----
 function maquetteArme(A) {
-  const { M, part } = kit(), g = new THREE.Group(); const { L } = piecesArme(A, g, part, M), m = new THREE.Mesh(mergeMeshes(g.children), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), G = new THREE.Group(); m.position.z = -(L - 0.3) / 2; G.add(m); G.scale.setScalar(2.6); G.userData = { maquette: true }; return G;
+  const { M, part } = kit(), g = new THREE.Group(); const { L } = aFinesse(2, () => piecesArme(A, g, part, M)), m = new THREE.Mesh(mergeMeshes(g.children), new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 38, specular: 0x3a3a40 })), G = new THREE.Group(); m.position.z = -(L - 0.3) / 2; G.add(m); G.scale.setScalar(2.6); G.userData = { maquette: true }; return G;
 }
 SND.sourd = (t, v) => { noise(t, 0.12, v * 0.35, 'lowpass', 900, 200); tone(t, 0.08, v * 0.2, 'sine', 120, 50); };
 SND.rafale = (t, v) => { noise(t, 0.11, v * 0.6, 'lowpass', 3400, 400); tone(t, 0.07, v * 0.35, 'square', 210, 55); };
