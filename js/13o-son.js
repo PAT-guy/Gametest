@@ -79,6 +79,10 @@ const ARME_SONS = {
   lunette: (t, v) => { detonation(t, v, 4400, 3000, 58, 1.0); metal(t + 0.55, v, 1800); metal(t + 0.74, v, 2400); douille(t + 0.95, v); },
   pompe: (t, v) => { detonation(t, v, 2600, 2200, 60, 0.75); metal(t + 0.34, v * 1.2, 1100); metal(t + 0.48, v * 1.2, 1500); douille(t + 0.6, v * 0.5); },
   aiguille: (t, v) => { noise(t, 0.14, v * 0.55, 'bandpass', 2400, 900, null, 0.008); tone(t, 0.07, v * 0.25, 'sine', 320, 110); metal(t + 0.5, v * 0.7, 2200); },
+  pistolet: (t, v) => { detonation(t, v * 0.8, 4200, 2200, 95, 0.4); metal(t + 0.07, v * 0.7, 2800); douille(t + 0.4, v * 0.7); },
+  p45: (t, v) => { detonation(t, v * 0.9, 3000, 2000, 78, 0.5); metal(t + 0.09, v * 0.8, 2100); douille(t + 0.45, v * 0.8); },
+  magnum: (t, v) => { detonation(t, v, 3600, 3200, 60, 0.8); metal(t + 0.12, v, 1600); douille(t + 0.55, v); },
+  howdah: (t, v) => { detonation(t, v * 1.1, 2200, 2400, 50, 0.9); },
   levier: (t, v) => { detonation(t, v, 3400, 3000, 66, 0.7); metal(t + 0.24, v, 1300); metal(t + 0.3, v * 0.8, 3100); metal(t + 0.42, v, 1700); douille(t + 0.55, v); },
   revolver: (t, v) => { detonation(t, v, 3000, 2800, 82, 0.6); metal(t + 0.2, v * 0.5, 2900); },
   arbalete: (t, v) => { tone(t, 0.22, v * 0.5, 'triangle', 190, 92); tone(t, 0.11, v * 0.2, 'sawtooth', 380, 210); noise(t, 0.05, v * 0.35, 'highpass', 1600); noise(t + 0.02, 0.22, v * 0.12, 'bandpass', 2600, 900, null, 0.03); },
@@ -92,7 +96,7 @@ for (const k in ARME_SONS) SND['arme_' + k] = ARME_SONS[k];
 const chargeur = (t, v, d) => { metal(t + d * 0.08, v, 1500); noise(t + d * 0.14, 0.12, v * 0.14, 'bandpass', 900, 500); metal(t + d * 0.6, v * 1.2, 900); metal(t + d * 0.65, v, 2200); metal(t + d * 0.86, v, 1600); metal(t + d * 0.9, v * 1.2, 2800); };
 const uneParUne = (n, f) => (t, v, d) => { metal(t + d * 0.05, v, 1400); for (let i = 0; i < n; i++) { const a = t + d * (0.2 + 0.58 * i / n); metal(a, v * 0.7, f); noise(a + 0.04, 0.05, v * 0.14, 'bandpass', 700, 500); } metal(t + d * 0.88, v * 1.1, 1100); metal(t + d * 0.93, v, 2400); };
 const RECHARGES = {
-  fusil: uneParUne(4, 2400), lunette: chargeur, pompe: uneParUne(4, 900), levier: uneParUne(5, 2100), revolver: uneParUne(5, 3400), ar: chargeur, ak: chargeur,
+  fusil: uneParUne(4, 2400), lunette: chargeur, pompe: uneParUne(4, 900), levier: uneParUne(5, 2100), revolver: uneParUne(5, 3400), ar: chargeur, ak: chargeur, pistolet: chargeur, p45: chargeur, magnum: chargeur, howdah: (t, v, d) => { metal(t + d * 0.1, v, 1000); douille(t + d * 0.3, v * 1.3); metal(t + d * 0.55, v, 1900); metal(t + d * 0.7, v, 1900); metal(t + d * 0.9, v * 1.2, 800); },
   aiguille: (t, v, d) => { metal(t + d * 0.1, v, 2000); noise(t + d * 0.35, d * 0.25, v * 0.2, 'highpass', 2600, 4200, null, 0.1); metal(t + d * 0.85, v, 1800); },
   arbalete: (t, v, d) => { for (let i = 0; i < 10; i++) metal(t + d * (0.08 + i * 0.06), v * 0.45, 1200 + i * 90); tone(t + d * 0.78, 0.12, v * 0.15, 'triangle', 140, 190); metal(t + d * 0.9, v, 1000); },
   express: (t, v, d) => { metal(t + d * 0.08, v * 1.2, 900); douille(t + d * 0.25, v * 1.5); metal(t + d * 0.5, v, 2000); metal(t + d * 0.64, v, 2000); metal(t + d * 0.88, v * 1.4, 700); },

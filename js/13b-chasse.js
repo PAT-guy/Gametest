@@ -7,7 +7,11 @@ const ARMES = {
   pompe: { role: 'Très près', meca: 'Pompe, magasin tubulaire', nom: 'Fusil à pompe', desc: 'Huit plombs. Arrête une charge à dix pas, inutile au delà de vingt-cinq mètres.', gun: 'pompe', pen: 0.5, len: 0.95, w: 0.13, dmg: 1.4, plombs: 8, mag: 6, res: 30, cd: 0.85, rec: 2.4, disp: 0.05, vise: 0.032, zoom: 48, portee: 26, bruit: 38, son: 'pompe', recul: 0.05 },
   aiguille: { role: 'Endort', meca: 'Gaz comprimé, un coup à la fois', nom: 'Fusil hypodermique', desc: 'Silencieux. Endort au lieu de tuer : une capture rapporte 60 % de points en plus, mais il faut plusieurs fléchettes.', gun: 'aiguille', pen: 0.3, len: 1.35, w: 0.07, dmg: 0.2, dose: 1, mag: 4, res: 28, cd: 1, rec: 2, disp: 0.02, vise: 0.002, zoom: 32, bruit: 6, son: 'flechette', recul: 0.012, trace: 0x7ad0ff },
   levier: { role: 'Cadence', meca: 'Levier de sous-garde, magasin tubulaire', prix: 500, nom: 'Carabine à levier', desc: 'Sept coups presque sans quitter la mire. Moins de punch et de portée que le fusil : bonne en sous-bois, juste contre un gros.', gun: 'levier', pen: 0.95, len: 1.02, w: 0.08, dmg: 3.1, mag: 7, res: 35, cd: 0.52, rec: 2.7, disp: 0.017, vise: 0.0032, zoom: 42, bruit: 37, son: 'lourd', recul: 0.028 },
-  revolver: { role: 'Léger', meca: 'Barillet, double action', prix: 400, nom: 'Revolver de chasse', desc: 'Il laisse les jambes libres : tu marches 15 % plus vite. Au delà de trente mètres, c\'est surtout du bruit.', gun: 'revolver', pen: 0.75, len: 0.78, w: 0.08, dmg: 2.7, mag: 6, res: 36, cd: 0.4, rec: 2.1, disp: 0.019, vise: 0.008, zoom: 48, portee: 42, bruit: 35, son: 'lourd', recul: 0.045, poids: 1.15 },
+  revolver: { role: 'Léger', poing: true, meca: 'Barillet, double action', prix: 400, nom: 'Revolver de chasse', desc: 'Il laisse les jambes libres : tu marches 15 % plus vite. Au delà de trente mètres, c\'est surtout du bruit.', gun: 'revolver', pen: 0.75, len: 0.78, w: 0.08, dmg: 2.7, mag: 6, res: 36, cd: 0.4, rec: 2.1, disp: 0.019, vise: 0.008, zoom: 48, portee: 42, bruit: 35, son: 'lourd', recul: 0.045, poids: 1.15 },
+  pistolet: { role: 'Poing, 15 coups', meca: 'Culasse, chargeur dans la poignée', poing: true, nom: 'Pistolet 9 mm', desc: 'Quinze coups, un par pression. Se dégaine en un clin d\'œil. Sur plus gros qu\'un raptor, ça chatouille.', gun: 'pistolet', pen: 0.4, len: 0.6, w: 0.07, dmg: 1.2, mag: 15, res: 45, cd: 0.17, rec: 1.5, disp: 0.022, vise: 0.007, zoom: 50, portee: 34, bruit: 30, son: 'lourd', recul: 0.018, poids: 1.1, semi: true },
+  p45: { role: 'Poing, cogne', meca: 'Culasse, simple action', poing: true, prix: 350, nom: 'Pistolet .45', desc: 'Huit grosses balles lentes. Le dessin date de 1911, Damien aussi dit qu\'il date de 1911.', gun: 'pistolet', pen: 0.55, len: 0.64, w: 0.07, dmg: 2.1, mag: 8, res: 32, cd: 0.24, rec: 1.7, disp: 0.02, vise: 0.007, zoom: 50, portee: 34, bruit: 32, son: 'lourd', recul: 0.032, poids: 1.08, semi: true },
+  magnum: { role: 'Poing, lourd', meca: 'Emprunt de gaz, culasse rotative', poing: true, prix: 900, nom: 'Pistolet .50 AE', desc: 'Sept cartouches grosses comme le pouce. Arrête un raptor en vol et te rappelle que tu as des poignets.', gun: 'pistolet', pen: 1.0, len: 0.74, w: 0.09, dmg: 3.9, mag: 7, res: 21, cd: 0.45, rec: 2, disp: 0.022, vise: 0.008, zoom: 46, portee: 40, bruit: 48, son: 'lourd', recul: 0.07, poids: 1.03, semi: true },
+  howdah: { role: 'Poing, dernier recours', meca: 'Deux canons courts, deux détentes', poing: true, prix: 800, nom: 'Howdah', desc: 'Le pistolet des chasseurs de tigres : deux canons à bascule, pour quand la bête est déjà sur toi. À dix pas, sans pareil. À trente, décoratif.', gun: 'express', pen: 1.4, len: 0.55, w: 0.1, dmg: 6, mag: 2, res: 14, cd: 0.3, rec: 2.4, disp: 0.04, vise: 0.016, zoom: 50, portee: 22, bruit: 52, son: 'lourd', recul: 0.09, poids: 1.05 },
   arbalete: { role: 'Silencieuse', meca: 'Arc à poulies, corde armée au pied', prix: 700, nom: 'Arbalète', desc: 'Presque muette, et la lame fait beaucoup saigner. Un seul carreau à la fois : si tu rates, tu as deux secondes pour y réfléchir.', gun: 'arbalete', pen: 1.2, len: 0.98, w: 0.08, dmg: 5.5, mag: 1, res: 18, cd: 0.4, rec: 2.3, disp: 0.02, vise: 0.0026, zoom: 34, portee: 62, bruit: 5, son: 'flechette', recul: 0.012, sang: 1.45, trace: 0xf4e8c1 },
   ar: { role: 'Semi-auto', meca: 'Emprunt de gaz, un coup par pression', prix: 900, nom: 'Carabine AR', desc: 'Vingt coups précis, un par pression, presque sans recul. Parfaite contre une meute. Contre un gros, la balle s\'arrête bien avant le cœur.', gun: 'ar', pen: 0.6, len: 1.12, w: 0.08, dmg: 1.6, mag: 20, res: 60, cd: 0.15, rec: 1.9, disp: 0.018, vise: 0.0022, zoom: 40, bruit: 42, son: 'rafale', recul: 0.012, semi: true },
   ak: { role: 'Rafale', meca: 'Emprunt de gaz, tire tant que tu appuies', prix: 1000, nom: 'Fusil AK', desc: 'Trente coups en trois secondes. Le premier va où tu vises, les autres vont voir ailleurs. Elle marche sale, mouillée ou prêtée à Damien.', gun: 'ak', pen: 0.65, len: 1.04, w: 0.09, dmg: 1.25, mag: 30, res: 90, cd: 0.105, rec: 2.3, disp: 0.032, vise: 0.0075, zoom: 44, bruit: 46, son: 'rafale', recul: 0.017 },
@@ -27,15 +31,21 @@ const TEMPER = { gallimimus: 'fuit', parasaurolophus: 'fuit', iguanodon: 'fuit',
 
 // ---- Personnage ----
 const LOOK0 = { nom: 'Chasseur', skin: 0xe0b07a, hair: 0x3b2a22, coupe: 'court', face: 'rien', hatK: 'stetson', hat: 0xb8814e, vest: 0x6b5a3e, shirt: 0xf4e8c1, pants: 0x4a4a52, carrure: 'moyenne', sac: 0x8e2c25 };
-const REG0 = { contrat: 'repas', arme: 'fusil', carte: 'vallee', meteo: 'cycle', diff: 'normal', vue: '1', taille: 'vaste' };
+const REG0 = { contrat: 'repas', arme: 'fusil', poing: 'pistolet', carte: 'vallee', meteo: 'cycle', diff: 'normal', vue: '1', taille: 'vaste' };
 let LOOK = Object.assign({}, LOOK0, SAVE.chasse.look), REG = Object.assign({}, REG0, SAVE.chasse.reg);
 function heroModel() {
-  const A = armeDe(ARMES[REG.arme] ? REG.arme : 'fusil', cfgVue(REG.arme));
-  return buildHunter({ skin: LOOK.skin, hair: LOOK.hair, long: LOOK.coupe === 'long', face: LOOK.face === 'rien' ? 'rase' : LOOK.face, hatK: LOOK.hatK, hat: LOOK.hat, vest: LOOK.vest, shirt: LOOK.shirt, pants: LOOK.pants, knee: 0x23262f, sleeve: true, big: { fine: 0.88, moyenne: 1, large: 1.18 }[LOOK.carrure] || 1, pack: 'sac', packC: LOOK.sac, strap: REG.arme === 'pompe' ? 0xf2c14e : 0, gunLen: A.len, gunW: A.w, gun: A.gun, arme: A, bois: A.look.bois, metal: A.look.metal, lunette: A.lunette, sil: A.sil });
+  const id = CH && phase === 'chasse' ? CH.reg.arme : ARMES[REG.arme] ? REG.arme : 'fusil', A = armeDe(id, cfgVue(id));
+  return buildHunter({ skin: LOOK.skin, hair: LOOK.hair, long: LOOK.coupe === 'long', face: LOOK.face === 'rien' ? 'rase' : LOOK.face, hatK: LOOK.hatK, hat: LOOK.hat, vest: LOOK.vest, shirt: LOOK.shirt, pants: LOOK.pants, knee: 0x23262f, sleeve: true, big: { fine: 0.88, moyenne: 1, large: 1.18 }[LOOK.carrure] || 1, pack: 'sac', packC: LOOK.sac, strap: id === 'pompe' ? 0xf2c14e : 0, gunLen: A.len, gunW: A.w, gun: A.gun, arme: A, bois: A.look.bois, metal: A.look.metal, lunette: A.lunette, sil: A.sil });
 }
 DEFS.chasseur = { key: 'chasseur', team: 'hunters', label: 'Chasseur', cost: 0, desc: '', build: heroModel, hp: 14, speed: 4, range: 0, damage: 0, cooldown: 99, radius: 0.45, passive: true };
 function heroMesh() { delete protos.chasseur; return makeMesh('chasseur'); }
 
+// Une arme d'épaule et une arme de poing. REG.arme peut dater d'une version où le revolver était l'arme unique.
+function rangeArmes(reg) {
+  if (reg.arme && ARMES[reg.arme] && ARMES[reg.arme].poing) { reg.poing = reg.arme; reg.arme = 'fusil'; }
+  if (!ARMES[reg.arme] || !armeAMoi(reg.arme)) reg.arme = 'fusil';
+  if (reg.poing && (!ARMES[reg.poing] || !ARMES[reg.poing].poing || !armeAMoi(reg.poing))) reg.poing = 'pistolet';
+}
 let CH = null; // chasse en cours
 const LOIN = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 24 : 42; // en deçà, les animaux passent au modèle fin
 const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -62,9 +72,11 @@ function ajouteTroupe(type, n, bord) {
   peuplePetits(T);
 }
 function lanceChasse(reg) {
+  reg = Object.assign({ poing: '' }, reg); if (ARMES[reg.arme].poing) { reg.poing = reg.arme; reg.arme = 'fusil'; }
   const C = CONTRATS[reg.contrat], A = armeDe(reg.arme);
   clearAll(); gameMode = 'chasse'; heat = 0; newWind(); B = { player: 'hunters', enemy: 'dinos' };
   CH = { reg: Object.assign({}, reg), C, A, D: CH_DIFF[reg.diff] || CH_DIFF.normal, mag: A.mag, res: A.res, cd: 0, rec: 0, vise: false, visK: 0, bas: false, court: false, esq: 0, souffle: 100, soins: 2, yaw: Math.PI, pitch: 0, v: 0, vue: +reg.vue || 1, journal: [], fait: {}, gibier: [], depece: null, carc: null, porte: false, tirs: 0, touches: 0, indice: null, indT: 0, fin: 0, pause: false, camp: null };
+  CH.armes = [reg.arme, reg.poing].filter(Boolean).map(id => { const a = armeDe(id); return { id, A: a, mag: a.mag, res: a.res }; }); CH.slot = 0; applyPlat(); CH.equipe = { course: null, ravito: 0 }; CH.depot = [];
   const c = campPos(); CH.camp = { x: c[0], z: c[1] };
   if (!SIM) poseCamp();
   delete protos.chasseur; const s = placeLibre(i => [c[0] + rnd(-1, 1) * (3 + i * 0.03), c[1] - 4 - rnd(2)], 0.7) || [c[0], c[1] - 4];
@@ -88,12 +100,12 @@ function bouge(h, dx, dz) {
   h.x = clamp(nx, -MAP + 3.5, MAP - 3.5); h.z = clamp(nz, -MAP + 3.5, MAP - 3.5);
 }
 function stepHero(dt, I) {
-  const h = CH.h; CH.cd -= dt; CH.esq -= dt; CH.soinT = (CH.soinT || 0) - dt;
+  const h = CH.h; CH.cd -= dt; CH.chg = Math.max(0, (CH.chg || 0) - dt); CH.esq -= dt; CH.soinT = (CH.soinT || 0) - dt;
   if (CH.rec > 0 && (CH.rec -= dt) <= 0) { const n = Math.min(CH.A.mag - CH.mag, CH.res); CH.mag += n; CH.res -= n; }
   const L = Math.hypot(I.x, I.y), av = L > 0.1;
   CH.court = I.court && av && I.y > 0.3 && !CH.vise && CH.souffle > 0 && !CH.essouffle; if (CH.court) CH.bas = false;
-  CH.souffle = clamp(CH.souffle + dt * (CH.court ? (CH.menace < 1 && MAP > 60 ? -8 : -19) * (CH.soupe > 0 ? 0.65 : 1) : av ? 11 : 18), 0, 100); if (CH.souffle <= 0) CH.essouffle = true; if (CH.souffle > 30) CH.essouffle = false;
-  const eau = inWaterAt(h.x, h.z); let sp = (CH.court ? 6.3 : CH.bas ? 1.9 : 3.6) * (CH.vise ? 0.5 : 1) * (eau ? 0.55 : 1) * (CH.rec > 0 ? 0.8 : 1) * (CH.A.poids || 1) * (CH.porte ? 0.68 : 1) * Math.min(1, L);
+  CH.souffle = clamp(CH.souffle + dt * (!CH.court && CH.effets.souffle ? 1 + CH.effets.souffle : 1) * (CH.court ? (CH.menace < 1 && MAP > 60 ? -8 : -19) * (CH.soupe > 0 ? 0.65 : 1) : av ? 11 : 18), 0, 100); if (CH.souffle <= 0) CH.essouffle = true; if (CH.souffle > 30) CH.essouffle = false;
+  const eau = inWaterAt(h.x, h.z); let sp = (CH.court ? 6.3 : CH.bas ? 1.9 : 3.6) * (CH.vise ? 0.5 : 1) * (eau ? 0.55 : 1) * (CH.rec > 0 ? 0.8 : 1) * (CH.A.poids || 1) * (CH.porte ? 0.68 : 1) * (1 + (CH.effets.vitesse || 0)) * Math.min(1, L);
   const fx = Math.sin(CH.yaw), fz = Math.cos(CH.yaw); let dx = 0, dz = 0;
   if (CH.esq > 0) { dx = CH.ex; dz = CH.ez; sp = 11; } else if (av) { dx = (fx * I.y - fz * I.x) / L; dz = (fz * I.y + fx * I.x) / L; } else sp = 0;
   const x0 = h.x, z0 = h.z; if (sp > 0) bouge(h, dx * sp * dt, dz * sp * dt);
@@ -108,7 +120,13 @@ function esquive(I) {
   const L = Math.hypot(I.x, I.y), x = L > 0.1 ? I.x / L : 0, y = L > 0.1 ? I.y / L : -1, fx = Math.sin(CH.yaw), fz = Math.cos(CH.yaw);
   CH.ex = fx * y - fz * x; CH.ez = fz * y + fx * x; CH.esq = 0.32; CH.souffle -= 28; dust(CH.h.x, CH.h.z, 3); return true;
 }
-function recharger() { if (CH.rec > 0 || CH.mag >= CH.A.mag || !CH.res) return false; CH.rec = CH.A.rec; CH.vise = false; sonRecharge(); return true; }
+function remplitArmes() { for (const [i, a] of CH.armes.entries()) { if (i === CH.slot) { a.mag = CH.mag; a.res = CH.res; } a.res = a.A.res + a.A.mag - a.mag; if (i === CH.slot) CH.res = a.res; } }
+function changeArme(i = 1 - CH.slot) {
+  if (!CH || i === CH.slot || !CH.armes[i] || !CH.h.alive) return false;
+  const a = CH.armes[CH.slot]; a.mag = CH.mag; a.res = CH.res; const b = CH.armes[i]; CH.slot = i; CH.A = b.A; CH.mag = b.mag; CH.res = b.res; CH.reg.arme = b.id;
+  CH.rec = 0; CH.cd = CH.chg = b.A.poing ? 0.35 : 0.6; CH.vise = false; CH.tirsVus = CH.tirs; CH.ejecte = true; CH.vide = false; armeEnMain(); snd('clic'); return true;
+}
+function recharger() { if (CH.rec > 0 || CH.mag >= CH.A.mag || !CH.res) return false; CH.rec = CH.A.rec * (1 - (CH.effets.recharge || 0)); CH.vise = false; sonRecharge(); return true; }
 function soigner() { const h = CH.h; if (!h.alive || CH.soins <= 0 || CH.soinT > 0 || h.hp >= h.maxHp) return false; CH.soins--; CH.soinT = 1; h.hp = Math.min(h.maxHp, h.hp + 6); snd('ordre'); say('Bandage posé. Il t\'en reste ' + CH.soins + '.'); return true; }
 
 // ---- Tir : rayon contre le sol, les troncs, les rochers et la forme réelle des animaux ----
@@ -227,7 +245,15 @@ function bruit(x, z, r) {
 }
 function pointFuite(u, m) { let g = null, gs = -1e9; for (let a = 0; a < 6.28; a += 0.45) { const x = u.x + Math.cos(a) * 15, z = u.z + Math.sin(a) * 15; if (Math.abs(x) > MAP - 5 || Math.abs(z) > MAP - 5 || nBlock[nav(x, z)]) continue; const s = Math.hypot(x - m.x, z - m.z) - (inWaterAt(x, z) ? 6 : 0) - Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - MAP + 12) * 0.7 + rnd(2); if (s > gs) { gs = s; g = { x, z }; } } return g || { x: -m.x, z: -m.z }; }
 const vCourse = u => clamp(u.def.speed * 1.15, 4.7, 8.6) * allure(u);
+// Un tronc ou un rocher entre la gueule et la proie : les dents restent de leur côté.
+function masque(a, b) {
+  const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz; if (L2 < 0.01) return null;
+  const coupe = (o, r) => { const t = ((o.x - a.x) * dx + (o.z - a.z) * dz) / L2; return t > 0.04 && t < 0.97 && Math.hypot(a.x + dx * t - o.x, a.z + dz * t - o.z) < r; };
+  return trees.find(o => coupe(o, 0.55)) || rocks.find(o => coupe(o, o.r * 0.8)) || null;
+}
+function contourne(u, t) { const a = Math.atan2(u.x - t.x, u.z - t.z) + 0.8 * (u.b.side || 1), d = Math.max(hyp(u, t), u.def.radius + 1); return { x: clamp(t.x + Math.sin(a) * d, -MAP + 5, MAP - 5), z: clamp(t.z + Math.cos(a) * d, -MAP + 5, MAP - 5) }; }
 function frapper(u, t, k = 1) {
+  if (!u.def.ranged && masque(u, t)) { if (t === CH.h) { if (!SIM) snd('sourd', t.x, t.z, 0.8); say('Le tronc a pris le coup.', 1.2); } return; }
   const deg = u.def.damage * 1.5 * k * (t === CH.h ? CH.D.d : 1.3); if (!SIM) { u.anim = 0.3; u.animK = 1; snd('morsure', u.x, u.z, 0.6 + u.def.radius * 0.3); }
   if (t === CH.h) { if (CH.esq > 0) { say('Esquivé !', 1); return; } CH.coup = { x: u.x, z: u.z, t: 1.1 }; shake = Math.max(shake, 0.12 + u.def.radius * 0.12); CH.vise = false; heat = Math.min(1, heat + 0.3); CH.tueur = u; }
   hurt(t, deg, u); if (t.b && t.alive) reagir(t, u, true);
@@ -264,7 +290,8 @@ function stepBete(u, dt) {
     else if (!t || !t.alive || t.capt) { b.cible = null; etat(u, 'calme', 2); if (t === h) { b.gx = h.x; b.gz = h.z; etat(u, 'mange', 20); } }
     else if (time - b.vu > (t === h ? 9 : 7) || d > 55) { b.gx = t.x; b.gz = t.z; b.cible = null; b.al = 0.6; etat(u, 'cherche', 6); }
     else if (b.mord > 0) { face = t; b.mord -= dt; if (b.mord <= 0) { const fr = ((t.x - u.x) * Math.sin(u.rot) + (t.z - u.z) * Math.cos(u.rot)) / (d || 1); if (d < port * 1.12 && fr > 0.3) frapper(u, t); u.cool = def.cooldown * 1.5 * rnd(0.9, 1.2); } }
-    else if (def.ranged && d < def.range && d > 4 && t === h) { face = t; if (u.cool <= 0 && voit(u, t)) { u.cool = 2.6; if (!SIM) { _a.set(u.x, u.y + u.ud.chest * 1.4, u.z); _b.set(t.x + rnd(-0.4, 0.4), t.y + 1.4, t.z + rnd(-0.4, 0.4)); tracer(_a, _b, def.shotColor); u.anim = 0.3; u.animK = 1; } snd('crachat', u.x, u.z); if (CH.esq <= 0 && Math.random() < (CH.v > 3 ? 0.35 : 0.7)) frapper(u, t); } }
+    else if (def.ranged && d < def.range && d > 4 && t === h) { face = t; if (u.cool <= 0 && voit(u, t) && !masque(u, t)) { u.cool = 2.6; if (!SIM) { _a.set(u.x, u.y + u.ud.chest * 1.4, u.z); _b.set(t.x + rnd(-0.4, 0.4), t.y + 1.4, t.z + rnd(-0.4, 0.4)); tracer(_a, _b, def.shotColor); u.anim = 0.3; u.animK = 1; } snd('crachat', u.x, u.z); if (CH.esq <= 0 && Math.random() < (CH.v > 3 ? 0.35 : 0.7)) frapper(u, t); } }
+    else if (d < port + 1.5 && masque(u, t)) { face = null; const q = contourne(u, t); D(q, vCourse(u) * 0.55); direct = true; }
     else if (d < port) { face = t; if (u.cool <= 0) { b.mord = isBig(u) ? 0.62 : 0.34; if (!SIM) { u.anim = b.mord; u.animK = 1; if (isBig(u)) voixDe(u, 'menace', 1.1); } } }
     else if ((enc = encercle(u, t, d))) { if (Math.hypot(enc.x - u.x, enc.z - u.z) > 2) { D(enc, vCourse(u)); } else face = t; }
     else { // approche ; les petits prédateurs arrivent par les flancs
@@ -325,7 +352,7 @@ function stepChasse(dt, I) {
     if (!CH.rempli && L.length) { CH.indT = MAP > 60 ? 20 : 7; const q = L.reduce((a, u) => hyp(u, h) < hyp(a, h) ? u : a); CH.indice = { r: clamp(hyp(q, h) * 0.3, 6, 34), x: 0, z: 0 }; const I = CH.indice; I.x = q.x + rnd(-0.7, 0.7) * I.r; I.z = q.z + rnd(-0.7, 0.7) * I.r; }
     if (C && !CH.rempli) for (const t in C) { const reste = C[t] - (CH.fait[t] || 0), la = units.filter(u => u.type === t && u.alive && !u.capt && !u.juv).length; if (la < reste) { ajouteTroupe(t, reste - la, true); say('Un autre animal recherché entre dans la vallée.'); } }
   }
-  stepLieux(dt); stepCarcasses(dt); stepPistage(dt); stepRecit(dt); stepPort(dt); stepHumour(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
+  stepLieux(dt); stepCarcasses(dt); stepEquipe(dt); stepPistage(dt); stepRecit(dt); stepPort(dt); stepHumour(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
   if (!h.alive) { CH.fin += dt; if (CH.fin > 3) return finChasse(false); }
   return null;
 }
@@ -334,7 +361,7 @@ const peutRentrer = () => CH.auCamp && (CH.rempli || (!CH.C.cible && !CH.C.lieux
 const agirCamp = () => CH.carte && motoPrete() ? (appelMoto(), null) : CH.pres ? (agirLieu(CH.pres), null) : CH.carc ? (examine(CH.carc), null) : peutRentrer() ? finChasse(true) : CH.voisin ? (parleVoisin(), null) : CH.auMoteur ? (rouler(), null) : null;
 function pleinCamp() {
   const h = CH.h; if (CH.menace >= 2 || time < (CH.pleinT || 0) || (CH.res + CH.mag >= CH.A.res + CH.A.mag && CH.soins >= 2 && CH.pieges >= nPieges() && CH.appats >= nAppats() && h.hp >= h.maxHp)) return;
-  CH.pleinT = time + 6; CH.res = CH.A.res + CH.A.mag - CH.mag; CH.soins = 2; CH.pieges = nPieges(); CH.appats = nAppats(); h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages, pièges, appâts et repos.');
+  CH.pleinT = time + 6; remplitArmes(); CH.soins = 2; CH.pieges = nPieges(); CH.appats = nAppats(); h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages, pièges, appâts et repos.');
 }
 function finChasse(ok) {
   const S = SAVE.chasse, k = CH.reg.contrat, brut = pointsChasse(), pts = ok ? brut : Math.round(brut * 0.4), r = { ok, pts, brut, journal: CH.journal, tirs: CH.tirs, touches: CH.touches, time, contrat: k, record: false, bonus: CH.bonus, tueur: CH.tueur, gibier: (CH.gibier || []).slice(), kayoux: (CH.kayoux || []).length, coteK: (CH.kayoux || []).reduce((a, c) => a + coteMin(c), 0) };

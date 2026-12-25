@@ -29,7 +29,7 @@ function sensIcones(t) { const q = v => v >= 1.35 ? ['mal', 'excellent'] : v >= 
 // ---- Commandes modifiables ----
 const ACTIONS = [
   ['Se déplacer', [['avant', 'Avancer', 'KeyW'], ['arriere', 'Reculer', 'KeyS'], ['gauche', 'Aller à gauche', 'KeyA'], ['droite', 'Aller à droite', 'KeyD'], ['court', 'Courir', 'ShiftLeft'], ['bas', 'S\'accroupir', 'KeyC'], ['esquive', 'Esquiver', 'Space']]],
-  ['Chasser', [['recharge', 'Recharger', 'KeyR'], ['soin', 'Se soigner', 'KeyF'], ['camp', 'Agir, parler, rentrer', 'KeyE']]],
+  ['Chasser', [['recharge', 'Recharger', 'KeyR'], ['soin', 'Se soigner', 'KeyF'], ['arme2', 'Changer d\'arme', 'KeyX'], ['radio', 'Envoyer quelqu\'un', 'KeyB'], ['camp', 'Agir, parler, rentrer', 'KeyE']]],
   ['Ruser', [['piege', 'Poser un piège', 'KeyT'], ['appat', 'Poser un appât', 'KeyH'], ['appeau', 'Imiter un cri', 'KeyG']]],
   ['S\'orienter', [['carte', 'Carte', 'Tab'], ['lampe', 'Lampe', 'KeyL'], ['vue', 'Changer de vue', 'KeyV'], ['pause', 'Pause', 'KeyP']]],
 ];

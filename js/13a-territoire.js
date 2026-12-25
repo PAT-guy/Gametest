@@ -75,7 +75,7 @@ function stepLieux(dt) {
 function agirLieu(l) {
   l.fait = true; CH.pres = null; const h = CH.h; if (LIEUX[l.k].agir) { LIEUX[l.k].agir(l); return; }
   if (l.k === 'page') { if (l.m) scene.remove(l.m); prendsPage(); return; }
-  if (l.k === 'cache') { CH.res = CH.A.res + CH.A.mag - CH.mag; CH.soins = 2; CH.pieges = nPieges(); CH.appats = nAppats(); h.hp = Math.min(h.maxHp, h.hp + 6); snd('recharge'); say('Cache vidée : munitions, bandages, pièges et appâts.'); }
+  if (l.k === 'cache') { remplitArmes(); CH.soins = 2; CH.pieges = nPieges(); CH.appats = nAppats(); h.hp = Math.min(h.maxHp, h.hp + 6); snd('recharge'); say('Cache vidée : munitions, bandages, pièges et appâts.'); }
   else { CH.bonus += 180; snd('petitcri', l.x, l.z, 1); say('Œuf volé : 180 points, si tu rentres vivant. Les parents arrivent.', 4); for (const u of units) if (u.alive && u.b && !u.capt && u.b.troupe === 'nid') { u.b.al = 1.3; u.b.vu = time + 8; reagir(u, h); } }
 }
 

@@ -25,7 +25,7 @@ function etatCarcasse(u) {
   return { viande: Math.round(viande), peau: Math.round(peau), trophee: Math.round(tro), entiere: Math.round((viande + peau + tro) / 3), min, c };
 }
 const qualite = q => q >= 85 ? 'intacte' : q >= 60 ? 'correcte' : q >= 35 ? 'abîmée' : 'massacrée';
-const prixGibier = g => Math.max(5, Math.round(Math.max(20, DEFS[g.type].cost * 10) * PARTS[g.part].k * g.q / 100));
+const prixGibier = g => Math.max(5, Math.round(Math.max(20, DEFS[g.type].cost * 10) * PARTS[g.part].k * g.q / 100 * (g.com || 1)));
 const nomGibier = g => (g.part === 'trophee' ? 'Trophée (' + trophee(g.type) + ')' : PARTS[g.part].nom) + ', ' + DEFS[g.type].label.toLowerCase();
 
 const examinable = u => !u.alive && u.b && !u.juv && !u.capt && !u.vide && u.mesh && !u.def.trap;
@@ -62,10 +62,11 @@ function examine(u) {
 }
 
 // ---- Au retour ----
-function rangeGibier(ok) { const L = CH.gibier || []; if (ok) gibier().push(...L); return L; }
+function rangeGibier(ok) { // le coursier en route livre ce qu'il a déjà chargé
+  if (CH.equipe && CH.equipe.course) finCourse(CH.equipe.course); const D = CH.depot || [], L = CH.gibier || []; gibier().push(...D); if (ok) gibier().push(...L); CH.depot = []; CH.livre = D.length; return L; }
 function bilanGibier(r) {
-  const L = r.gibier || []; if (!L.length) return '';
-  return `<p>${r.ok ? 'Au frais : ' : 'Perdu en route : '}${L.map(g => nomGibier(g) + ' (' + qualite(g.q) + ')').join(', ')}.${r.ok ? ' <span class="dim">À vendre dans l’onglet Gibier.</span>' : ''}</p>`;
+  const L = r.gibier || [], coursier = CH && CH.livre ? `<p>Le coursier avait déjà mis ${CH.livre} pièce${CH.livre > 1 ? 's' : ''} au frais.</p>` : ''; if (!L.length) return coursier;
+  return coursier + `<p>${r.ok ? 'Au frais : ' : 'Perdu en route : '}${L.map(g => nomGibier(g) + ' (' + qualite(g.q) + ')').join(', ')}.${r.ok ? ' <span class="dim">À vendre dans l’onglet Gibier.</span>' : ''}</p>`;
 }
 let motGibier = null;
 function vendsGibier(i) { // i absent : tout

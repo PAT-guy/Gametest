@@ -1,7 +1,7 @@
 // ================= Armurerie : calibres, munitions, optique, canon, crosse, apparence =================
 // Chaque option multiplie (x), ajoute (a) ou fixe (s) des valeurs de l'arme de base (ARMES).
 // Les calibres sont libres. Le reste s'achète chez Damien, avec les points gagnés à la chasse.
-const TOUTES = ['fusil', 'lunette', 'pompe', 'aiguille', 'levier', 'revolver', 'arbalete', 'ar', 'ak', 'express'], BALLES = ['fusil', 'lunette', 'levier', 'revolver', 'ar', 'ak', 'express'], CANONS = TOUTES.filter(k => k !== 'arbalete');
+const PISTOLETS = ['pistolet', 'p45', 'magnum'], TOUTES = ['pistolet', 'p45', 'magnum', 'howdah', 'fusil', 'lunette', 'pompe', 'aiguille', 'levier', 'revolver', 'arbalete', 'ar', 'ak', 'express'], BALLES = ['pistolet', 'p45', 'magnum', 'howdah', 'fusil', 'lunette', 'levier', 'revolver', 'ar', 'ak', 'express'], CANONS = TOUTES.filter(k => k !== 'arbalete');
 const ARMURERIE = {
   cal: { nom: 'Calibre', L: {
     c243: { nom: '.243 Winchester', pour: ['fusil'], d: '6,2 mm, environ 2 700 joules. Une cartouche à chevreuil : presque pas de recul, beaucoup de munitions. Contre un grand os, elle s\'arrête.', x: { dmg: 0.78, pen: 0.8, recul: 0.55, bruit: 0.85, res: 1.45, cd: 0.85 } },
@@ -18,6 +18,10 @@ const ARMURERIE = {
     c3030: { nom: '.30-30 Winchester', pour: ['levier'], d: '7,8 mm, environ 2 600 joules. La cartouche des carabines à levier depuis 1895. Douce, et il y en a partout.', x: { dmg: 0.8, pen: 0.85, recul: 0.65, bruit: 0.9, res: 1.4, cd: 0.88 } },
     c4570: { nom: '.45-70 Government', pour: ['levier'], d: '11,6 mm, environ 3 000 à 4 000 joules selon la charge. Une grosse balle lente, née en 1873. Celle de départ.' },
     c450m: { nom: '.450 Marlin', pour: ['levier'], d: '11,6 mm, environ 4 700 joules. La même idée, en plus pressée.', x: { dmg: 1.25, pen: 1.25, recul: 1.6, bruit: 1.12, res: 0.7, cd: 1.18 }, s: { mag: 5 } },
+    c9: { nom: '9 × 19 mm', pour: ['pistolet'], d: '9 mm, environ 500 joules. La cartouche de pistolet la plus répandue au monde.' },
+    c45: { nom: '.45 ACP', pour: ['p45'], d: '11,5 mm, environ 500 à 600 joules. Grosse, lente, sans façons.' },
+    c50ae: { nom: '.50 Action Express', pour: ['magnum'], d: '12,7 mm, environ 2 000 joules. Une cartouche de carabine courte qui a trouvé une poignée.' },
+    h577: { nom: '.577 Howdah', pour: ['howdah'], d: '14,9 mm, poudre noire. Lente et très lourde : faite pour arrêter à bout portant.' },
     c357: { nom: '.357 Magnum', pour: ['revolver'], d: '9,1 mm, environ 800 joules. Contre un raptor, passe encore. Contre un T. rex, c\'est une façon de l\'appeler.', x: { dmg: 0.72, pen: 0.75, recul: 0.5, bruit: 0.88, res: 1.4, cd: 0.8 }, s: { mag: 7 } },
     c44: { nom: '.44 Magnum', pour: ['revolver'], d: '10,9 mm, environ 1 500 joules. Celui de départ.' },
     c500: { nom: '.500 S&W Magnum', pour: ['revolver'], d: '12,7 mm, environ 3 500 joules. Le poignet y va de sa participation.', x: { dmg: 1.6, pen: 1.55, recul: 2.1, bruit: 1.25, res: 0.55, cd: 1.5, poids: 0.96 }, s: { mag: 5 } },
@@ -48,10 +52,10 @@ const ARMURERIE = {
     fort: { nom: 'Dose forte', pour: ['aiguille'], prix: 500, d: 'Moitié plus de sédatif, moitié moins de fléchettes.', x: { dose: 1.5, res: 0.5 } },
   } },
   opt: { nom: 'Optique', L: {
-    mire: { nom: 'Mire simple', pour: ['fusil', 'pompe', 'aiguille', 'levier', 'revolver', 'arbalete', 'ar', 'ak', 'express'], d: 'Deux crans, un guidon, tes yeux.' },
+    mire: { nom: 'Mire simple', pour: ['fusil', 'pompe', 'aiguille', 'levier', 'revolver', 'arbalete', 'ar', 'ak', 'express', ...PISTOLETS, 'howdah'], d: 'Deux crans, un guidon, tes yeux.' },
     x2: { nom: 'Lunette × 2,5', pour: ['fusil', 'aiguille', 'levier', 'arbalete', 'ar', 'ak'], prix: 500, d: 'Grossit deux fois et demie. On garde un bon champ de vision, on tire mal sans viser.', x: { disp: 1.3, vise: 0.6 }, s: { zoom: 28, lunette: true } },
     x4: { nom: 'Lunette × 4', pour: ['fusil', 'aiguille', 'ar'], prix: 800, d: 'La lunette de chasse classique. Une bête qui charge n\'y rentre plus.', x: { disp: 1.6, vise: 0.35 }, s: { zoom: 18, lunette: true } },
-    point: { nom: 'Point rouge', pour: ['pompe', 'levier', 'revolver', 'ar', 'ak', 'express'], prix: 400, d: 'Un point lumineux, sans grossissement. On vise plus juste, les deux yeux ouverts.', x: { vise: 0.8, disp: 0.85 } },
+    point: { nom: 'Point rouge', pour: ['pompe', 'levier', 'revolver', 'ar', 'ak', 'express', ...PISTOLETS], prix: 400, d: 'Un point lumineux, sans grossissement. On vise plus juste, les deux yeux ouverts.', x: { vise: 0.8, disp: 0.85 } },
     x6: { nom: 'Lunette × 6', pour: ['lunette'], d: 'Celle de départ.' },
     x4l: { nom: 'Lunette × 4', pour: ['lunette'], prix: 300, d: 'Champ plus large, plus facile de suivre une bête qui fuit.', x: { disp: 0.85 }, s: { zoom: 18 } },
     x10: { nom: 'Lunette × 10', pour: ['lunette'], prix: 800, d: 'Tu comptes ses écailles. Tu ne vois rien d\'autre, y compris ce qui arrive derrière.', x: { disp: 1.2 }, s: { zoom: 8 } },
@@ -63,13 +67,13 @@ const ARMURERIE = {
   } },
   sil: { nom: 'Bouche', L: {
     nu: { nom: 'Rien', pour: TOUTES, d: 'Le canon nu.' },
-    sil: { nom: 'Silencieux', pour: ['fusil', 'lunette', 'pompe', 'levier', 'ar', 'ak'], prix: 900, d: 'Porte moitié moins loin. Pas muet pour autant : la balle supersonique claque toujours.', x: { bruit: 0.5, dmg: 0.9, len: 1.14 }, s: { sil: true } },
-    frein: { nom: 'Frein de bouche', pour: ['fusil', 'lunette', 'pompe', 'levier', 'revolver', 'ar', 'ak'], prix: 500, d: 'Renvoie les gaz sur les côtés : recul presque divisé par deux, bruit bien pire.', x: { recul: 0.55, bruit: 1.25, len: 1.04 }, s: { frein: true } },
+    sil: { nom: 'Silencieux', pour: ['pistolet', 'p45', 'fusil', 'lunette', 'pompe', 'levier', 'ar', 'ak'], prix: 900, d: 'Porte moitié moins loin. Pas muet pour autant : la balle supersonique claque toujours.', x: { bruit: 0.5, dmg: 0.9, len: 1.14 }, s: { sil: true } },
+    frein: { nom: 'Frein de bouche', pour: ['fusil', 'lunette', 'pompe', 'levier', 'revolver', 'ar', 'ak', 'magnum'], prix: 500, d: 'Renvoie les gaz sur les côtés : recul presque divisé par deux, bruit bien pire.', x: { recul: 0.55, bruit: 1.25, len: 1.04 }, s: { frein: true } },
   } },
   cro: { nom: 'Crosse', L: {
     bois: { nom: 'Bois', pour: TOUTES, d: 'Solide, neutre, un peu humide si Damien l\'a touchée.' },
-    amorti: { nom: 'Amortie', pour: TOUTES.filter(k => k !== 'revolver'), prix: 400, d: 'Talon en caoutchouc. Un tiers de recul en moins, un peu plus lourde.', x: { recul: 0.66, poids: 0.96 } },
-    legere: { nom: 'Squelette', pour: TOUTES.filter(k => k !== 'revolver'), prix: 400, d: 'Évidée : on marche et recharge plus vite, mais elle cogne.', x: { recul: 1.3, poids: 1.06, rec: 0.85 } },
+    amorti: { nom: 'Amortie', pour: TOUTES.filter(k => !ARMES[k].poing), prix: 400, d: 'Talon en caoutchouc. Un tiers de recul en moins, un peu plus lourde.', x: { recul: 0.66, poids: 0.96 } },
+    legere: { nom: 'Squelette', pour: TOUTES.filter(k => !ARMES[k].poing), prix: 400, d: 'Évidée : on marche et recharge plus vite, mais elle cogne.', x: { recul: 1.3, poids: 1.06, rec: 0.85 } },
   } },
 };
 const APPARENCE = {
@@ -94,6 +98,8 @@ function armeDe(id, cfg) {
   A.res = Math.max(A.mag, Math.round(A.res)); A.calNom = ARMURERIE.cal.L[choix(id, 'cal', c)].nom;
   const ap = k => (APPARENCE[k][1][c[k]] || Object.values(APPARENCE[k][1])[0])[1]; A.look = { bois: ap('bois'), metal: ap('metal'), grav: ap('grav'), brel: ap('brel'), brelK: c.brel || 'rien', creux: choix(id, 'cro', c) === 'legere', talon: choix(id, 'cro', c) === 'amorti', point: choix(id, 'opt', c) === 'point' }; return A;
 }
+const vitrine = () => ARMES[REG.vitrine] ? REG.vitrine : REG.arme;
+function equipeArme(k) { if (!armeAMoi(k)) return; if (ARMES[k].poing) REG.poing = k; else REG.arme = k; }
 const cfgVue = id => { const c = Object.assign({}, cfgDe(id)); if (essaiArme) c[essaiArme.cat] = essaiArme.k; return c; };
 
 // ---- L'écran ----
@@ -110,7 +116,7 @@ function jauges(id, A) {
 const pastille = c => `<svg class="cairn" viewBox="0 0 16 16" aria-hidden="true"><path fill="#${(c || 0x59608a).toString(16).padStart(6, '0')}" d="${c ? 'M2 2h12v12H2z' : 'M2 7h12v2H2z'}"/></svg>`;
 const etiquette = (cat, k, prix) => possede(cat, k) ? ['', ''] : [prix + ' points', 'or'];
 function ongletArmes() {
-  const id = REG.arme, c = cfgVue(id), A = armeDe(id, c), S = armu(), e = essaiArme && !possede(essaiArme.cat, essaiArme.k) ? essaiArme : null;
+  const id = vitrine(), c = cfgVue(id), A = armeDe(id, c), S = armu(), e = essaiArme && !possede(essaiArme.cat, essaiArme.k) ? essaiArme : null;
   const vis = Object.keys(ARMURERIE).filter(k => optsDe(id, k).length > 1).concat('app'); if (!vis.includes(volet)) volet = 'cal';
   const prix = e && (ARMURERIE[e.cat] ? ARMURERIE[e.cat].L[e.k].prix : APPARENCE[e.cat][1][e.k][2]), nom = e && (ARMURERIE[e.cat] ? ARMURERIE[e.cat].L[e.k].nom : APPARENCE[e.cat][1][e.k][0]);
   const corps = volet === 'app' ? Object.entries(APPARENCE).map(([k, [n, L]]) => `<h3>${n}</h3>` + cartes(k, Object.entries(L).map(([q, o]) => [q, o[0], ...(([a, b]) => [a, pastille(o[1]), b])(etiquette(k, q, o[2]))]), c[k] || Object.keys(L)[0])).join('')
@@ -123,13 +129,13 @@ function ongletArmes() {
 }
 function lieArmes() {
   document.querySelectorAll('#page [data-g]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
-    const cat = g.dataset.g, k = b.dataset.v; snd('clic'); if (cat === 'arme') { REG.arme = k; essaiArme = null; } else if (possede(cat, k) && armeAMoi(REG.arme)) { cfgDe(REG.arme)[cat] = k; essaiArme = null; } else essaiArme = { cat, k }; showChasse(); }));
+    const cat = g.dataset.g, k = b.dataset.v; snd('clic'); if (cat === 'arme') { REG.vitrine = k; equipeArme(k); essaiArme = null; } else if (possede(cat, k) && armeAMoi(vitrine())) { cfgDe(vitrine())[cat] = k; essaiArme = null; } else essaiArme = { cat, k }; showChasse(); }));
   for (const k of Object.keys(ARMURERIE).concat('app')) on('arv_' + k, () => { volet = k; essaiArme = null; showChasse(); });
-  on('arArme', () => { acheteArme(REG.arme); showChasse(); }); on('arAchat', () => { acheteOption(essaiArme.cat, essaiArme.k); showChasse(); });
+  on('arArme', () => { if (acheteArme(vitrine())) equipeArme(vitrine()); showChasse(); }); on('arAchat', () => { acheteOption(essaiArme.cat, essaiArme.k); showChasse(); });
 }
 function acheteOption(cat, k) {
   const S = armu(), p = ARMURERIE[cat] ? ARMURERIE[cat].L[k].prix : APPARENCE[cat][1][k][2]; if (possede(cat, k) || S.pts < p) return false;
-  S.pts -= p; S.a[cat + '_' + k] = 1; cfgDe(REG.arme)[cat] = k; essaiArme = null; save(); snd('recharge'); return true;
+  S.pts -= p; S.a[cat + '_' + k] = 1; cfgDe(vitrine())[cat] = k; essaiArme = null; save(); snd('recharge'); return true;
 }
 
 // ---- Le modèle posé à l'armurerie (piecesArme est dans 13m-armes.js) ----

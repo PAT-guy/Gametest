@@ -61,6 +61,10 @@ function poseCamp() {
 
 // ---- L'arme vue à la première personne ----
 let bras = null, brasBout = null, brasMire = -0.07;
+// Après un changement d'arme : les bras de la première personne et le corps vu de dos prennent la nouvelle.
+function armeEnMain() {
+  faitBras(CH.reg.arme); const h = CH.h; if (!h.mesh) return; const m = heroMesh(); m.position.copy(h.mesh.position); m.rotation.copy(h.mesh.rotation); m.scale.copy(h.mesh.scale); m.userData.mat.userData.tag.value = h.mesh.userData.mat.userData.tag.value; scene.remove(h.mesh); h.mesh = m; h.ud = m.userData; scene.add(m);
+}
 function faitBras(id) {
   if (bras) scene.remove(bras); const A = armeDe(id), { M, part } = kit(), g = new THREE.Group(), { L, mire, mains, axe, mob } = piecesArme(Object.assign({}, A, { anime: true }), g, part, M); brasMire = -mire - 0.004;
   // Mains : paume, quatre doigts repliés, pouce ; poignet, puis manche retroussée avec son ourlet.
@@ -99,6 +103,8 @@ function animeArme(dt) {
   if (R >= 0) { const q = pointe(R, 0.08, 0.25, 0.7, 0.9), tac = Math.abs(Math.sin(R * 22)) * q;
     if (gun === 'ar' || gun === 'ak') { bouge('chargeur', 0, -0.22 * pointe(R, 0.12, 0.3, 0.52, 0.72), 0); if (M.chargeur) M.chargeur.a.visible = R < 0.34 || R > 0.48; bouge('mainG', 0.02 * q, -0.17 * pointe(R, 0.12, 0.3, 0.52, 0.72), -0.16 * q); }
     else if (gun === 'express') { if (M.canons) M.canons.a.rotation.x = 0.55 * q; bouge('mainG', 0, -0.2 * q, -0.02 * q); if (!CH.vide && R > 0.25) { CH.vide = true; etui(2, true); } }
+    else if (gun === 'pistolet') { bouge('chargeur', 0, -0.2 * pointe(R, 0.1, 0.3, 0.5, 0.7), 0); if (M.chargeur) M.chargeur.a.visible = R < 0.32 || R > 0.46; bouge('mainG', 0.01 * q, -0.15 * pointe(R, 0.1, 0.3, 0.52, 0.72), -0.04 * q); bouge('culasse', 0, 0, -0.05 * pointe(R, 0.74, 0.8, 0.84, 0.9)); }
+    else if (gun === 'howdah') { if (M.canons) M.canons.a.rotation.x = 0.6 * q; bouge('mainG', 0, -0.12 * q, -0.05 * q); if (!CH.vide && R > 0.25) { CH.vide = true; etui(2, true); } }
     else if (gun === 'revolver') { bouge('barillet', 0.045 * q, -0.012 * q, 0); if (M.barillet) M.barillet.a.rotation.z = R * 14; bouge('mainG', 0.02 * q, -0.04 * q, 0.05 * q); if (!CH.vide && R > 0.3) { CH.vide = true; etui(Math.min(6, A.mag)); } }
     else if (gun === 'arbalete') { bouge('mainD', 0, 0.02 * tac, -0.12 * pointe(R, 0.1, 0.45, 0.55, 0.75)); }
     else if (gun === 'pompe') { bouge('mainG', 0.03 * q, -0.07 * tac, -0.22 * q); }
@@ -111,6 +117,7 @@ function animeArme(dt) {
     else if (gun === 'levier') { const q = pointe(T, 0.18, 0.45, 0.55, 0.85); if (M.levier) M.levier.a.rotation.x = -0.75 * q; bouge('mainD', 0, -0.06 * q, -0.025 * q); ejecte(0.45, 1); }
     else if (gun === 'revolver') { if (M.barillet) M.barillet.a.rotation.z = (CH.tours - 1 + smooth(0.05, 0.4, T)) * 6.283 / Math.max(5, A.mag); }
     else if (gun === 'ar' || gun === 'ak') ejecte(0.05, 1);
+    else if (gun === 'pistolet') { bouge('culasse', 0, 0, -0.055 * pointe(T, 0, 0.12, 0.3, 0.55)); ejecte(0.08, 1); }
     else if (gun === 'arbalete') bouge('mainD', 0, 0, 0);
   }
   if (gun === 'arbalete') { const tendue = R < 0 ? CH.mag > 0 && !(T < 1) : R > 0.45; if (M.corde) M.corde.a.visible = tendue; if (M.detendue) M.detendue.a.visible = !tendue; if (M.carreau) M.carreau.a.visible = R < 0 ? CH.mag > 0 && T >= 0.6 : R > 0.7; }
@@ -142,16 +149,16 @@ function placeChasse(dt) {
   if (bras) {
     bras.visible = v === 1 && h.alive && !(A.lunette && CH.visK > 0.6); const k = CH.visK, r = CH.rec > 0 ? Math.sin(clamp(CH.rec / A.rec, 0, 1) * Math.PI) : 0, c = CH.court ? 1 : 0; CH.courK = lerp(CH.courK || 0, c, Math.min(1, dt * 9));
     const kick = clamp((CH.cd - A.cd + 0.16) / 0.16, 0, 1);
-    _cb.set(lerp(0.19, 0, k) + Math.sin(CH.pasC * 0.5) * 0.012 * (1 - k), lerp(-0.18, brasMire, k) - Math.abs(bob) * 0.4 - r * 0.015 - CH.courK * 0.07, lerp(-0.4, -0.3, k) + kick * 0.09).applyQuaternion(CP.quaternion);
+    _cb.set(lerp(ARMES[CH.reg.arme].poing ? 0.1 : 0.19, 0, k) + Math.sin(CH.pasC * 0.5) * 0.012 * (1 - k), lerp(ARMES[CH.reg.arme].poing ? -0.135 : -0.18, brasMire, k) - Math.abs(bob) * 0.4 - r * 0.015 - CH.courK * 0.07, lerp(-0.4, -0.3, k) + kick * 0.09 + (ARMES[CH.reg.arme].poing ? lerp(0.16, 0.08, k) : 0)).applyQuaternion(CP.quaternion);
     animeArme(dt);
-    bras.position.copy(CP.position).add(_cb); bras.quaternion.copy(CP.quaternion); bras.rotateX(kick * 0.09 - r * 0.1 - CH.courK * 0.25); bras.rotateY(lerp(0.05, 0, k) + CH.courK * 0.55); bras.rotateZ(r * 0.5); bras.updateMatrixWorld(true);
+    _cb.addScaledVector(_cr.set(0, -1, 0).applyQuaternion(CP.quaternion), clamp((CH.chg || 0) / 0.5, 0, 1) * 0.22); bras.position.copy(CP.position).add(_cb); bras.quaternion.copy(CP.quaternion); bras.rotateX(kick * 0.09 - r * 0.1 - CH.courK * 0.25); bras.rotateY(lerp(0.05, 0, k) + CH.courK * 0.55); bras.rotateZ(r * 0.5); bras.updateMatrixWorld(true);
   }
   for (const o of decorLoin) if (o.userData.ciel) { o.position.set(CP.position.x, 0, CP.position.z); }
 }
 function feu() {
   const h = CH.h, A = CH.A, v = vueActive(); CP.updateMatrixWorld(); const d = new THREE.Vector3(0, 0, -1).applyQuaternion(CP.quaternion), o = CP.position.clone(), t0 = v === 1 ? 0.3 : Math.max(0.3, (h.x - o.x) * d.x + (h.y + 1.5 - o.y) * d.y + (h.z - o.z) * d.z + 0.5);
   const m = h.ud.muzzle, c = Math.cos(h.rot), s = Math.sin(h.rot), bout = v === 1 && bras.visible ? brasBout.clone().applyMatrix4(bras.matrixWorld) : v === 1 ? o.clone().addScaledVector(d, 1).add(new THREE.Vector3(0, -0.2, 0)) : new THREE.Vector3(h.x + m.x * c + m.z * s, h.y + m.y * h.mesh.scale.y, h.z - m.x * s + m.z * c);
-  if (tirer(o, d, t0, bout)) { CH.pitch = clamp(CH.pitch + A.recul * (CH.bas ? 0.6 : 1), -1.2, 1.2); CH.yaw += rnd(-1, 1) * A.recul * 0.3; shake = Math.max(shake, A.recul * 2.5); return true; } return false;
+  if (tirer(o, d, t0, bout)) { CH.pitch = clamp(CH.pitch + A.recul * (1 - (CH.effets.recul || 0)) * (CH.bas ? 0.6 : 1), -1.2, 1.2); CH.yaw += rnd(-1, 1) * A.recul * 0.3; shake = Math.max(shake, A.recul * 2.5); return true; } return false;
 }
 
 // ---- Commandes : clavier et souris, ou doigts ----
@@ -170,20 +177,20 @@ function commande(c) {
   if (!enJeu()) return; const h = CH.h;
   if (c === 'pause') pauseChasse(true); if (!h.alive) return;
   if (c === 'vue') { CH.vue = CH.vue === 1 ? 3 : 1; REG.vue = String(CH.vue); snd('clic'); }
-  if (c === 'bas') CH.bas = !CH.bas; if (c === 'recharge') recharger(); if (c === 'soin') soigner(); if (c === 'esquive') esquive(entree()); if (c === 'vise') CH.vise = !CH.vise;
+  if (c === 'bas') CH.bas = !CH.bas; if (c === 'arme2') changeArme(); if (c === 'radio') ouvreRadio(); if (c === 'recharge') recharger(); if (c === 'soin') soigner(); if (c === 'esquive') esquive(entree()); if (c === 'vise') CH.vise = !CH.vise;
   if (c === 'appeau') appeler(); if (c === 'piege' || c === 'appat') pose2(c); if (c === 'lampe') basculeLampe(); if (c === 'plus') $('chDoigt').classList.toggle('ouvert');
   if (c === 'carte') { CH.carte = !CH.carte; snd('clic'); }
   if (c === 'camp') { const r = agirCamp(); if (r) montreFin(r); }
 }
 addEventListener('keydown', e => {
   if (!enJeu() || e.ctrlKey || e.metaKey) return; cht.add(e.code); if (/^(Space|Arrow|Tab)/.test(e.code)) e.preventDefault(); else if (actionDe(e)) e.preventDefault(); if (e.repeat) return;
-  const c = actionDe(e); if (c) commande(c);
+  const c = actionDe(e); if (c) commande(c); else if (e.code === 'Digit1' || e.code === 'Digit2') { if (CH.h.alive) changeArme(+e.code.slice(5) - 1); }
 });
 function entree() { if (stick) return { x: stick.x, y: stick.y, court: Math.hypot(stick.x, stick.y) > 0.92 }; return { x: tenue('droite') - tenue('gauche'), y: tenue('avant') - tenue('arriere'), court: tenue('court') === 1 }; }
 cvs.addEventListener('pointerdown', e => { if (!enJeu() || e.pointerType !== 'touch') return; if (e.clientX < innerWidth * 0.42 && !stick) stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 }; else if (!vueDoigt) vueDoigt = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
 addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) { const dx = (e.clientX - stick.x0) / 55, dy = (e.clientY - stick.y0) / 55, l = Math.max(1, Math.hypot(dx, dy)); stick.x = dx / l; stick.y = -dy / l; } else if (vueDoigt && e.pointerId === vueDoigt.id && enJeu()) { tourne((e.clientX - vueDoigt.x) * 2.2, (e.clientY - vueDoigt.y) * 2.2); vueDoigt.x = e.clientX; vueDoigt.y = e.clientY; } });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (stick && e.pointerId === stick.id) stick = null; if (vueDoigt && e.pointerId === vueDoigt.id) vueDoigt = null; });
-$('chDoigt').innerHTML = [['feu', 'Tirer'], ['vise', 'Viser'], ['esquive', 'Esquive'], ['bas', 'Baissé'], ['recharge', 'Recharger'], ['soin', 'Bandage'], ['plus', 'Plus'], ['vue', 'Vue'], ['carte', 'Carte'], ['appeau', 'Appeau'], ['piege', 'Piège'], ['appat', 'Appât'], ['lampe', 'Lampe'], ['pause', 'Pause']].map(([c, l]) => `<button class="pxb d-${c}" data-c="${c}">${l}</button>`).join('');
+$('chDoigt').innerHTML = [['feu', 'Tirer'], ['vise', 'Viser'], ['esquive', 'Esquive'], ['bas', 'Baissé'], ['recharge', 'Recharger'], ['soin', 'Bandage'], ['arme2', 'Changer'], ['plus', 'Plus'], ['vue', 'Vue'], ['carte', 'Carte'], ['appeau', 'Appeau'], ['piege', 'Piège'], ['appat', 'Appât'], ['lampe', 'Lampe'], ['radio', 'Radio'], ['pause', 'Pause']].map(([c, l]) => `<button class="pxb d-${c}" data-c="${c}">${l}</button>`).join('');
 $('chDoigt').querySelectorAll('button').forEach(b => { b.addEventListener('pointerdown', e => { e.preventDefault(); if (b.dataset.c === 'feu') gachette = coupDu = true; else commande(b.dataset.c); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { if (b.dataset.c === 'feu') gachette = false; }); });
 $('chInvite').onclick = () => commande('camp');
 
@@ -205,7 +212,7 @@ function majChasse() {
   const h = CH.h, C = CH.C, A = CH.A, F = CH.fait, touch = matchMedia('(pointer: coarse)').matches;
   pose1('chBut', `<b class="or">${C.nom}</b>` + (C.cible ? Object.entries(C.cible).map(([t, n]) => `<div class="${(F[t] || 0) >= n ? 'bon' : ''}">${img(t)} ${DEFS[t].label} <b>${Math.min(n, F[t] || 0)} / ${n}</b></div>`).join('') : C.lieux ? Object.entries(C.lieux).map(([k, n]) => `<div class="${faitLieux(k) >= n ? 'bon' : ''}">${LIEUX[k].ic} ${LIEUX[k].nom} <b>${Math.min(n, faitLieux(k))} / ${n}</b></div>`).join('') : `<div>${CH.journal.length} prise(s)</div>`) + `<div class="dim">${pointsChasse()} points${CH.cycle ? ' · ' + texteHeure() : ''}</div>`);
   pose1('chVie', hudVie());
-  pose1('chArme', `<span>${A.nom}<br><small>${A.calNom}</small></span><b>${ic('balle')} ${CH.rec > 0 ? '...' : CH.mag}<small> / ${CH.res}</small></b>${touch ? '' : `<span class="dim">${kb('recharge')} recharger ${kb('carte')} carte ${kb('pause')} aide</span>`}`);
+  pose1('chArme', `<span>${A.nom}<br><small>${A.calNom}</small></span><b>${ic('balle')} ${CH.rec > 0 ? '...' : CH.mag}<small> / ${CH.res}</small></b>${touch ? '' : `<span class="dim">${CH.armes.length > 1 ? kb('arme2') + ' ' + ARMES[CH.armes[1 - CH.slot].id].nom.toLowerCase() + ' ' : ''}${kb('radio')} radio ${kb('recharge')} recharger ${kb('carte')} carte ${kb('pause')} aide</span>`}`);
   const inv = !h.alive ? '' : CH.burin ? 'Burin : encore ' + Math.ceil(10 - CH.burin.t) + ' s, ne bouge pas' : CH.depece ? PARTS[CH.depece.part].verbe + ' : encore ' + Math.ceil(CH.depece.dur - CH.depece.t) + ' s, ne bouge pas' : motoPrete() ? (touch ? 'Toucher ici : ' : kb('camp') + ' ') + 'appeler Lucas pour rentrer au camp' : CH.pres ? (touch ? 'Toucher ici : ' : kb('camp') + ' ') + LIEUX[CH.pres.k].e : CH.carc ? (touch ? 'Toucher ici : ' : kb('camp') + ' ') + 'examiner la carcasse (' + CH.carc.def.label.toLowerCase() + ')' : peutRentrer() ? (touch ? 'Toucher ici : terminer la chasse' : kb('camp') + ' terminer la chasse et rentrer') : CH.voisin ? (touch ? 'Toucher ici : ' : kb('camp') + ' ') + 'parler à ' + PERSOS[CH.voisin.k].nom : CH.auMoteur ? (touch ? 'Toucher ici : ' : kb('camp') + ' ') + 'monter dans le Kurwa, direction ' + destination().nom : CH.lu ? texteLu() : ''; $('chInvite').classList.toggle('info', !!CH.lu && !CH.pres && !CH.voisin && !CH.auMoteur && !motoPrete() && !peutRentrer()); pose1('chInvite', inv); $('chInvite').style.display = inv ? 'block' : 'none';
 }
 function texte(s, x, y, c, f = 'bold 10px monospace') { ox.font = police(f); ox.lineWidth = OPT.contraste ? 4 : 2.5; ox.lineJoin = 'round'; ox.strokeStyle = '#1a1c2c'; ox.strokeText(s, x, y); ox.lineWidth = 1; ox.fillStyle = c; ox.fillText(s, x, y); }
@@ -255,7 +262,7 @@ let onglet = 'recit', cleSalon = '';
 function installeSalon() { // le chasseur pose devant son camp, sur la carte choisie
   const cle = REG.carte + REG.meteo; if (cle !== cleSalon || !salon) { clearAll(); gameMode = 'chasse'; CH = null; rendSoleil(); applyMap({ map: REG.carte }); setWeather(REG.meteo); postMat.uniforms.fog.value = 0; const c = campPos(); salon = { camp: { x: c[0], z: c[1] }, rot: 0, mesh: null }; faitLointain(); poseCamp(); cleSalon = cle; for (const L of [trees, grass]) for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i].x - c[0], L[i].z - c[1] + 6) < 11) { L === trees ? oteArbre(L[i]) : scene.remove(L[i].m); L.splice(i, 1); } }
   sun.position.set(-12, 34, -34); // de face, pour voir le personnage
-  if (salon.mesh) scene.remove(salon.mesh); videEtuis(); if (bras) { scene.remove(bras); bras = null; } const m = salon.mesh = onglet === 'armes' ? maquetteArme(armeDe(REG.arme, cfgVue(REG.arme))) : heroMesh(), x = salon.camp.x + 0.5, z = salon.camp.z - 5; m.position.set(x, floorY(x, z) + (m.userData.maquette ? 1.45 : 0), z); m.rotation.y = Math.PI + 0.35; scene.add(m);
+  if (salon.mesh) scene.remove(salon.mesh); videEtuis(); if (bras) { scene.remove(bras); bras = null; } const m = salon.mesh = onglet === 'armes' ? maquetteArme(armeDe(vitrine(), cfgVue(vitrine()))) : heroMesh(), x = salon.camp.x + 0.5, z = salon.camp.z - 5; m.position.set(x, floorY(x, z) + (m.userData.maquette ? 1.45 : 0), z); m.rotation.y = Math.PI + 0.35; scene.add(m);
 }
 function stepSalon(dt) {
   const m = salon.mesh, p = $('page').getBoundingClientRect(), large = innerWidth > 720; salon.rot += dt; if (m.userData.maquette) { m.rotation.y = Math.PI / 2 + Math.sin(salon.rot * 0.5) * 0.45; m.rotation.x = 0; } else { m.rotation.y = Math.PI + 0.3 + Math.sin(salon.rot * 0.5) * 0.7; const ud = m.userData; ud.head.rotation.y = Math.sin(salon.rot * 0.9) * 0.25; }
@@ -263,8 +270,8 @@ function stepSalon(dt) {
   for (const o of decorLoin) if (o.userData.ciel) o.position.set(CP.position.x, 0, CP.position.z);
 }
 function showChasse(o) {
-  rendReglages(); if (o) onglet = o; if (onglet !== 'armes') { essaiArme = null; if (!ARMES[REG.arme] || !armeAMoi(REG.arme)) REG.arme = 'fusil'; } phase = 'menu'; $('chasse').style.display = 'none'; setBars(); installeSalon(); if (LOOK.hatK === 'aucun' && habit === 'hat') habit = 'vest'; SAVE.chasse.look = LOOK; SAVE.chasse.reg = REG; save(); const S = SAVE.chasse, C = CONTRATS[REG.contrat], A = ARMES[REG.arme];
-  const h = onglet === 'recit' ? ongletRecit() : onglet === 'armes' ? ongletArmes() : onglet === 'geode' ? ongletGeode() : onglet === 'gibier' ? ongletGibier() : onglet === 'perso' ? `<h3>Nom</h3><div class="rang"><input id="chNom" maxlength="16" value="${esc(LOOK.nom)}" aria-label="Nom du chasseur"><button class="pxb mini" id="chHasard">Au hasard</button></div>
+  rendReglages(); if (o) onglet = o; if (onglet !== 'armes') { essaiArme = null; REG.vitrine = ''; rangeArmes(REG); } phase = 'menu'; $('chasse').style.display = 'none'; setBars(); installeSalon(); if (LOOK.hatK === 'aucun' && habit === 'hat') habit = 'vest'; SAVE.chasse.look = LOOK; SAVE.chasse.reg = REG; save(); const S = SAVE.chasse, C = CONTRATS[REG.contrat], A = ARMES[REG.arme];
+  const h = onglet === 'recit' ? ongletRecit() : onglet === 'armes' ? ongletArmes() : onglet === 'geode' ? ongletGeode() : onglet === 'gibier' ? ongletGibier() : onglet === 'camp' ? ongletCamp() : onglet === 'perso' ? `<h3>Nom</h3><div class="rang"><input id="chNom" maxlength="16" value="${esc(LOOK.nom)}" aria-label="Nom du chasseur"><button class="pxb mini" id="chHasard">Au hasard</button></div>
       <div class="rang onglets2"><button class="pxb${ongPerso === 'corps' ? ' on' : ''}" id="per_corps">Visage et carrure</button><button class="pxb${ongPerso === 'tenue' ? ' on' : ''}" id="per_tenue">Tenue</button></div>
       ${ongPerso === 'corps' ? `<h3>Peau</h3>${nuancier('skin', TEINTES.skin, LOOK.skin)}<h3>Cheveux</h3>${opts('coupe', [['court', 'Courts'], ['long', 'Longs']], LOOK.coupe)}${nuancier('hair', TEINTES.hair, LOOK.hair)}
       <h3>Visage</h3>${opts('face', [['rien', 'Rien'], ['barbe', 'Barbe'], ['moustache', 'Moustache'], ['lunettes', 'Lunettes'], ['cigare', 'Cigare']], LOOK.face)}<h3>Carrure</h3>${opts('carrure', [['fine', 'Fine'], ['moyenne', 'Moyenne'], ['large', 'Large']], LOOK.carrure)}`
@@ -272,14 +279,14 @@ function showChasse(o) {
       <h3>Couleur de</h3><div class="rang">${Object.entries(HABITS).filter(([k]) => k !== 'hat' || LOOK.hatK !== 'aucun').map(([k, n]) => `<button class="pxb${k === habit ? ' on' : ''}" id="hab_${k}">${n}</button>`).join('')}</div>${nuancier(habit, TEINTES.etoffe, LOOK[habit])}`}`
     : onglet === 'trophees' ? `<p>${S.n} sortie(s).</p>${Object.keys(S.troph).length ? '<div class="grille">' + Object.entries(S.troph).sort((a, b) => DEFS[b[0]].cost - DEFS[a[0]].cost).map(([t, n]) => `<div class="unite">${img(t)}<b>${DEFS[t].label}</b>${n}</div>`).join('') + '</div>' : '<p class="dim">Aucun trophée pour l\'instant. Seules les chasses terminées au camp comptent.</p>'}<h3>Records</h3><table>${Object.entries(CONTRATS).filter(([, c]) => !c.recit).map(([k, c]) => `<tr><td>${c.nom}</td><td>${S.rec[k] ? S.rec[k] + ' points' : 'à faire'}</td></tr>`).join('')}</table>${blocGeologie()}${blocBestiaire(S)}`
     : `<h3>1. Le contrat</h3>${cartesContrat(S)}<p>${C.desc}</p>${C.cible ? sensIcones(Object.keys(C.cible)[0]) + `<p class="dim">${ic('mire')} <b>Où viser.</b> ${POINT_FAIBLE[Object.keys(C.cible)[0]]}</p>` : ''}${S.rec[REG.contrat] ? `<p class="bon">Record : ${S.rec[REG.contrat]} points.</p>` : ''}
-      <h3>2. L'arme</h3>${cartesArme()}<p class="dim">${A.desc}</p><p><b>${armeDe(REG.arme).calNom}</b> <button class="pxb mini" id="chArmu">Régler l'arme</button></p>${blocAmi('3. ')}
+      <h3>2. L'arme d'épaule</h3>${cartesArme()}<p class="dim">${A.desc}</p><p><b>${armeDe(REG.arme).calNom}</b> <button class="pxb mini" id="chArmu">Régler les armes</button></p><h3>L'arme de poing</h3>${cartesArme(true)}<p class="dim">${REG.poing ? ARMES[REG.poing].desc : 'Rien à la ceinture.'}</p>${blocAmi('3. ')}
       ${pli('Réglages avancés : ' + [MAPS[REG.carte].name, REG.taille === 'vaste' ? 'vaste' : 'réduite', REG.meteo === 'cycle' ? 'jour et nuit' : WEATHER[REG.meteo].name.toLowerCase(), CH_DIFF[REG.diff].nom.toLowerCase()].join(', '), `<h3>Terrain</h3>${opts('carte', Object.entries(MAPS).map(([k, m]) => [k, m.name, m.desc]), REG.carte)}<h3>Étendue</h3>${opts('taille', [['vaste', 'Vaste', '200 m de côté, avec des lieux à découvrir'], ['courte', 'Réduite', 'La carte de bataille, pour une partie brève']], REG.taille)}<h3>Temps</h3>${opts('meteo', [['cycle', 'Jour et nuit', 'Départ à 15 h, une heure de jeu dure 30 s']].concat(Object.entries(WEATHER).map(([k, v]) => [k, v.name])), REG.meteo)}
       <h3>Difficulté</h3>${opts('diff', Object.entries(CH_DIFF).map(([k, v]) => [k, v.nom]), REG.diff)}<h3>Vue de départ</h3>${opts('vue', [['1', 'Première personne'], ['3', 'Troisième personne']], REG.vue)}`)}`;
   const garde = page === 'chasse' ? $('page').scrollTop : 0;
-  show('chasse', `<h2>Chasser</h2><div class="rang onglets">${[['recit', 'Récit'], ['chasse', 'Chasse libre'], ['armes', 'Armurerie'], ['geode', 'Géode' + (geode().sac.length ? ' (' + geode().sac.length + ')' : '')], ['gibier', 'Gibier' + (gibier().length ? ' (' + gibier().length + ')' : '')], ['perso', 'Ton chasseur'], ['trophees', 'Trophées et carnets']].map(([k, l]) => `<button class="pxb${k === onglet ? ' on' : ''}" id="ong_${k}">${l}</button>`).join('')}</div>${h}
+  show('chasse', `<h2>Chasser</h2><div class="rang onglets">${[['recit', 'Récit'], ['chasse', 'Chasse libre'], ['armes', 'Armurerie'], ['geode', 'Géode' + (geode().sac.length ? ' (' + geode().sac.length + ')' : '')], ['gibier', 'Gibier' + (gibier().length ? ' (' + gibier().length + ')' : '')], ['camp', 'Jonah et Lucas'], ['perso', 'Ton chasseur'], ['trophees', 'Trophées et carnets']].map(([k, l]) => `<button class="pxb${k === onglet ? ' on' : ''}" id="ong_${k}">${l}</button>`).join('')}</div>${h}
     <div class="pied"><button class="pxb" id="retour">Retour</button>${onglet === 'recit' && recit().chap < CHAPITRES.length ? `<button class="pxb go" id="recGo">Jouer le chapitre ${recit().chap + 1}</button>` : '<button class="pxb go" id="chGo">Partir en chasse libre</button>'}</div>`); $('page').scrollTop = garde;
-  $('ecran').classList.add('salon'); lieRecit(); for (const k of ['recit', 'chasse', 'armes', 'geode', 'gibier', 'perso', 'trophees']) on('ong_' + k, () => { page = ''; dernierMot = null; showChasse(k); });
-  on('chArmu', () => { page = ''; showChasse('armes'); }); if (onglet === 'armes') lieArmes(); else if (onglet === 'geode') lieGeode(); else if (onglet === 'gibier') lieGibier(); else bindOpts(onglet === 'perso' ? LOOK : REG, k => { if (onglet === 'perso' && LOOK[k] !== '' && !isNaN(LOOK[k])) LOOK[k] = +LOOK[k]; showChasse(); });
+  $('ecran').classList.add('salon'); lieRecit(); for (const k of ['recit', 'chasse', 'armes', 'geode', 'gibier', 'camp', 'perso', 'trophees']) on('ong_' + k, () => { page = ''; dernierMot = null; showChasse(k); });
+  on('chArmu', () => { page = ''; showChasse('armes'); }); if (onglet === 'armes') lieArmes(); else if (onglet === 'geode') lieGeode(); else if (onglet === 'gibier') lieGibier(); else if (onglet === 'camp') lieCamp(); else bindOpts(onglet === 'perso' ? LOOK : REG, k => { if (onglet === 'perso' && LOOK[k] !== '' && !isNaN(LOOK[k])) LOOK[k] = +LOOK[k]; showChasse(); });
   for (const k of ['corps', 'tenue']) on('per_' + k, () => { ongPerso = k; showChasse(); }); for (const k in HABITS) on('hab_' + k, () => { habit = k; showChasse(); });
   const n = $('chNom'); if (n) n.onchange = () => { LOOK.nom = n.value.trim() || 'Chasseur'; save(); };
   on('chHasard', () => { const e = () => pick(TEINTES.etoffe); Object.assign(LOOK, { skin: pick(TEINTES.skin), hair: pick(TEINTES.hair), coupe: pick(['court', 'long']), face: pick(['rien', 'barbe', 'moustache', 'lunettes', 'cigare']), carrure: pick(['fine', 'moyenne', 'large']), hatK: pick(['aucun', 'stetson', 'casquette', 'colonial', 'casque', 'capuche', 'masque']), hat: e(), vest: e(), shirt: e(), pants: e(), sac: e() }); showChasse(); });

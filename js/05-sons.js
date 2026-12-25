@@ -97,6 +97,7 @@ function stepMusic(dt) {
   heat = Math.max(0, heat - dt * 0.09);
   if (!AC || VOL.mus <= 0 || AC.state !== 'running') return;
   const pied = phase === 'chasse' && CH, menace = pied && !CH.pause ? CH.menace || 0 : 0; // à pied, la musique suit le danger, pas le bruit
+  const P = pisteChoisie(); if (P && menace < 2 && (pied ? !CH.pause : page === 'chasse' && typeof onglet !== 'undefined' && onglet === 'camp')) return jouePiste(P);
   const inB = phase === 'battle' || phase === 'over' || menace >= 2, k = inB ? (pied ? Math.max(0.55, heat) : heat) : 0, len = 60 / (inB ? 96 + k * 34 : 72) / 4;
   if (musNext < AC.currentTime) musNext = AC.currentTime + 0.05;
   while (musNext < AC.currentTime + 0.15) {

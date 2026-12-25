@@ -169,3 +169,5 @@ img.mineral { width: 72px; height: 72px; flex: none; } .fiche { display: flex; g
 .etat td { padding: 2px 8px; }
 .jauge { display: inline-block; width: 120px; height: 9px; background: #1a1c2c; border: 1px solid #5a6988; }
 .jauge i { display: block; height: 100%; background: #f2c14e; }
+
+.reponses .pxb.on span, .reponses .pxb.on br + span { color: #1a1c2c; }
