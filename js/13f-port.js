@@ -71,14 +71,14 @@ function initPort() {
   const R = recit(); Object.assign(CH, { qf: {}, serv: {}, marc: 0, soupe: 0, hoquet: 0, auto: null, moto: false, obsT: 0 }); if (MAP < 60) return;
   for (const [k, n] of Object.entries(CH.C.lieux || {})) if (k === 'colis' || k === 'refuge') for (let i = 0; i < n; i++) ajouteLieu(k, k === 'refuge' ? 90 : 40);
   if (SIM) return; for (const k in QUETES) if (R.q[k] === 1 && QUETES[k].lieu) ajouteLieu(QUETES[k].lieu); if (quete('paulin')) for (const l of CH.lieux) if (l.k === 'page') l.vu = true;
-  const C = CH.camp, p = placeLibre(i => { const a = rnd(6.28), d = 11 + i * 0.03; return [C.x + Math.cos(a) * d, C.z + Math.sin(a) * d]; }, 1.7, 400);
+  const C = CH.camp, p = placeLibre(i => { const a = rnd(6.28), d = 11 + i * 0.03; return i < 2 ? lieuCamp(5.4, -12 - i) : [C.x + Math.cos(a) * (d + 3), C.z + Math.sin(a) * (d + 3)]; }, 1.7, 400);
   if (p) { const m = makeMesh('kurwa'); m.userData.mat.userData.tag.value = 1; scene.add(m); campObj.push(m); CH.auto = { m, camp: p, loin: false }; gare(p[0], p[1]); }
 }
 function gare(x, z) { // pose le 4x4 et Guylain à côté
-  const A = CH.auto; A.x = x; A.z = z; A.m.position.set(x, floorY(x, z), z); A.m.rotation.y = Math.atan2(CH.camp.x - x, CH.camp.z - z) + 1.3; const g = CH.gens.find(g => g.k === 'guylain'); if (!g) return; const a = A.m.rotation.y + 1.57; g.x = x + Math.sin(a) * 2.9; g.z = z + Math.cos(a) * 2.9; g.base = a; g.m.position.set(g.x, floorY(g.x, g.z), g.z);
+  const A = CH.auto; A.x = x; A.z = z; A.m.position.set(x, floorY(x, z), z); A.m.rotation.y = Math.atan2(CH.camp.x - x, CH.camp.z - z) + 1.3; const g = CH.gens.find(g => g.k === 'guylain'); if (!g) return; const a = A.m.rotation.y - 1.57; g.x = x + Math.sin(a) * 2.9; g.z = z + Math.cos(a) * 2.9; g.base = a; g.m.position.set(g.x, floorY(g.x, g.z), g.z);
 }
 const destination = () => CH.auto.loin ? { nom: 'le camp' } : (l => l && { l, nom: LIEUX[l.k].nom.toLowerCase() })(CH.lieux.find(l => !l.fait && l.k === 'cairn') || CH.lieux.find(l => !l.fait && l.k === 'os')) || { nom: 'une balade' };
-function depose(x, z, r) { const p = placeLibre(i => { const a = rnd(6.28), d = r + i * 0.02; return [x + Math.cos(a) * d, z + Math.sin(a) * d]; }, 0.7, 300); if (p) { CH.h.x = p[0]; CH.h.z = p[1]; CH.h.y = floorY(p[0], p[1]); CH.esq = 0; } return !!p; }
+function depose(x, z, r) { const p = placeLibre(i => { const a = rnd(6.28), d = r + i * 0.02, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; return (CH.solides || []).some(q => Math.hypot(q.x - X, q.z - Z) < q.r) ? [999, 0] : [X, Z]; }, 0.7, 300); if (p) { CH.h.x = p[0]; CH.h.z = p[1]; CH.h.y = floorY(p[0], p[1]); CH.esq = 0; } return !!p; }
 function rouler() {
   const A = CH.auto; if (CH.menace >= 1) { parle('guylain', 'Bwarhh, pas avec ça aux trousses ! Sème-la d\'abord !', 3); return; }
   const D = destination(); let p = A.camp; if (!A.loin) { const x = D.l ? D.l.x : rnd(-60, 60), z = D.l ? D.l.z : rnd(-60, 60); p = placeLibre(i => { const a = rnd(6.28), d = 13 + i * 0.05; return [x + Math.cos(a) * d, z + Math.sin(a) * d]; }, 1.7, 400); if (!p) { parle('guylain', 'Ça passe pas. Même le Kurwa a ses limites.', 3); return; } }

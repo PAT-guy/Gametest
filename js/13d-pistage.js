@@ -29,7 +29,7 @@ function initPistage() {
   if (!SIM) {
     const im = CH.pasM = new THREE.InstancedMesh(pasGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), NPAS); im.count = 0; im.frustumCulled = false; im.receiveShadow = true; scene.add(im); campObj.push(im);
     if (CH.cycle || CH.nuit) { // lampe frontale et feu de camp : ajoutés dès le départ pour ne pas recompiler les matériaux en pleine chasse
-      const s = CH.torche = new THREE.SpotLight(0xffe08a, 0, 34, 0.42, 0.5, 1.2), f = CH.feuL = new THREE.PointLight(0xe8743b, 0, 16, 1.4); f.position.set(CH.camp.x - 2.4, floorY(CH.camp.x - 2.4, CH.camp.z - 2.2) + 1.3, CH.camp.z - 2.2); for (const o of [s, s.target, f]) { scene.add(o); campObj.push(o); }
+      const s = CH.torche = new THREE.SpotLight(0xffe08a, 0, 34, 0.42, 0.5, 1.2), f = CH.feuL = new THREE.PointLight(0xe8743b, 0, 16, 1.4); f.position.set(CH.camp.x, floorY(CH.camp.x, CH.camp.z) + 1.5, CH.camp.z); for (const o of [s, s.target, f]) { scene.add(o); campObj.push(o); }
     }
   }
   const vu = new Set(); // chaque troupe est arrivée de quelque part : on trace son chemin à rebours

@@ -134,10 +134,10 @@ function blocRecords() {
 // ---- Salle des trophées en plein air : les quatre plus belles prises sur des socles, au camp ----
 function exposeTrophees(cx, cz, liste) {
   Object.entries(SAVE.chasse.best || {}).sort((a, b) => b[1].note - a[1].note).slice(0, 4).forEach(([t, r], i) => {
-    const x = cx - 4.5 + i * 3, z = cz + 4.2, y = groundY(x, z), g = new THREE.Group(), m = makeMesh(t);
+    const [x, z] = lieuCamp(-0.2 + i * 2.7, 8.6), y = groundY(x, z), g = new THREE.Group(), m = makeMesh(t);
     const socle = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.7, 1.7), lambert(0x6e6e78)), or = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 0.06), lambert(new THREE.Color(medaille(r.note)[2]).getHex()));
     socle.position.y = 0.35; or.position.set(0, 0.45, -0.88); g.add(socle, or);
-    const k = Math.min(0.5, 2.4 / (DEFS[t].radius * 2 + 1)) * r.taille; m.scale.setScalar(k); m.position.y = 0.72; m.rotation.y = Math.PI; g.add(m); g.position.set(x, y, z); scene.add(g); liste.push(g);
+    const k = Math.min(0.5, 2.4 / (DEFS[t].radius * 2 + 1)) * r.taille; m.scale.setScalar(k); m.position.y = 0.72; m.rotation.y = Math.PI; g.add(m); g.position.set(x, y, z); g.rotation.y = angleCamp(0); if (CH.solides) CH.solides.push({ x, z, r: 1.3 }); scene.add(g); liste.push(g);
   });
 }
 const _camp = poseCamp;

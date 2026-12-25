@@ -55,12 +55,6 @@ finChasse = function (ok) {
   if (prime > 0) { r.prime = (r.prime || 0) + prime; r.bilan = (r.bilan || '') + `<p class="bon">Style, « ${S.nom} » : +${prime} points.</p>`; } return r;
 };
 
-// ---- Le portant de Gaspard, à côté de lui ----
-function portant() {
-  const { M, part } = kit(), g = new THREE.Group(), ac = M(0x9a9aa2), T = [0x6a4c9c, 0xc4342e, 0xe8b838, 0x2f8f8a, 0x2a2c38, 0xff7a2e]; for (const s of [-1, 1]) { part(Box(0.05, 1.6, 0.05), ac, s * 0.8, 0.8, 0, g); part(Box(0.05, 0.05, 0.6), ac, s * 0.8, 0.04, 0, g); } part(Box(1.65, 0.05, 0.05), ac, 0, 1.6, 0, g);
-  T.forEach((c, i) => { const x = -0.6 + i * 0.24; part(Box(0.02, 0.1, 0.02), ac, x, 1.55, 0, g); part(Box(0.11, 0.62, 0.44), M(c), x, 1.2, 0, g); for (const s of [-1, 1]) part(Box(0.1, 0.5, 0.12), M(nuance(c, 0.8)), x, 1.18, s * 0.27, g).rotation.x = s * 0.18; }); for (let i = 0; i < 4; i++) { part(Box(0.16, 0.1, 0.34), M([0xf4f4f0, 0xc4342e, 0xd8f24a, 0xf4f4f0][i]), -0.55 + i * 0.36, 0.1, 0.1, g); part(Box(0.18, 0.04, 0.38), M(0xffffff), -0.55 + i * 0.36, 0.03, 0.1, g); } return g;
-}
-const _recit8 = initRecit; initRecit = function () { const r = _recit8(), g = CH.gens.find(g => g.k === 'gaspard'); if (g) for (const [dx, dz, ry] of [[-1.7, -0.4, 0.35], [1.7, -0.4, -0.35], [0, -1.6, 0]]) { const x = g.x + dx, z = g.z + dz; if (inWaterAt(x, z) || nBlock[nav(x, z)] || CH.gens.some(o => o !== g && Math.hypot(o.x - x, o.z - z) < 1.4)) continue; const p = portant(); p.position.set(x, floorY(x, z), z); p.rotation.y = ry; scene.add(p); campObj.push(p); break; } return r; };
 SAYNETES.push(
   [['gaspard', 'Damien, ton tablier, il est vintage ?'], ['damien', 'Il est sale.'], ['gaspard', 'C\'est pareil, mais plus cher.']],
   [['gaspard', 'Règle de base. Une tenue, c\'est une coupe stratigraphique : le plus récent se met au-dessus.'], ['guylain', 'Et mon slip ?'], ['gaspard', 'Le tien, c\'est le socle. Précambrien.']],
