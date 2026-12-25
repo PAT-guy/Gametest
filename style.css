@@ -255,3 +255,8 @@ img.mineral { width: 72px; height: 72px; flex: none; } .fiche { display: flex; g
   .achasse #msg { top: 44px; left: 50%; max-width: min(360px, 42vw); }
   .achasse #chInvite { top: 94px; max-width: 34vw; }
 }
+
+/* Avis des joueurs */
+#avis { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(12, 14, 24, .7); }
+#avis .boite { width: min(440px, 92vw); max-height: 92vh; overflow: auto; background: #1a1c2c; border: 2px solid #4a4a52; padding: 14px; color: #f4f4f4; }
+#avis textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; background: #23262f; color: #fff; border: 1px solid #4a4a52; padding: 8px; }

@@ -280,7 +280,7 @@ function stepCorpse(u, dt) {
   const g = u.def.waterOnly ? WATER_Y + 0.1 : floorY(u.x, u.z);
   if (m.position.y > g + 0.05) m.position.y = Math.max(g, m.position.y - 14 * dt); else m.position.y = g + (u.def.team === 'dinos' ? e * Math.min(0.9, u.def.radius * 0.35) : e * 0.15);
   if (k >= 1 && !u.thud) { u.thud = true; dust(u.x, u.z, isBig(u) ? 12 : 3); if (isBig(u)) { shake = Math.max(shake, 0.5); snd('pas', u.x, u.z, 1.5); } }
-  if (u.dead > 25) { m.position.y -= (u.dead - 25) * 0.3; if (u.dead > 32) m.visible = false; }
+  if (u.dead > 25 && !(typeof CH !== 'undefined' && CH && phase === 'chasse' && u.b)) { m.position.y -= (u.dead - 25) * 0.3; if (u.dead > 32) m.visible = false; }
   m.userData.mat.emissive.setHex(0);
 }
 function stepUnit(u, dt) {
@@ -465,7 +465,7 @@ function meleeTry(u, t) { if (u.cool <= 0 && hyp(u, t) <= u.def.range + t.def.ra
 
 // ---- Pose et animation ----
 function pose(u, dt) {
-  const def = u.def, t = u.target; u.dtPose = dt;
+  const def = u.def, t = u.b ? (u.b.st === 'attaque' || u.b.st === 'charge' ? u.b.cible : null) : u.target; u.dtPose = dt;
   if (def.fly) {
     const dive = !def.hover && t && t.alive && hyp(u, t) < def.range + t.def.radius + 4;
     const want = floorY(u.x, u.z) + (def.hover ? (u.landed > 0 ? 0 : def.fly) : dive ? 1.3 : def.fly);

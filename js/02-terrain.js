@@ -223,7 +223,7 @@ for (let k = 0; k < 4; k++) {
   treeGeo.push(mergeMeshes(L));
 }
 const rockGeo = mergeMeshes([new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), lambert(0x6e6e78))]);
-const tuftGeo = mergeMeshes([0, 1, 2, 3, 4].map(i => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.5, 3), lambert(i % 2 ? 0xa8cc62 : 0x7fae48)); m.position.set(Math.cos(i * 2.5) * 0.4, 0.6, Math.sin(i * 2.5) * 0.4); m.rotation.z = Math.cos(i) * 0.3; return m; }));
+const tuftGeo = mergeMeshes([0, 1, 2, 3, 4].map(i => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.5, 3, 1, true), lambert(i % 2 ? 0xa8cc62 : 0x7fae48)); m.position.set(Math.cos(i * 2.5) * 0.4, 0.6, Math.sin(i * 2.5) * 0.4); m.rotation.z = Math.cos(i) * 0.3; return m; }));
 function addTree(x, z, k = Math.floor(rnd(4))) {
   const m = shadowed(new THREE.Mesh(treeGeo[k], flatMat));
   m.position.set(x, groundY(x, z), z); m.rotation.y = rnd(6);

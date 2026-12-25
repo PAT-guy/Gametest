@@ -226,7 +226,7 @@ function buildFlyer(o) {
   [-1, 1].forEach(q => addWing(q, 0.22 * s, 0.15 * s, 2.25 * s * o.span, 1.0 * s));
   if (o.fourWings) [-1, 1].forEach(q => addWing(q, 0.15 * s, -0.45 * s, 1.4 * s * o.span, 0.7 * s));
   [-1, 1].forEach(q => { limb(part, S.dos, V3(q * 0.14 * s, -0.12 * s, -0.4 * s), V3(q * 0.18 * s, -0.22 * s, -0.95 * s), 0.06 * s, 0.03 * s, g, 4); [-1, 0, 1].forEach(t => part(Cone(0.025 * s, 0.16 * s, 4), M(0x1a1c2c), q * 0.18 * s + t * 0.05 * s, -0.23 * s, -1.02 * s, g).rotation.x = -1.6); });
-  g.userData = { legs: [], wings, tail, head, mats, chest: o.chest || 0.3 * s, flyer: true, muzzle: V3(0, 0, 1) };
+  g.userData = { legs: [], wings, tail, head, mats, chest: o.chest || 0.3 * s, flyer: true, muzzle: V3(0, 0, 1), anat: anatomie(o, { by: 0.02 * s, bh: 0.5 * s, bw: 0.5 * s, bl: 0.6 * s, hh: 0.3 * s, hw: 0.28 * s, hl }) };
   return g;
 }
 
@@ -246,7 +246,7 @@ function buildSerpent(o) {
   loft(part, jaw, [[-0.1 * s, 0, 0.5 * s, 0.2 * s], [0.8 * s, -0.05 * s, 0.36 * s, 0.15 * s], [1.5 * s, 0, 0.17 * s, 0.08 * s]], { dos: M(0x8e2c25), peau: S.ventre, ventre: S.ventre });
   for (let i = 0; i < 5; i++) [-1, 1].forEach(x => part(Cone(0.07 * s, 0.24 * s, 4), ivory, x * (0.42 - i * 0.055) * s, -0.24 * s, (0.5 + i * 0.22) * s, head).rotation.x = Math.PI);
   eyes(part, M, head, 0.5 * s, 0.22 * s, 0.4 * s, 0.17 * s);
-  g.userData = { legs: [], segs, head, jaw, mats, chest: 0.5 * s, muzzle: V3(0, 0, 1) };
+  g.userData = { legs: [], segs, head, jaw, mats, chest: 0.5 * s, muzzle: V3(0, 0, 1), anat: anatomie(o, { by: 0, bh: 1.3 * s, bw: 1.3 * s, bl: 0.9 * s, hh: 0.9 * s, hw: 1.0 * s, hl: 1.6 * s }) };
   return g;
 }
 

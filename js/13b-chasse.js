@@ -27,7 +27,9 @@ const CONTRATS = {
 };
 const CH_DIFF = { facile: { nom: 'Facile', d: 0.65, s: 0.75, p: 0.8 }, normal: { nom: 'Normal', d: 1, s: 1, p: 1 }, difficile: { nom: 'Difficile', d: 1.45, s: 1.3, p: 1.35 } };
 // Tempérament : 'fuit' détale, 'garde' menace puis charge, 'chasse' attaque ce qu'il repère.
-const TEMPER = { gallimimus: 'fuit', parasaurolophus: 'fuit', iguanodon: 'fuit', oviraptor: 'fuit', compy: 'fuit', triceratops: 'garde', stegosaurus: 'garde', ankylosaurus: 'garde', pachycephalosaurus: 'garde', brachiosaurus: 'garde', raptor: 'chasse', deinonychus: 'chasse', dilophosaurus: 'chasse', allosaurus: 'chasse', trex: 'chasse', spinosaurus: 'chasse' };
+const TEMPER = { gallimimus: 'fuit', parasaurolophus: 'fuit', iguanodon: 'fuit', oviraptor: 'fuit', compy: 'fuit', triceratops: 'garde', stegosaurus: 'garde', ankylosaurus: 'garde', pachycephalosaurus: 'garde', brachiosaurus: 'garde', raptor: 'chasse', deinonychus: 'chasse', dilophosaurus: 'chasse', allosaurus: 'chasse', trex: 'chasse', spinosaurus: 'chasse', mosasaurus: 'chasse', quetzalcoatlus: 'garde', pteranodon: 'fuit', microraptor: 'fuit' };
+// Bêtes propres à chaque territoire, ajoutées hors récit : le ciel, l'eau et les grands blindés.
+const EXTRA = { vallee: { pteranodon: 3, ankylosaurus: 1, microraptor: 2 }, marais: { spinosaurus: 1, mosasaurus: 1, pteranodon: 2 }, canyon: { quetzalcoatlus: 1, ankylosaurus: 1, deinonychus: 3 } };
 
 // ---- Personnage ----
 const LOOK0 = { nom: 'Chasseur', skin: 0xe0b07a, hair: 0x3b2a22, coupe: 'court', face: 'rien', hatK: 'stetson', hat: 0xb8814e, vest: 0x6b5a3e, shirt: 0xf4e8c1, pants: 0x4a4a52, carrure: 'moyenne', sac: 0x8e2c25 };
@@ -71,6 +73,10 @@ function ajouteTroupe(type, n, bord) {
   const T = []; for (let k = 0; k < n; k++) { const q = placeLibre(i => [P[0] + rnd(-1, 1) * (3 + i * 0.06), P[1] + rnd(-1, 1) * (3 + i * 0.06)], DEFS[type].radius * 0.8, 120) || P; T.push(ajouteBete(type, q[0], q[1], id)); }
   peuplePetits(T);
 }
+function ajouteNageur(type) { // en eau profonde, loin du camp
+  for (let i = 0; i < 600; i++) { const x = rnd(-MAP + 8, MAP - 8), z = rnd(-MAP + 8, MAP - 8); if (groundY(x, z) < WATER_Y - 0.6 && !bridgeAt(x, z) && Math.hypot(x - CH.camp.x, z - CH.camp.z) > 40) return ajouteBete(type, x, z, type + 'eau'); }
+  return null;
+}
 function lanceChasse(reg) {
   reg = Object.assign({ poing: '' }, reg); if (ARMES[reg.arme].poing) { reg.poing = reg.arme; reg.arme = 'fusil'; }
   const C = CONTRATS[reg.contrat], A = armeDe(reg.arme);
@@ -85,6 +91,7 @@ function lanceChasse(reg) {
   for (const [t, n] of Object.entries(C.cible || {})) { const N = n + (C.faune[t] || 0); if (C.seuls) for (let i = 0; i < N; i++) ajouteTroupe(t, 1); else if (N > 5) { ajouteTroupe(t, N >> 1); ajouteTroupe(t, N - (N >> 1)); } else ajouteTroupe(t, N); }
   for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n);
   if (MAP > 60) for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n); // territoire plus grand, faune doublée
+  if (!chapitre() && reg.contrat !== 'apprendre') for (const [t, n] of Object.entries(EXTRA[reg.carte] || { microraptor: 2, pteranodon: 2 })) t === 'mosasaurus' ? ajouteNageur(t) : ajouteTroupe(t, n);
   placeLieux(); placeCoupes(); placePoches(); initPistage(); initRecit(); initPort(); initHumour(); initSecrets(); initReliques(); if (chapitre() && chapitre().debut) chapitre().debut();
 }
 
@@ -198,6 +205,7 @@ function voit(u, h) { // le relief cache-t-il le chasseur ?
 }
 // Chaque espèce a ses sens : multiplicateurs de la vue, de l'ouïe et de l'odorat.
 const SENS = {
+  pteranodon: [1.5, 0.7, 0.5], quetzalcoatlus: [1.5, 0.8, 0.7], microraptor: [1.2, 1, 0.8], mosasaurus: [0.8, 1.1, 1.4],
   gallimimus: [1.4, 1, 0.7], parasaurolophus: [0.9, 1.5, 1], iguanodon: [1, 1.1, 1], oviraptor: [1.2, 1.1, 0.8], compy: [0.6, 0.8, 0.7],
   triceratops: [0.7, 0.9, 1.2], stegosaurus: [0.6, 0.7, 1], ankylosaurus: [0.5, 0.6, 1.1], pachycephalosaurus: [1, 0.9, 0.8], brachiosaurus: [1.3, 0.6, 0.5],
   raptor: [1.15, 1.2, 1.1], deinonychus: [1.15, 1.2, 1.1], dilophosaurus: [1, 1, 1], allosaurus: [1.1, 0.9, 1.3], trex: [0.9, 1.1, 1.7], spinosaurus: [1, 0.9, 1.2],
@@ -311,16 +319,17 @@ function stepBete(u, dt) {
 }
 function marcher(u, gx, gz, sp, face, direct, dt) {
   const def = u.def; mv.x = mv.z = 0; const x0 = u.x, z0 = u.z;
-  if (sp > 0) direct ? toward(u, gx, gz) : steer(u, gx, gz);
+  if (sp > 0) direct || def.fly || def.waterOnly ? toward(u, gx, gz) : steer(u, gx, gz);
   for (const o of units) { if (o === u || !o.alive || o === CH.h) continue; const dx = u.x - o.x, dz = u.z - o.z, m = (def.radius + o.def.radius) * 0.95, d = Math.hypot(dx, dz); if (d > 0.001 && d < m) add(dx / d, dz / d, (m - d) * 1.5); }
   const L = Math.hypot(mv.x, mv.z); if (u.tunnel > 0) return;
   if (L > 0.02) {
     let v = Math.max(sp, L > 0.4 ? 0.8 : 0) * Math.min(1, L) * (u.slowT > 0 ? 0.55 : 1) * (inWaterAt(u.x, u.z) && !def.swimmer ? 0.6 : 1); const dx = mv.x / L, dz = mv.z / L;
     let nx = clamp(u.x + dx * v * dt, -MAP + 4, MAP - 4), nz = clamp(u.z + dz * v * dt, -MAP + 4, MAP - 4);
-    if (!nBlock[nav(u.x, u.z)] && nBlock[nav(nx, nz)]) { if (!nBlock[nav(nx, u.z)]) nz = u.z; else if (!nBlock[nav(u.x, nz)]) nx = u.x; else { nx = u.x; nz = u.z; } }
+    if (def.waterOnly) { if (groundY(nx, nz) > WATER_Y - 0.3) { nx = u.x; nz = u.z; u.b.gT = 0; u.b.t = Math.min(u.b.t, 0.5); } }
+    else if (!def.fly && !nBlock[nav(u.x, u.z)] && nBlock[nav(nx, nz)]) { if (!nBlock[nav(nx, u.z)]) nz = u.z; else if (!nBlock[nav(u.x, nz)]) nx = u.x; else { nx = u.x; nz = u.z; } }
     u.x = nx; u.z = nz; turn(u, face ? face.x - u.x : dx, face ? face.z - u.z : dz, dt * (sp > 2 ? 1 : 0.35));
   } else if (face) turn(u, face.x - u.x, face.z - u.z, dt * 0.6);
-  for (const tr of trees) { const dx = u.x - tr.x, dz = u.z - tr.z; if (Math.abs(dx) > 3 || Math.abs(dz) > 3) continue; const d = Math.hypot(dx, dz), m = tr.r + def.radius * 0.6; if (d < m) { if (isBig(u) && sp > 3) { fellTree(tr, -dx, -dz); snd('arbre', tr.x, tr.z); break; } if (d > 0.001) { u.x = tr.x + dx / d * m; u.z = tr.z + dz / d * m; } } }
+  for (const tr of def.fly || def.waterOnly ? [] : trees) { const dx = u.x - tr.x, dz = u.z - tr.z; if (Math.abs(dx) > 3 || Math.abs(dz) > 3) continue; const d = Math.hypot(dx, dz), m = tr.r + def.radius * 0.6; if (d < m) { if (isBig(u) && sp > 3) { fellTree(tr, -dx, -dz); snd('arbre', tr.x, tr.z); break; } if (d > 0.001) { u.x = tr.x + dx / d * m; u.z = tr.z + dz / d * m; } } }
   u.speedNow = Math.hypot(u.x - x0, u.z - z0) / Math.max(dt, 1e-4);
   if (sp > 3 && u.speedNow < sp * 0.15) { u.b.coince = (u.b.coince || 0) + dt; if (u.b.coince > 0.8) { u.b.coince = 0; u.path = null; u.b.gT = 0; u.b.side *= -1; } } else u.b.coince = 0;
   if (u.hp < u.maxHp * 0.65 && (u.b.sang += u.speedNow * dt) > 2.2) { u.b.sang = 0; if (!SIM) decal(u.x + rnd(-0.3, 0.3), u.z + rnd(-0.3, 0.3), 0.22 + def.radius * 0.12, 0x8e2c25); }
