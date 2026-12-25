@@ -17,7 +17,7 @@ const grandArbre = [0, 1, 2, 3].map(k => {
   [[2.7, 2.5, 4.6], [2.25, 2.3, 6], [1.7, 2.1, 7.3], [1.05, 1.9, 8.5]].forEach(([r, h, y], i) => { const c = put(new THREE.ConeGeometry(r * s, h * s, 7), (i + k) % 2 ? 0x2f4a26 : 0x3e6b2f, 0, y * s, 0); c.rotation.y = i * 0.9 + k; c.rotation.z = (i % 2 ? 1 : -1) * 0.05; });
   return mergeMeshes(L);
 });
-const grandisArbres = () => { trees.forEach(t => { t.m.geometry = grandArbre[t.k]; }); habilleFlore(currentMap); if (MAP > 60) regroupeDecor(); };
+const grandisArbres = () => { trees.forEach(t => { t.m.geometry = grandArbre[t.k]; }); habilleFlore(currentMap); habilleVent(); if (MAP > 60) regroupeDecor(); peintFond(); };
 const CIEL = {
   clair: { haut: 0x3b6d8f, bas: 0x8cc5d6, brume: 0x8cc5d6, n: 55, f: 230 },
   nuit: { haut: 0x1a2438, bas: 0x2a4a6b, brume: 0x2a4a6b, n: 18, f: 120 },
@@ -51,7 +51,7 @@ function faitLointain() {
   if (L.length) { const m = new THREE.Mesh(mergeMeshes(L), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false })); m.renderOrder = -1; m.userData.ciel = true; m.userData.astre = quand; m.visible = quand === 'jour' || !cyc; decorLoin.push(m); } }
   decorLoin.forEach(m => scene.add(m));
 }
-function retireLointain() { decorLoin.forEach(m => { scene.remove(m); if (m.geometry && !grandArbre.includes(m.geometry)) m.geometry.dispose(); if (m.material !== flatMat) m.material.dispose(); if (m.isInstancedMesh) m.dispose(); }); decorLoin = []; scene.fog = null; hemi.groundColor.setHex(0x5a5a3a); }
+function retireLointain() { sansEffets(); decorLoin.forEach(m => { scene.remove(m); if (m.geometry && !grandArbre.includes(m.geometry)) m.geometry.dispose(); if (m.material !== flatMat) m.material.dispose(); if (m.isInstancedMesh) m.dispose(); }); decorLoin = []; scene.fog = null; hemi.groundColor.setHex(0x5a5a3a); }
 let campObj = [];
 function poseCamp() {
   campObj.forEach(m => scene.remove(m)); campObj = []; const c = CH ? CH.camp : salon.camp, put = (m, x, z, r = 0) => { m.position.set(x, floorY(x, z), z); m.rotation.y = r; scene.add(m); campObj.push(m); };
@@ -130,7 +130,7 @@ const vueActive = () => !CH.h.alive ? 3 : CH.A.lunette && CH.visK > 0.6 ? 1 : CH
 function regard() { const c = Math.cos(CH.pitch); return _cd.set(Math.sin(CH.yaw) * c, Math.sin(CH.pitch), Math.cos(CH.yaw) * c); }
 function reglePersp(fov) { CP.aspect = innerWidth / innerHeight; CP.fov = fov; CP.updateProjectionMatrix(); postMat.uniforms.persp.value.set(CP.near, CP.far, scene.fog ? scene.fog.far : 999); vueCam = CP; }
 function placeChasse(dt) {
-  const h = CH.h, A = CH.A, v = vueActive(), haut = innerHeight > innerWidth ? 14 : 0;
+  majEffets(dt); const h = CH.h, A = CH.A, v = vueActive(), haut = innerHeight > innerWidth ? 14 : 0;
   CH.visK = clamp(CH.visK + (CH.vise ? dt : -dt) * 6, 0, 1); const cible = v === 3 ? lerp(56 + haut, Math.max(30, A.zoom), CH.visK) : lerp(64 + haut, A.zoom, CH.visK); fovNow = cible + (CH.court ? 4 : 0);
   const oeil = h.y + (h.alive ? CH.bas ? 1.45 : 2.12 : 0.6); camY = Math.abs(camY - oeil) > 3 ? oeil : lerp(camY, oeil, Math.min(1, dt * 14));
   CH.pasC = (CH.pasC || 0) + CH.v * dt * 2.1; const bob = v === 1 && !OPT.calme ? Math.sin(CH.pasC) * 0.035 * Math.min(1, CH.v / 3.5) * (1 - CH.visK * 0.8) : 0;
@@ -249,6 +249,7 @@ function drawChasse(dt) {
   // direction du dernier coup reçu, et voile rouge quand la vie baisse
   if (CH.coup) { const a = angle(Math.atan2(CH.coup.x - h.x, CH.coup.z - h.z) - CH.yaw); ox.strokeStyle = `rgba(255,69,51,${Math.min(1, CH.coup.t)})`; ox.lineWidth = 5; ox.beginPath(); ox.arc(cx, cy, 62, -Math.PI / 2 - a - 0.35, -Math.PI / 2 - a + 0.35); ox.stroke(); }
   const mal = Math.max(CH.coup ? CH.coup.t * 0.35 : 0, h.hp < h.maxHp * 0.35 ? 0.22 + (OPT.calme ? 0 : Math.sin(time * 5) * 0.06) : 0); if (mal > 0) { const g = ox.createRadialGradient(cx, cy, T * 0.35, cx, cy, W * 0.62); g.addColorStop(0, 'rgba(142,30,30,0)'); g.addColorStop(1, `rgba(168,40,40,${mal * 1.6})`); ox.fillStyle = g; ox.fillRect(0, 0, W, T); }
+  yeuxDansLaNuit();
   // boussole : camp, piste, menaces, vent
   if (N === 2) { dessineBruits(cx, T * 0.62); return; }
   const w = Math.min(150, W * (auDoigt() ? 0.22 : 0.33)), by = 14, E = OPT.txt, sx = a => cx - a / 1.25 * w; let vise = null; ox.fillStyle = OPT.contraste ? '#0b0c14' : 'rgba(26,28,44,.9)'; ox.fillRect(cx - w, by - 9 * E, w * 2, 15 * E); ox.fillRect(cx + w + 3, by - 9 * E, 26 * E, 15 * E + 11 * E);
