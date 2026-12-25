@@ -135,7 +135,7 @@ function reglePersp(fov) { CP.aspect = innerWidth / innerHeight; CP.fov = fov; C
 function placeChasse(dt) {
   majEffets(dt); const h = CH.h, A = CH.A, v = vueActive(), haut = innerHeight > innerWidth ? 14 : 0;
   CH.visK = clamp(CH.visK + (CH.vise ? dt : -dt) * 6, 0, 1); const cible = v === 3 ? lerp(56 + haut, Math.max(30, A.zoom), CH.visK) : lerp(64 + haut, A.zoom, CH.visK); fovNow = cible + (CH.court ? 4 : 0);
-  const oeil = h.y + (h.alive ? CH.bas ? 1.45 : 2.12 : 0.6); camY = Math.abs(camY - oeil) > 3 ? oeil : lerp(camY, oeil, Math.min(1, dt * 14));
+  const oeil = h.y + (h.alive ? CH.terre > 0 ? 0.55 : CH.bas ? 1.45 : 2.12 : 0.6); CH.terreK = lerp(CH.terreK || 0, CH.terre > 0.25 ? 1 : 0, Math.min(1, dt * 9)); camY = Math.abs(camY - oeil) > 3 ? oeil : lerp(camY, oeil, Math.min(1, dt * 14));
   CH.pasC = (CH.pasC || 0) + CH.v * dt * 2.1; const bob = v === 1 && !OPT.calme ? Math.sin(CH.pasC) * 0.035 * Math.min(1, CH.v / 3.5) * (1 - CH.visK * 0.8) : 0;
   CH.recul = Math.max(0, (CH.recul || 0) - dt * 0.22); const d = balance(regard(), dt); secousse = shake > 0 && !OPT.calme ? shake : 0;
   const jx = rnd(-1, 1) * secousse * 0.12, jy = rnd(-1, 1) * secousse * 0.12; _cr.set(-Math.cos(CH.yaw), 0, Math.sin(CH.yaw));
@@ -145,7 +145,7 @@ function placeChasse(dt) {
     _co.set(h.x, camY + 0.45, h.z).addScaledVector(_cr, S).addScaledVector(d, -D); if (!h.alive) _co.y = h.y + 4;
     const sol = Math.abs(_co.x) < MAP && Math.abs(_co.z) < MAP ? Math.max(floorY(_co.x, _co.z), WATER_Y) : hautLoin(_co.x, _co.z); _co.y = Math.max(_co.y, sol + 0.45); _co.x += jx; _co.y += jy;
   }
-  CP.position.copy(_co); if (h.alive) CP.lookAt(_co.x + d.x, _co.y + d.y, _co.z + d.z); else CP.lookAt(h.x, h.y + 0.5, h.z);
+  CP.position.copy(_co); if (h.alive) CP.lookAt(_co.x + d.x, _co.y + d.y, _co.z + d.z); else CP.lookAt(h.x, h.y + 0.5, h.z); if (CH.terreK > 0.01 && !OPT.calme) CP.rotateZ(CH.terreK * 0.45 * (CH.terreC || 1)); // jeté à terre
   CP.clearViewOffset(); reglePersp(fovNow); CP.updateMatrixWorld();
   stepEtuis(dt); stepLumieres(); if (MAP > 60) suisOmbre(h.x, h.z); camTarget.set(h.x, 0, h.z); viewH = 30; // sert à l'atténuation des sons
   const m = h.mesh; if (m) { const vu = v === 3; m.traverse(o => { if (o.isMesh) { o.material.colorWrite = vu; o.material.depthWrite = vu; } }); }

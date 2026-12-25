@@ -62,7 +62,7 @@ function lieCamp() {
 }
 
 // ---- Le courrier : quelqu'un vient à moto chercher une bête, ton sac, ou t'apporte des balles ----
-const PART_COURRIER = 0.75, PART_SAC = 0.9, PRIX_RAVITO = 60, VMOTO = 11;
+let PART_COURRIER = 0.75; const PART_SAC = 0.9, PRIX_RAVITO = 100, VMOTO = 11;
 const coursier = () => CH.ami && CH.ami.g.k === 'lucas' ? 'guylain' : 'lucas';
 const aPrendre = u => examinable(u) && ['viande', 'peau', 'trophee'].some(p => !carcasse(u).pris[p]);
 const carcassesLibres = () => units.filter(aPrendre).sort((a, b) => hyp(a, CH.h) - hyp(b, CH.h)).slice(0, 4);
@@ -95,7 +95,7 @@ function charge(K) {
   if (K.quoi === 'sac') {
     const n = CH.gibier.length; K.charge = CH.gibier.splice(0).map(g => Object.assign(g, { com: PART_SAC })); CH.porte = false;
     parle(k, n ? 'C\'est chargé. Je ramène ça au frais.' : 'Sac vide. Je suis venu pour le paysage, donc.', 4);
-  } else if (K.quoi === 'ravito') { remplitArmes(); CH.soins = 2; h.hp = Math.min(h.maxHp, h.hp + 6); parle(k, 'Balles, bandages. Adrien a compté chaque cartouche.', 4); snd('recharge'); }
+  } else if (K.quoi === 'ravito') { remplitArmes(); CH.soins = nSoins(); h.hp = Math.min(h.maxHp, h.hp + 6); parle(k, 'Balles, bandages. Adrien a compté chaque cartouche.', 4); snd('recharge'); }
   else {
     const u = K.u, E = etatCarcasse(u); if (CH.C.trophee && !CH.rempli && !E.c.pris.trophee && candidat(u) && tetePropre(u)) valideTrophee(u); for (const p of ['viande', 'peau', 'trophee']) if (!E.c.pris[p]) { E.c.pris[p] = 1; K.charge.push({ type: u.type, part: p, q: E[p], com: PART_COURRIER }); }
     u.vide = true; if (u.mesh) u.mesh.visible = false; if (CH.depece && CH.depece.u === u) CH.depece = null;
@@ -130,7 +130,7 @@ function ouvreRadio() {
   const b = (id, titre, note, non) => `<button class="pxb" id="${id}"${non ? ' disabled' : ''}><b>${titre}</b> <span class="dim">${note}</span></button>`;
   metsPause(true);
   show('radio', `<h2>Radio du camp</h2>${K ? `<p>${PERSOS[K.k].nom} est déjà sur la route. Attends son retour.</p>` : `<p class="dim">${nom} vient à moto. Ce qui est chargé est à l'abri, même si tu ne rentres pas.</p>
-    <div class="reponses">${L.map((u, i) => b('rad_' + i, 'Chercher ' + u.def.label.toLowerCase(), 'à ' + Math.round(hyp(u, CH.h)) + ' m, sa part : un quart')).join('')}${b('rad_sac', 'Vider ton sac', CH.gibier.length + ' pièce(s), sa part : un dixième', !CH.gibier.length)}${b('rad_ravito', 'Balles et bandages', CH.equipe.ravito ? 'déjà livré' : PRIX_RAVITO + ' points', CH.equipe.ravito || S.pts < PRIX_RAVITO)}</div>${L.length ? '' : '<p class="dim">Aucune carcasse à ramasser pour l\'instant.</p>'}`}
+    <div class="reponses">${L.map((u, i) => b('rad_' + i, 'Chercher ' + u.def.label.toLowerCase(), 'à ' + Math.round(hyp(u, CH.h)) + ' m, sa part : ' + (PART_COURRIER > 0.8 ? 'un dixième' : 'un quart'))).join('')}${b('rad_sac', 'Vider ton sac', CH.gibier.length + ' pièce(s), sa part : un dixième', !CH.gibier.length)}${b('rad_ravito', 'Balles et bandages', CH.equipe.ravito ? 'déjà livré' : PRIX_RAVITO + ' points', CH.equipe.ravito || S.pts < PRIX_RAVITO)}</div>${L.length ? '' : '<p class="dim">Aucune carcasse à ramasser pour l\'instant.</p>'}`}
     <div class="pied"><button class="pxb go" id="radNon">Raccrocher</button></div>`, true);
   L.forEach((u, i) => on('rad_' + i, () => { metsPause(false); envoie('bete', u); }));
   on('rad_sac', () => { metsPause(false); envoie('sac'); }); on('rad_ravito', () => { metsPause(false); envoie('ravito'); }); on('radNon', () => metsPause(false));

@@ -53,7 +53,7 @@ function hurt(u, dmg, src, o = {}) {
   if (u.hp <= 0) die(u, src);
 }
 function die(u, src) {
-  u.alive = false; u.dead = 0; u.hp = 0; u.killer = src || null; if (u.mesh) u.mesh.userData.mat.userData.tag.value = 1; if (u.bro) broFell(u);
+  u.alive = false; u.dead = 0; u.hp = 0; u.killer = src || null; if (u.mesh) u.mesh.userData.mat.userData.tag.value = u.b ? 0.85 : 1; if (u.bro) broFell(u);
   if (src) { src.kills++; }
   if (!SIM) {
     if (u.def.team === 'dinos') voixDe(u, 'mort', 0.9); else snd(u.team === 'hunters' ? (u.def.radius > 1 ? 'explosion' : 'cri') : u.def.radius > 1.5 ? 'roar' : u.def.radius > 0.9 ? 'moyencri' : 'petitcri', u.x, u.z, 0.8);

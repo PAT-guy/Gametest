@@ -104,12 +104,13 @@ const postMat = new THREE.ShaderMaterial({
     tColor: { value: null }, tDepth: { value: null },
     res: { value: new THREE.Vector2() }, palette: { value: palette }, teintes: { value: tableTeintes },
     fog: { value: 0 }, flash: { value: 0 }, gain: { value: 1.12 }, blanc: { value: new THREE.Vector3(1, 1, 1) }, gens: { value: new THREE.Vector3(1, 1, 1) }, persp: { value: new THREE.Vector3(0, 0, 0) },
+    detache: { value: 1 }, halo: { value: new THREE.Vector3(0.75, 0.86, 0.9) },
   },
   defines: { PN: palette.length },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
     uniform sampler2D tColor; uniform sampler2D tDepth;
-    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash; uniform float gain; uniform vec3 blanc, gens; uniform vec3 persp; uniform sampler2D teintes;
+    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash; uniform float gain; uniform vec3 blanc, gens; uniform vec3 persp; uniform sampler2D teintes; uniform float detache; uniform vec3 halo;
     varying vec2 vUv;
     float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
     float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -120,9 +121,9 @@ const postMat = new THREE.ShaderMaterial({
       float dr = texture2D(tDepth, uv + vec2(px.x, 0.0)).r;
       float du = texture2D(tDepth, uv + vec2(0.0, px.y)).r;
       float dd = texture2D(tDepth, uv - vec2(0.0, px.y)).r;
-      float trait = 0.42; bool edge = max(max(d - dl, d - dr), max(d - du, d - dd)) > 0.012;
+      float trait = 0.42, loin = 0.0; bool edge = max(max(d - dl, d - dr), max(d - du, d - dd)) > 0.012;
       if (persp.x > 0.0) { // en perspective, la profondeur est affine sur un plan : seule une cassure compte
-        float k = persp.x * persp.y / (persp.y - persp.x), z = k / max(1e-6, persp.y / (persp.y - persp.x) - d);
+        float k = persp.x * persp.y / (persp.y - persp.x), z = k / max(1e-6, persp.y / (persp.y - persp.x) - d); loin = z;
         edge = max(2.0 * d - dl - dr, 2.0 * d - du - dd) * z / k > 0.09;
         trait = mix(trait, 1.0, smoothstep(0.35, 0.8, z / persp.z)); // la brume efface aussi les contours
       }
@@ -134,6 +135,13 @@ const postMat = new THREE.ShaderMaterial({
       else {
         side = min(min(texture2D(tColor, uv + vec2(px.x, 0.0)).a, texture2D(tColor, uv - vec2(px.x, 0.0)).a), min(texture2D(tColor, uv + vec2(0.0, px.y)).a, texture2D(tColor, uv - vec2(0.0, px.y)).a));
         side = min(side, min(min(texture2D(tColor, uv + px).a, texture2D(tColor, uv - px).a), min(texture2D(tColor, uv + vec2(px.x, -px.y)).a, texture2D(tColor, uv + vec2(-px.x, px.y)).a)));
+        // 0.85 : les bêtes de la chasse. De loin, elles s'éclaircissent un peu et le décor pâlit juste autour d'elles : la silhouette se lit sans désigner la bête de près
+        bool bete = raw.a > 0.82 && raw.a < 0.88;
+        if (bete) { float f = detache * smoothstep(14.0, 40.0, loin); float g = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, clamp((g + (c - g) * 1.35) * 1.22 + 0.03, 0.0, 1.0), f); trait = mix(trait, 0.75, f); }
+        else if (side > 0.82 && side < 0.88 && d > min(min(dl, dr), min(du, dd)) + 1e-6) {
+          float k = persp.x * persp.y / (persp.y - persp.x), q = k / max(1e-6, persp.y / (persp.y - persp.x) - min(min(dl, dr), min(du, dd)));
+          c = mix(c, halo, detache * 0.62 * smoothstep(12.0, 34.0, q)); if (detache > 0.0) edge = edge && q < 14.0;
+        }
         if (side < 0.8) { gl_FragColor = vec4(side < 0.3 ? vec3(0.36, 0.86, 1.0) : side < 0.5 ? vec3(1.0, 0.27, 0.2) : vec3(1.0, 0.85, 0.35), 1.0); return; }
       }
       if (edge) c *= isU ? 0.5 : trait;
@@ -171,7 +179,7 @@ function renderScene() {
   renderer.setRenderTarget(rt);
   renderer.render(scene, vueCam);
   renderer.setRenderTarget(rtSortie);
-  postMat.uniforms.tColor.value = rt.texture;
+  postMat.uniforms.tColor.value = rt.texture; if (scene.fog) { const b = scene.fog.color, h = postMat.uniforms.halo.value, g = q => Math.pow(q, 1 / 2.2) * 0.8 + 0.2; h.set(g(b.r), g(b.g), g(b.b)); } postMat.uniforms.detache.value = OPT.detache === undefined ? 1 : [0, 0.6, 1][OPT.detache];
   postMat.uniforms.tDepth.value = rt.depthTexture;
   postMat.uniforms.res.value.set(lowW, lowH);
   renderer.render(postScene, postCam); // contours, tramage et palette en basse résolution, puis un simple agrandissement
@@ -196,6 +204,7 @@ function unitMaterial() {
       else if (ecaille > 0.0 && detail > 0.0 && vEc > 0.5) { vec3 q = vLoc * ecaille; float net = 1.0 - smoothstep(0.22, 0.6, max(length(dFdx(q)), length(dFdy(q))));
         if (net > 0.0) { vec2 c = cellules(q); float bord = smoothstep(0.02, 0.2, c.y - c.x), bombe = 1.0 - c.x * 0.75; diffuseColor.rgb *= mix(1.0, mix(0.5, 0.82 + 0.42 * bombe, bord), net * 0.85); } }
       else if (trame > 0.0 && detail > 0.0) { vec3 q = vLoc * trame; float net = 1.0 - smoothstep(0.3, 0.9, max(length(dFdx(q)), length(dFdy(q)))); diffuseColor.rgb *= 1.0 + net * 0.06 * (sin(q.x * 6.283 + q.z * 6.283) * sin(q.y * 6.283)); }`)
+      .replace('#include <fog_fragment>', 'vec3 net = gl_FragColor.rgb;\n#include <fog_fragment>\n if (unitTag > 0.82 && unitTag < 0.88) gl_FragColor.rgb = mix(gl_FragColor.rgb, net, 0.6);') // la brume mange moins les bêtes que le décor
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = unitTag;');
   };
   return m;

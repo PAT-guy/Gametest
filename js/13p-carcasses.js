@@ -1,6 +1,6 @@
 // ================= Carcasses : examiner, prélever, charger, rapporter, vendre =================
 // Une bête abattue reste au sol. Ce qu'elle vaut dépend du tir : où, avec quoi, combien de fois, et depuis quand.
-const SAC_GIBIER = 6;
+let SAC_GIBIER = 6; // huit avec le séchoir
 const PARTS = {
   viande: { nom: 'Viande', verbe: 'Lever la viande', t: 8, k: 0.5, chez: 'adrien' },
   peau: { nom: 'Peau', verbe: 'Dépouiller', t: 10, k: 0.4, chez: 'damien' },
@@ -25,7 +25,7 @@ function etatCarcasse(u) {
   return { viande: Math.round(viande), peau: Math.round(peau), trophee: Math.round(tro), entiere: Math.round((viande + peau + tro) / 3), min, c };
 }
 const qualite = q => q >= 85 ? 'intacte' : q >= 60 ? 'correcte' : q >= 35 ? 'abîmée' : 'massacrée';
-const prixGibier = g => Math.max(5, Math.round(Math.max(20, DEFS[g.type].cost * 10) * PARTS[g.part].k * g.q / 100 * (g.com || 1)));
+const prixGibier = g => Math.max(5, Math.round(Math.max(20, DEFS[g.type].cost * 10) * PARTS[g.part].k * g.q / 100 * (g.com || 1) * coursDe(g.type) * (fait('froid') ? 1.15 : 1)));
 const nomGibier = g => (g.part === 'trophee' ? 'Trophée (' + trophee(g.type) + ')' : PARTS[g.part].nom) + ', ' + DEFS[g.type].label.toLowerCase();
 
 const examinable = u => !u.alive && u.b && !u.juv && !u.capt && !u.vide && u.mesh && !u.def.trap;
@@ -71,11 +71,11 @@ function bilanGibier(r) {
 let motGibier = null;
 function vendsGibier(i) { // i absent : tout
   const L = gibier(), lot = i === undefined ? L.splice(0) : L.splice(i, 1); if (!lot.length) return 0;
-  const p = lot.reduce((s, g) => s + prixGibier(g), 0), q = PARTS[lot[0].part].chez; armu().pts += p; motGibier = [[q, pick(MOT_VENTE[q])]]; save(); snd('recharge'); return p;
+  const p = lot.reduce((s, g) => s + prixGibier(g), 0), q = PARTS[lot[0].part].chez; armu().pts += p; lasseMarche(lot); motGibier = [[q, pick(MOT_VENTE[q])]]; save(); snd('recharge'); return p;
 }
 function ongletGibier() {
   const L = gibier();
-  return `<p class="solde">La chambre froide. <b class="or">${armu().pts} points</b> en poche.</p><p class="dim">Adrien prend la viande, Damien les peaux, Paulin les trophées, Jonah les bêtes entières. Le prix suit l’état : un seul tir bien placé rapporte le plus.</p>${motGibier ? dialogue(motGibier) : ''}
+  return `<p class="solde">La chambre froide. <b class="or">${armu().pts} points</b> en poche.</p><p class="dim">Adrien prend la viande, Damien les peaux, Paulin les trophées, Jonah les bêtes entières. Le prix suit l’état : un seul tir bien placé rapporte le plus. ${motCours()}</p>${motGibier ? dialogue(motGibier) : ''}
     ${L.length ? `<table class="etat">${L.map((g, i) => `<tr><td>${nomGibier(g)}</td><td class="dim">${qualite(g.q)}</td><td><button class="pxb mini" id="gv_${i}" aria-label="Vendre ${nomGibier(g)}">${prixGibier(g)}</button></td></tr>`).join('')}</table><div class="achat"><button class="pxb go" id="gTout">Tout vendre, ${L.reduce((s, g) => s + prixGibier(g), 0)} points</button></div>`
       : '<p class="dim">Rien au frais. En chasse, approche d’une bête abattue pour l’examiner.</p>'}`;
 }

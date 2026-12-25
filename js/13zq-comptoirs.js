@@ -11,7 +11,7 @@ function deposeSac() { // ce qui est au camp est sauvé, même si la suite tourn
 const lotDe = k => gibier().concat(CH.gibier).filter(g => PARTS[g.part].chez === k), prixDuLot = k => lotDe(k).reduce((s, g) => s + prixGibier(g), 0);
 function vendsA(k) {
   const L = lotDe(k), p = prixDuLot(k); if (!L.length) return 0; const reste = g => !L.includes(g); if (CH.gibier.some(g => g.part === 'entiere' && L.includes(g))) { CH.porte = false; if (CH.ami) CH.ami.porte = false; }
-  SAVE.chasse.gibier = gibier().filter(reste); CH.gibier = CH.gibier.filter(reste); armu().pts += p; save(); snd('recharge'); COMPTOIR.mot = pick(MOT_VENTE[k]); return p;
+  SAVE.chasse.gibier = gibier().filter(reste); CH.gibier = CH.gibier.filter(reste); armu().pts += p; lasseMarche(L); save(); snd('recharge'); COMPTOIR.mot = pick(MOT_VENTE[k]); return p;
 }
 function vendsKayoux(k) { if ((CH.kayoux || []).length) { rangeKayoux(true); CH.kayoux = []; } const p = vendsLot(k); if (p) COMPTOIR.mot = dernierMot[0][1]; dernierMot = null; return p; }
 

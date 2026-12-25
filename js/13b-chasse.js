@@ -63,8 +63,8 @@ function terrainLibre(x, z, r) {
 function placeLibre(f, r, n = 300) { let p = null; for (let i = 0; i < n; i++) { p = f(i); if (terrainLibre(p[0], p[1], r)) return p; } return null; }
 function campPos() { return MAP > 60 ? placeLibre(() => [rnd(-45, 45), rnd(MAP - 26, MAP - 12)], 3, 900) || placeLibre(() => [rnd(-MAP + 8, MAP - 8), rnd(-MAP + 8, MAP - 8)], 2) || [0, MAP - 16] : placeLibre(i => [rnd(-1, 1) * (4 + i * 0.12), clamp(34 + rnd(-1, 1) * i * 0.05, 20, 40)], 3) || placeLibre(() => [rnd(-MAP + 8, MAP - 8), rnd(-MAP + 8, MAP - 8)], 2) || [0, 34]; }
 function ajouteBete(type, x, z, troupe) {
-  const u = addUnit(type, x, z, 'wild'); u.rot = rnd(6.28); if (u.mesh) u.mesh.userData.mat.userData.tag.value = 1;
-  u.hp = u.maxHp = u.maxHp * (type === 'trex' ? 2.5 : u.def.radius >= 1.6 ? 2.2 : 1.3); // un seul fusil, mais bien plus précis qu'une armée
+  const u = addUnit(type, x, z, 'wild'); u.rot = rnd(6.28); if (u.mesh) u.mesh.userData.mat.userData.tag.value = 0.85;
+  u.hp = u.maxHp = u.maxHp * (type === 'trex' ? 3 : u.def.radius >= 1.6 ? 2.2 : 1.3); // un seul fusil, mais bien plus précis qu'une armée
   u.b = { st: 'calme', al: 0, t: rnd(2, 6), troupe, sx: x, sz: z, gx: x, gz: z, vu: -99, faim: rnd(15, 45), sensT: rnd(0.2), dose: 0, sang: 0, side: Math.random() < 0.5 ? -1 : 1, tmp: TEMPER[type] || 'fuit' };
   return u;
 }
@@ -302,10 +302,11 @@ function stepBete(u, dt) {
     if (b.acc2 && time - b.vu > 8.6) { b.acc2 = false; b.men = t; b.cible = null; if (b.tmp === 'fuit') { b.gT = 0; etat(u, 'fuite', 7); } }
     else if (!t || !t.alive || t.capt) { b.cible = null; etat(u, 'calme', 2); if (t === h) { b.gx = h.x; b.gz = h.z; etat(u, 'mange', 20); } }
     else if (time - b.vu > (t === h ? 9 : 7) || d > 55) { b.gx = t.x; b.gz = t.z; b.cible = null; b.al = 0.6; etat(u, 'cherche', 6); }
-    else if (b.mord > 0) { face = t; b.mord -= dt; if (b.mord <= 0) { const fr = ((t.x - u.x) * Math.sin(u.rot) + (t.z - u.z) * Math.cos(u.rot)) / (d || 1); if (d < port * 1.12 && fr > 0.3) frapper(u, t); u.cool = def.cooldown * 1.5 * rnd(0.9, 1.2); } }
+    else if (b.saut) { stepBond(u, dt); return; }
+    else if (b.mord > 0) { face = b.mord > 0.2 ? t : null; b.mord -= dt; if (b.mord <= 0) lanceAttaque(u, t, d, port); }
     else if (def.ranged && d < def.range && d > 4 && t === h) { face = t; if (u.cool <= 0 && voit(u, t) && !masque(u, t)) { u.cool = 2.6; if (!SIM) { _a.set(u.x, u.y + u.ud.chest * 1.4, u.z); _b.set(t.x + rnd(-0.4, 0.4), t.y + 1.4, t.z + rnd(-0.4, 0.4)); tracer(_a, _b, def.shotColor); u.anim = 0.3; u.animK = 1; } snd('crachat', u.x, u.z); if (CH.esq <= 0 && Math.random() < (CH.v > 3 ? 0.35 : 0.7)) frapper(u, t); } }
     else if (d < port + 1.5 && masque(u, t)) { face = null; const q = contourne(u, t); D(q, vCourse(u) * 0.55); direct = true; }
-    else if (d < port) { face = t; if (u.cool <= 0) { b.mord = isBig(u) ? 0.62 : 0.34; if (!SIM) { u.anim = b.mord; u.animK = 1; if (isBig(u)) voixDe(u, 'menace', 1.1); } } }
+    else if (d < port || bondPossible(u, t, d)) { face = t; if (u.cool <= 0) prepareAttaque(u, t, d, port); }
     else if ((enc = encercle(u, t, d))) { if (Math.hypot(enc.x - u.x, enc.z - u.z) > 2) { D(enc, vCourse(u)); } else face = t; }
     else { // approche ; les petits prédateurs arrivent par les flancs
       const fl = def.radius < 1.2 && d > 6 ? Math.min(7, d * 0.45) * b.side : 0, ux = (t.x - u.x) / d, uz = (t.z - u.z) / d; D({ x: clamp(t.x - uz * fl, -MAP + 5, MAP - 5), z: clamp(t.z + ux * fl, -MAP + 5, MAP - 5) }, vCourse(u) * (u.cool > 0 && d < 5 ? 0.6 : 1)); direct = d < 7;
@@ -405,8 +406,8 @@ const peutRentrer = () => CH.auCamp && (CH.rempli || (!CH.C.cible && !CH.C.lieux
 const presHabitant = () => CH.voisin && !(CH.ami && CH.ami.g === CH.voisin); // parler passe avant « terminer la chasse »
 const agirCamp = () => CH.carte && motoPrete() ? (appelMoto(), null) : CH.pres ? (agirLieu(CH.pres), null) : CH.carc ? (examine(CH.carc), null) : peutRentrer() && !presHabitant() ? finChasse(true) : CH.voisin ? (aborde(), null) : CH.auMoteur ? (rouler(), null) : null;
 function pleinCamp() {
-  const h = CH.h; if (CH.menace >= 2 || time < (CH.pleinT || 0) || (CH.res + CH.mag >= CH.A.res + CH.A.mag && CH.soins >= 2 && CH.pieges >= nPieges() && CH.appats >= nAppats() && h.hp >= h.maxHp)) return;
-  CH.pleinT = time + 6; remplitArmes(); CH.soins = 2; CH.pieges = nPieges(); CH.appats = nAppats(); h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages, pièges, appâts et repos.');
+  const h = CH.h; if (CH.menace >= 2 || time < (CH.pleinT || 0) || (CH.res + CH.mag >= CH.A.res + CH.A.mag && CH.soins >= nSoins() && CH.pieges >= nPieges() && CH.appats >= nAppats() && h.hp >= h.maxHp)) return;
+  CH.pleinT = time + 6; remplitArmes(); CH.soins = nSoins(); CH.pieges = nPieges(); CH.appats = nAppats(); h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages, pièges, appâts et repos.');
 }
 function finChasse(ok) {
   const S = SAVE.chasse, k = CH.reg.contrat, brut = pointsChasse(), pts = ok ? brut : Math.round(brut * 0.4), r = { ok, pts, brut, journal: CH.journal, tirs: CH.tirs, touches: CH.touches, time, contrat: k, record: false, bonus: CH.bonus, tueur: CH.tueur, gibier: (CH.gibier || []).slice(), kayoux: (CH.kayoux || []).length, coteK: (CH.kayoux || []).reduce((a, c) => a + coteMin(c), 0) };
