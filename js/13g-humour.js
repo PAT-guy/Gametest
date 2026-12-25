@@ -13,7 +13,7 @@ REG0.ami = 'guylain'; if (!AMIS[REG.ami]) REG.ami = 'guylain';
 
 // ---- Parole : une bulle si la personne est visible, la radio sinon ----
 function dit(k, txt, t = 3.6) {
-  const g = CH.gens.find(g => g.k === k); if (g && Math.hypot(g.x - CH.h.x, g.z - CH.h.z) < (CH.ami && CH.ami.g === g ? 26 : 16) && !CH.carte) { const p = toScreen(g.x, g.m.position.y + 3, g.z); if (!p.hors && p.x > 30 && p.x < ov.width - 30) { CH.bulles = CH.bulles.filter(b => b.g !== g); t = clamp(1.8 + txt.length / 18, 2.4, 6); CH.bulles.push({ g, txt, t, t0: t }); parole(k, txt); return; } }
+  const g = CH.gens.find(g => g.k === k); if (g && Math.hypot(g.x - CH.h.x, g.z - CH.h.z) < (CH.ami && CH.ami.g === g ? 26 : 16) && !CH.carte) { const p = toScreen(g.x, g.m.position.y + 3, g.z); if (!p.hors && p.x > 30 && p.x < ov.width - 30) { CH.bulles = CH.bulles.filter(b => b.g !== g); t = clamp(1.8 + txt.length / 18, 2.4, 6); CH.bulles.push({ g, txt, t, t0: t }); parole(k, txt, g); return; } }
   if (DIT_SCENE) return; const ami = CH.ami && CH.ami.g === g; if (!ami && niveauInfos() < 2) return; parle(k, txt, Math.min(6, t + 1)); // un voisin hors de vue ne remplit pas l'écran
 }
 let DIT_SCENE = false;

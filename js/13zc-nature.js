@@ -54,7 +54,7 @@ function stepPetite(dt) {
   PF.pts.visible = !!PF.eau && (CH.nuit || 0) < 0.4; if (!PF.eau) return;
   const p = PF.pts.geometry.attributes.position, t = performance.now() / 1000;
   PF.S.forEach((s, i) => { const x = PF.eau.x + Math.cos(s[0] + t * s[3]) * 4 + Math.sin(t * 3 + i) * 0.6, z = PF.eau.z + Math.sin(s[2] + t * s[3] * 0.8) * 4; p.setXYZ(i, x, Math.max(groundY(x, z), WATER_Y) + s[1] + Math.sin(t * 7 + i) * 0.08, z); }); p.needsUpdate = true;
-  if ((PF.sautT -= dt) <= 0) { PF.sautT = rnd(6, 14); if (hyp(PF.eau, h) < 25) { puff(PF.eau.x, WATER_Y + 0.4, PF.eau.z, 0xd8f0f8, 3); snd('petitcri', PF.eau.x, PF.eau.z, 0.15); } }
+  if ((PF.sautT -= dt) <= 0) { PF.sautT = rnd(6, 14); if (hyp(PF.eau, h) < 25) { puff(PF.eau.x, WATER_Y + 0.4, PF.eau.z, 0xd8f0f8, 3); snd('plouf', PF.eau.x, PF.eau.z, 0.7); } }
 }
 const _pas5 = stepChasse;
 stepChasse = function (dt, I) {

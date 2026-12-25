@@ -1,6 +1,6 @@
 // ================= Sons (tous synthétisés, aucun fichier) =================
 let AC = null, busFx, busMus, busAmb, noiseBuf, sndCount = 0, SORTIE = null, verbIn = null, verbSortie = null, verbNoeud = null;
-const VOL = { fx: 0.7, mus: 0.4 };
+const VOL = { fx: 0.7, mus: 0.4, amb: 0.7, voix: 0.7 }; // animaux et armes, musique, ambiance, voix des gens
 // Acoustique de chaque carte : durée de la queue, part renvoyée, retard de l'écho franc (0 = aucun).
 const ACOUSTIQUE = { vallee: [1.3, 0.55, 0], meandres: [1.1, 0.5, 0], marais: [0.6, 0.35, 0], badlands: [1.9, 0.75, 0.24], canyon: [2.8, 1, 0.41] };
 let acoust = 'vallee';
@@ -20,7 +20,7 @@ function monte(ctx) { // branche toute la console sur un contexte (celui du navi
   const comp = (seuil, taux, att, rel, genou) => { const c = AC.createDynamicsCompressor(); c.threshold.value = seuil; c.ratio.value = taux; c.attack.value = att; c.release.value = rel; c.knee.value = genou; return c; };
   const sortie = AC.createGain(), garde = comp(-9, 12, 0.002, 0.09, 6), plafond = AC.createWaveShaper(), C = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); C[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); }
   sortie.gain.value = 0.8; plafond.curve = C; sortie.connect(garde); garde.connect(plafond); plafond.connect(AC.destination); const effets = comp(-20, 5, 0.003, 0.16, 12); effets.connect(sortie); voixSon = [];
-  busFx = AC.createGain(); busMus = AC.createGain(); busAmb = AC.createGain(); busVoix = AC.createGain(); busFx.connect(effets); busVoix.connect(sortie); busMus.connect(sortie); busAmb.connect(sortie);
+  busFx = AC.createGain(); busMus = AC.createGain(); busAmb = AC.createGain(); busVoix = AC.createGain(); busFx.connect(effets); busVoix.connect(sortie); busTir = AC.createGain(); busTir.connect(sortie); musBas = AC.createGain(); ambBas = AC.createGain(); busMus.connect(musBas); musBas.connect(sortie); busAmb.connect(ambBas); ambBas.connect(sortie); EFFACE.fin = 0;
   verbIn = AC.createGain(); verbSortie = AC.createGain(); verbSortie.connect(busFx); setVolumes();
   noiseBuf = AC.createBuffer(1, AC.sampleRate * 4, AC.sampleRate); const d = noiseBuf.getChannelData(0), r = makeRng(1234); for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
   acoustique(acoust);
@@ -30,8 +30,14 @@ function initAudio() { // un navigateur n'autorise le son qu'après un clic
   const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
   try { monte(new Ctx()); } catch (e) { AC = null; }
 }
-function setVolumes() { if (AC) { busFx.gain.value = VOL.fx * 0.6; busAmb.gain.value = VOL.fx * 0.6; busVoix.gain.value = VOL.fx * 1.3; busMus.gain.value = VOL.mus * 0.35; } }
+function setVolumes() { if (AC) { busFx.gain.value = VOL.fx * 0.6; busTir.gain.value = VOL.fx * 1.9; busAmb.gain.value = VOL.amb * 0.6; busVoix.gain.value = VOL.voix * 1.3; busMus.gain.value = VOL.mus * 0.35; } }
 addEventListener('pointerdown', initAudio); addEventListener('keydown', initAudio);
+// Famille d'un son : elle décide du réglage de volume et de la piste. Son niveau vient de l'étalonnage (13zr-bruitages.js).
+let musBas = null, ambBas = null, busTir = null, SUIT = null, gainSon = () => 1; const EFFACE = { fin: 0, k: 1 }, AMBIANT = new Set(['insecte', 'grillon', 'oiseau', 'tonnerre']);
+const familleSon = id => id === 'parole' || id === 'radio' || id === 'bwarh' || id === 'chanson' ? 'voix' : AMBIANT.has(id) ? 'amb' : 'fx', detone = id => /^(arme_(?!silencieux|aiguille|arbalete)|explosion)/.test(id), pisteSon = id => detone(id) ? busTir : ({ voix: busVoix, amb: busAmb, fx: busFx })[familleSon(id)]; // un tir ne passe pas par le compresseur des effets, qui mangerait son claquement
+function efface(k, dur, amb) { // la musique (et l'ambiance) s'incline sous un cri ou une réplique, puis revient sans qu'on l'entende
+  if (!AC || !musBas) return; const t = AC.currentTime; if (t < EFFACE.fin && k > EFFACE.k) return; EFFACE.k = k; EFFACE.fin = Math.max(t < EFFACE.fin ? EFFACE.fin : 0, t + dur); for (const [n, q] of [[musBas, k], [ambBas, amb ? lerp(1, k, 0.6) : 1]]) { const g = n.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(q, t, 0.07); g.setTargetAtTime(1, EFFACE.fin, 0.45); }
+}
 let voixSon = [], finSon = 0, busVoix = null; // sons en cours, et instant où finit celui qu'on fabrique
 function env(node, t, vol, dur, bus, att) { // enveloppe : attaque (nette par défaut), puis extinction
   if (t + dur > finSon) finSon = t + dur;
@@ -93,14 +99,21 @@ let dernierPlace = null; // gardé pour les essais automatiques
 function snd(id, x, z, v = 1) {
   if (SIM) return;
   if (id !== 'pas' && x !== undefined) heat = Math.min(1, heat + 0.02);
-  if (!AC || VOL.fx <= 0 || !SND[id]) return;
+  const suit = SUIT; SUIT = null; if (!AC || !SND[id] || VOL[familleSon(id)] <= 0) return;
   const t = AC.currentTime;
   const cle = x === undefined ? id : id + Math.round(x / 5) + ',' + Math.round(z / 5); if (t - (sndLast[cle] || -1) < 0.045) return; // le même son au même endroit ; deux bêtes peuvent crier ensemble
-  if (x === undefined) { const s = AC.createGain(); if (!reserveVoix(id, v, t, s, [s])) return; sndLast[cle] = t; s.connect(id === 'parole' ? busVoix : busFx); emetSon(id, t, v, s); return; }
+  if (x === undefined) { const s = AC.createGain(); if (!reserveVoix(id, v, t, s, [s])) return; sndLast[cle] = t; s.gain.value = gainSon(id); s.connect(pisteSon(id)); emetSon(id, t, v, s); if (id === 'parole') efface(0.45, finSon - t, true); return; }
   const P = dernierPlace = place(x, z), f = AC.createBiquadFilter(), g = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain(), e = AC.createGain();
-  f.type = 'lowpass'; f.frequency.value = P.coupe; if (g.pan) g.pan.value = P.pan; e.gain.value = P.echo; f.connect(g); g.connect(busFx); g.connect(e); e.connect(verbIn);
+  f.type = 'lowpass'; f.frequency.value = P.coupe; if (g.pan) g.pan.value = P.pan; e.gain.value = P.echo; f.connect(g); g.connect(pisteSon(id)); g.connect(e); e.connect(verbIn);
   const s = AC.createGain(); if (!reserveVoix(id, v * P.gain, t, s, [s, f, g, e])) { g.disconnect(); e.disconnect(); return; }
-  sndLast[cle] = t; if (Object.keys(sndLast).length > 400) for (const k in sndLast) if (t - sndLast[k] > 1) delete sndLast[k]; s.connect(f); emetSon(id, t + P.retard, v * P.gain, s);
+  sndLast[cle] = t; if (Object.keys(sndLast).length > 400) for (const k in sndLast) if (t - sndLast[k] > 1) delete sndLast[k]; const q = voixSon[voixSon.length - 1], c = AC.createGain(); q.noeuds.push(c); s.gain.value = gainSon(id); s.connect(c); c.connect(f); emetSon(id, t + P.retard, v * P.gain, s);
+  if (finSon - t > 0.45) Object.assign(q, { x, z, u: suit, f, pan: g.pan, e, c, g0: P.gain, r: ACOUSTIQUE[acoust][1] }); // assez long pour bouger
+  if (id === 'parole') efface(0.45, finSon - t, true); else if (P.gain > 0.3 && /^vx_.*_(rugit|menace|mort)|^roar$/.test(id) && gainSon.cible && gainSon.cible(id) > -21) efface(lerp(0.75, 0.4, smooth(0.3, 0.8, P.gain)), finSon - t + 0.15, true);
+}
+let suitT = 0;
+function suisSons(dt) { // un long cri reste accroché à la bête qui bouge, et tourne autour de toi quand tu tournes la tête
+  if ((suitT -= dt) > 0 || !AC) return; suitT = 0.08; const t = AC.currentTime;
+  for (const q of voixSon) { if (!q.f || q.fin < t) continue; if (q.u && q.u.alive !== false) { q.x = q.u.x; q.z = q.u.z; } const P = place(q.x, q.z); if (q.pan) q.pan.setTargetAtTime(P.pan, t, 0.06); q.f.frequency.setTargetAtTime(P.coupe, t, 0.08); q.e.gain.setTargetAtTime(P.echo, t, 0.1); q.c.gain.setTargetAtTime(clamp(P.gain / q.g0, 0.25, 4), t, 0.1); }
 }
 function emetSon(id, t, v, s) { finSon = t + 0.1; SORTIE = s; try { SND[id](t, v); } finally { SORTIE = null; } const q = voixSon[voixSon.length - 1]; if (q) q.fin = finSon + 0.05; }
 // Un téléphone ne sait pas calculer trente cris à la fois : au-delà du plafond, le son le moins utile s'éteint en douceur.

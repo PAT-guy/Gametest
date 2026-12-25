@@ -97,6 +97,5 @@ function stepPistage(dt) {
   if (CH.cycle && (CH.cielT = (CH.cielT || 0) - dt) <= 0) { CH.cielT = 0.3; const n0 = CH.nuit; stepCiel(); if (n0 < 0.6 && CH.nuit >= 0.6) say('La nuit tombe. On te voit moins bien, et les prédateurs ont faim. L allume ta lampe.', 4, 'a'); if (n0 > 0.4 && CH.nuit <= 0.4) say('Le jour se lève.', 2.5, 'a'); }
   stepObjets(dt); if ((CH.luT -= dt) <= 0) { CH.luT = 0.3; if (CH.h.alive) lisPas(); }
   if ((CH.coulT -= dt) <= 0 && CH.pasM) { CH.coulT = 4; CH.pas.forEach((p, i) => { if (agePas(p) > 420 * geoDe().garde) CH.pasM.setMatrixAt(i, _m4.makeScale(0, 0, 0)); else CH.pasM.setColorAt(i, _epc.setHex(teintePas(p))); }); if (CH.pas.length) { CH.pasM.instanceMatrix.needsUpdate = CH.pasM.instanceColor.needsUpdate = true; } }
-  if ((CH.ambT -= dt) <= 0) { CH.ambT = rnd(1.5, 6); if (!CH.silence && (WX.id === 'clair' || WX.id === 'nuit')) snd(CH.nuit > 0.5 ? 'grillon' : 'oiseau', CH.h.x + rnd(-14, 14), CH.h.z + rnd(-14, 14), 1); }
 }
 const texteLu = () => { const l = CH.lu; return l ? `Empreintes ${nomAge(l.age)} : <b>${DEFS[l.type].label}</b>, ${versOu(l.rot)}${l.mal ? `, <b class="mal">${l.mal}</b>` : ''}` : ''; };

@@ -345,3 +345,4 @@ body.bouge #chDoigt button { outline: 2px dashed #ffd35c; touch-action: none; }
 
 #page h1.titre { background: none; text-shadow: none; margin: 0 auto 6px; line-height: 0; } h1.titre img { width: min(100%, 750px); height: auto; image-rendering: pixelated; } @media (max-width: 720px) { h1.titre img { width: min(100%, 500px); } } @media (max-height: 480px) { h1.titre img { width: min(56%, 375px); } }
 .pxb.go .dim, .pxb.go .or { color: #1a1c2c; }
+@media (max-width: 720px) { .opt2 [data-g] .pxb { padding-left: 9px; padding-right: 9px; } }

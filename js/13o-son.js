@@ -70,7 +70,7 @@ const especeVoix = u => VOIX[u.type] ? u.type : u.def.radius > 1.5 ? 'allosaurus
 for (const k in VOIX) for (const e in EMOTIONS) { SND['vx_' + k + '_' + e] = (t, v) => gorge(t, v, VOIX[k], EMOTIONS[e]); BRUITS['vx_' + k + '_' + e] = EMOTIONS[e].nom; }
 BRUITS.piaule = 'Petit qui appelle';
 function voixDe(u, emotion, v = 1) { // un petit pépie, sauf quand il souffre
-  snd(u.juv && emotion !== 'mal' && emotion !== 'mort' ? 'piaule' : 'vx_' + especeVoix(u) + '_' + emotion, u.x, u.z, v);
+  SUIT = u; snd(u.juv && emotion !== 'mal' && emotion !== 'mort' ? 'piaule' : 'vx_' + especeVoix(u) + '_' + emotion, u.x, u.z, v);
 }
 SND.souffle = (t, v) => { noise(t, 0.55, v * 0.22, 'bandpass', 420, 260, null, 0.25); noise(t + 0.75, 0.8, v * 0.18, 'bandpass', 300, 180, null, 0.2); };
 
@@ -149,7 +149,7 @@ function stepSon(dt) {
     if (CH.acoust !== CH.reg.carte) { CH.acoust = CH.reg.carte; acoustique(CH.reg.carte); }
     if ((CH.silT = (CH.silT || 0) - dt) <= 0) { CH.silT = 0.6; const s = predateurProche(); if (s && !CH.silence && (CH.menace || 0) < 2 && CH.C !== CONTRATS.apprendre) ditUneFois('silence', 'Plus un oiseau. Quelque chose chasse, pas loin.'); CH.silence = s; }
   }
-  if (!AC || VOL.fx <= 0 || (AC.state && AC.state !== 'running')) { return; }
+  suisSons(dt); if (!AC || (AC.state && AC.state !== 'running')) { return; }
   if (!nappes || nappes.ac !== AC) nappes = { ac: AC, vent: nappe('bandpass', 420, 0.7), pluie: nappe('bandpass', 3400, 0.4), eau: nappe('bandpass', 950, 1.1) };
   if (!actif) { for (const k of ['vent', 'pluie', 'eau']) vers(nappes[k].g.gain, 0, 0.15); return; }
   const h = CH.h, pluie = WX.id === 'pluie', sec = currentMap === 'canyon' || currentMap === 'badlands', raf = 0.65 + 0.25 * Math.sin(time * 0.23) + 0.18 * Math.sin(time * 0.71);
@@ -157,7 +157,7 @@ function stepSon(dt) {
   vers(nappes.pluie.g.gain, pluie ? 0.2 : 0);
   let d = 99; for (const m of MAPCFG.mares || []) d = Math.min(d, Math.hypot(m[0] - h.x, m[1] - h.z) - m[2]);
   vers(nappes.eau.g.gain, clamp(1 - d / 13, 0, 1) * 0.09 * (0.8 + 0.2 * Math.sin(time * 3.1)));
-  if ((CH.insT = (CH.insT || 3) - dt) <= 0) { CH.insT = (currentMap === 'marais' ? 2 : 6) * var_(0.6); if (!CH.silence && WX.id === 'clair') snd('insecte', h.x + alea() * 8 - 4, h.z + alea() * 8 - 4, 1); }
+  stepSonores(dt, h);
   // présence : de temps en temps, une bête paisible souffle près de toi ou appelle au loin
   if ((CH.presT = (CH.presT || 4) - dt) <= 0) {
     CH.presT = 6 * var_(0.6); const L = units.filter(u => u.b && u.alive && !u.capt && paisible(u.b));
@@ -186,7 +186,8 @@ function babil(t, v, qui, txt) {
   if (qui === 'damien') noise(fin, 0.28, v * 0.22, 'bandpass', 700, 2800, null, 0.12, 3);
   if (qui === 'guylain' && /bwarh/i.test(txt)) SND.bwarh(fin, v);
 }
-function parole(qui, txt) { SND.parole = (t, v) => babil(t, v, qui, txt); snd('parole', undefined, undefined, 0.75); }
+function parole(qui, txt, g) { SND.parole = (t, v) => babil(t, v, qui, txt); QUI_PARLE = qui; snd('parole', g ? g.x : undefined, g ? g.z : undefined, 1); } // g : la personne, quand on l'entend de l'endroit où elle est
+let QUI_PARLE = 'guylain';
 
 // ---- Sonothèque : pour écouter chaque son et dire ce qui ne va pas ----
 function showSons(retour, espece = 'trex') {

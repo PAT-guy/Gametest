@@ -5,8 +5,8 @@ let SAVE = SAVE0(), saveOk = true;
 function mergeSave(o) { const s = SAVE0(); for (const k in s) if (o && o[k] !== undefined && o[k] !== null) s[k] = typeof s[k] === 'object' && s[k] && !Array.isArray(s[k]) ? Object.assign(s[k], o[k]) : o[k]; return s; }
 try { SAVE = mergeSave(JSON.parse(localStorage.getItem(SAVE_KEY) || 'null')); } catch (e) { saveOk = false; }
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); saveOk = true; } catch (e) { saveOk = false; } }
-const OPT = Object.assign({ autoAbil: true, numbers: false, reinf: true, bars: true, fps: false, qual: 'auto', aff: -1, infos: -1, repliques: true, mots: true, fx: 0.7, mus: 0.4, pix: 2 }, SAVE.opt);
-SAVE.opt = OPT; VOL.fx = OPT.fx; VOL.mus = OPT.mus; setPixel(OPT.pix);
+const OPT = Object.assign({ autoAbil: true, numbers: false, reinf: true, bars: true, fps: false, qual: 'auto', aff: -1, infos: -1, repliques: true, mots: true, fx: 0.7, mus: 0.4, pix: 2, amb: SAVE.opt && SAVE.opt.fx !== undefined ? SAVE.opt.fx : 0.7, voix: SAVE.opt && SAVE.opt.fx !== undefined ? SAVE.opt.fx : 0.7, silen: false }, SAVE.opt);
+SAVE.opt = OPT; VOL.fx = OPT.fx; VOL.mus = OPT.mus; VOL.amb = OPT.amb; VOL.voix = OPT.voix; setPixel(OPT.pix);
 
 // ================= Succès =================
 const ACH = {
