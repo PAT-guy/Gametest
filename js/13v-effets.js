@@ -1,6 +1,6 @@
 // ================= Effets de la chasse : eau, vent dans la végétation, yeux dans la nuit =================
 // Rien ici ne touche aux règles. En bataille vue de haut, tout reste immobile (FX.on = 0).
-const FX = { on: { value: 0 }, t: { value: 0 }, vent: { value: new THREE.Vector2(1, 0) }, force: { value: 1 }, pluie: { value: 0 },
+const FX = { on: { value: 0 }, t: { value: 0 }, vent: { value: new THREE.Vector2(1, 0) }, force: { value: 1 }, pluie: { value: 0 }, lave: { value: 0 },
   moi: { value: new THREE.Vector3(0, 0, 0) }, pas: { value: 0 }, fond: { value: null }, taille: { value: 93 } };
 
 // ---- L'eau : vaguelettes, écume au bord, ronds sous les pas et sous la pluie ----
@@ -12,12 +12,17 @@ function peintFond() { // hauteur du sol sur une texture, pour savoir où finit 
   FX.fond.value = t; FX.taille.value = GN;
 }
 waterMesh.material.onBeforeCompile = s => {
-  Object.assign(s.uniforms, { fxOn: FX.on, fxT: FX.t, fxPluie: FX.pluie, fxMoi: FX.moi, fxPas: FX.pas, fxFond: FX.fond, fxTaille: FX.taille });
+  Object.assign(s.uniforms, { fxOn: FX.on, fxT: FX.t, fxPluie: FX.pluie, fxMoi: FX.moi, fxPas: FX.pas, fxFond: FX.fond, fxTaille: FX.taille, fxLave: FX.lave });
   s.vertexShader = 'varying vec3 vMonde;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMonde = (modelMatrix * vec4(position, 1.0)).xyz;');
-  s.fragmentShader = `varying vec3 vMonde; uniform float fxOn, fxT, fxPluie, fxPas, fxTaille; uniform vec3 fxMoi; uniform sampler2D fxFond;
+  s.fragmentShader = `varying vec3 vMonde; uniform float fxOn, fxT, fxPluie, fxPas, fxTaille, fxLave; uniform vec3 fxMoi; uniform sampler2D fxFond;
     float fxAlea(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.55); }
   ` + s.fragmentShader.replace('#include <fog_fragment>', `
-    if (fxOn > 0.5) {
+    if (fxLave > 0.5) { // lave : croûte sombre fendue d'orange
+      vec2 q = vMonde.xz * 0.55 + vec2(fxT * 0.05, 0.0);
+      float n = sin(q.x * 2.1 + sin(q.y * 1.7 + fxT * 0.12)) * sin(q.y * 2.6 + sin(q.x * 1.3 - fxT * 0.1)) + 0.35 * sin(q.x * 6.0 + q.y * 5.0);
+      float f = 1.0 - smoothstep(0.05, 0.32, abs(n));
+      gl_FragColor.rgb = mix(vec3(0.13, 0.05, 0.05), mix(vec3(0.85, 0.2, 0.04), vec3(1.0, 0.72, 0.2), f * (0.75 + 0.25 * sin(fxT * 1.5 + q.x))), max(f, 0.18));
+    } else if (fxOn > 0.5) {
       vec2 w = vMonde.xz;
       float fond = texture2D(fxFond, (w + (fxTaille - 1.0) * 0.5 + 0.5) / fxTaille).r * 6.0 - 3.0; // sol sous l'eau, négatif
       float creux = clamp(-fond / 1.6, 0.0, 1.0);

@@ -1,7 +1,7 @@
 // ================= Terrain =================
 // Tout repose sur une grille de hauteurs H (93 x 93 points espacés de 1 m, plus grande à la chasse).
 // Cartes écrites, cartes générées et cartes de l'éditeur remplissent la même grille.
-const WATER_Y = -0.75;
+const EAU0 = -0.75; let WATER_Y = EAU0; // le niveau ne bouge qu'à la chasse : marées et crues
 let MAP = 46, GN = MAP * 2 + 1; // MAP : demi-côté du monde, changé seulement par tailleMonde()
 let H = new Float32Array(GN * GN);
 const COL_VERTE = { a: '#3e6b2f', b: '#5a8a3a', c: '#7fae48', sand: '#b8814e', mud: '#5d3b2a' };
@@ -103,7 +103,7 @@ function paintTerrain() {
     pos.setY(i, y);
     const n = Math.sin(x * 0.7) * Math.cos(z * 0.6) + Math.sin(x * 0.23 + z * 0.31);
     let c = n > 0.6 ? C.c : n > -0.4 ? C.b : C.a;
-    if (y < -0.2) c = C.sand;
+    if (y < (MAPCFG.plage ? 0.5 + n * 0.12 : -0.2)) c = C.sand;
     if (y < -0.9) c = C.mud;
     const s = Math.abs(H[gi(Math.min(GN - 1, ix + 1), iz)] - H[gi(Math.max(0, ix - 1), iz)]) + Math.abs(H[gi(ix, Math.min(GN - 1, iz + 1))] - H[gi(ix, Math.max(0, iz - 1))]);
     if (s > 2.4) c = rock;

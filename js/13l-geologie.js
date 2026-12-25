@@ -200,7 +200,7 @@ function habilleFlore(id) { // appelé après la pose du décor, avant le regrou
     const L = [[], [], [], []], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3(); for (let i = 0, k = 0; i < n * 30 && k < n; i++) { const x = rnd(-MAP + 4, MAP - 4), z = rnd(-MAP + 4, MAP - 4), h = groundY(x, z); if (!ok(h) || bridgeAt(x, z)) continue; k++; L[(x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)].push(M.compose(V.set(x, y === undefined ? h : y, z), Q.setFromAxisAngle(HAUT, rnd(6)), S.setScalar(rnd(0.7, 1.2))).clone()); }
     for (const l of L) if (l.length) { const im = new THREE.InstancedMesh(geo, flatMat, l.length); l.forEach((m, i) => im.setMatrixAt(i, m)); im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); scenery.push(im); }
   };
-  const k = MAP > 60 ? 1 : 0.3; if (id !== 'canyon') seme(geoPlante.tPrele, Math.round((id === 'marais' ? 190 : 130) * k), h => h > WATER_Y - 0.3 && h < WATER_Y + 0.15);
+  const k = MAP > 60 ? 1 : 0.3; if (id !== 'canyon' && id !== 'cote' && id !== 'volcan') seme(geoPlante.tPrele, Math.round((id === 'marais' ? 190 : 130) * k), h => h > WATER_Y - 0.3 && h < WATER_Y + 0.15);
   if (id === 'marais' || id === 'vallee' || id === 'meandres') seme(geoPlante.nenuphar, Math.round((id === 'marais' ? 170 : 45) * k), h => h < WATER_Y - 0.35, WATER_Y + 0.04);
 }
 SAYNETES.push(

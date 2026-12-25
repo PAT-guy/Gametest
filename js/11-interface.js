@@ -53,7 +53,7 @@ function applyMap(c) {
 // ---- Bataille libre ----
 const SK = { player: 'hunters', enemy: 'dinos', map: 'vallee', mode: 'point', weather: 'clair', diff: 'normal', events: 'oui', seed: 1 + Math.floor(rnd(9999)) };
 function showSkirmish() {
-  const maps = Object.entries(MAPS).map(([k, m]) => [k, m.name, m.desc]).concat([['alea', 'Générée', 'Une carte neuve à partir d\'un numéro']], SAVE.maps.map((m, i) => m ? ['perso' + i, m.n, 'Ta carte'] : null).filter(Boolean));
+  const maps = Object.entries(MAPS).filter(e => !e[1].chasse).map(([k, m]) => [k, m.name, m.desc]).concat([['alea', 'Générée', 'Une carte neuve à partir d\'un numéro']], SAVE.maps.map((m, i) => m ? ['perso' + i, m.n, 'Ta carte'] : null).filter(Boolean));
   const m = MAPS[SK.map];
   show('libre', `<h2>Commander</h2><div class="rang"><button class="pxb" id="lCamp">Campagne${SAVE.camp && !SAVE.camp.over ? ' (tour ' + SAVE.camp.turn + ')' : ''}</button><button class="pxb" id="lDefi">Défi du jour</button><button class="pxb${SAVE.tuto || SAVE.stats.games ? '' : ' neuf'}" id="lTuto">Apprendre</button></div><h2>Bataille libre</h2><div class="duo"><div>
     <h3>Ton camp</h3>${opts('player', [['hunters', 'Chasseurs'], ['dinos', 'Dinosaures']], SK.player)}

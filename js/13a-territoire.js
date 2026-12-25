@@ -34,7 +34,7 @@ function regroupeDecor() {
   for (const L of [trees, rocks]) for (const t of L) { if (!t.m || t.inst) continue; t.m.updateMatrix(); scene.remove(t.m); const g = t.m.geometry, k = g.id + '_' + Math.floor(t.x / cote) + '_' + Math.floor(t.z / cote); if (!G.has(k)) G.set(k, { g, L: [] }); G.get(k).L.push(t); }
   for (const { g, L } of G.values()) { const im = new THREE.InstancedMesh(g, L[0].m.material, L.length); L.forEach((t, i) => { im.setMatrixAt(i, t.m.matrix); t.inst = { im, i }; }); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); scenery.push(im); }
 }
-function monteTerritoire(reg) { if (reg.taille === 'courte') applyMap({ map: reg.carte }); else { buildMap(grandeCarte(reg.carte)); currentMap = reg.carte; mapReady = false; } }
+function monteTerritoire(reg) { if (reg.taille === 'courte' && !MAPS[reg.carte].chasse) applyMap({ map: reg.carte }); else { buildMap(grandeCarte(reg.carte)); currentMap = reg.carte; mapReady = false; } }
 
 // ---- Lieux ----
 const LIEUX = {
