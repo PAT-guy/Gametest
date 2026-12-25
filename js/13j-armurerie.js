@@ -48,7 +48,7 @@ const ARMURERIE = {
     slug: { nom: 'Balle unique', pour: ['pompe'], prix: 500, d: 'Un seul gros lingot de plomb. Porte à cinquante mètres et cherche le cœur.', x: { dmg: 5.4, pen: 2.4, disp: 0.6, vise: 0.12, portee: 1.9 }, s: { plombs: 1 } },
     lames: { nom: 'Lames fixes', pour: ['arbalete'], d: 'Trois lames larges : la plaie ne se referme pas.' },
     perce: { nom: 'Pointe de bodkin', pour: ['arbalete'], prix: 400, d: 'Une pointe pleine, comme contre les armures. Elle traverse la cuirasse, mais fait peu saigner.', x: { pen: 1.8, sang: 0.55, dmg: 0.9 }, s: { perce: true } },
-    seda: { nom: 'Dose normale', pour: ['aiguille'], d: 'Le mélange d\'Inès, sans surprise.' },
+    seda: { nom: 'Dose normale', pour: ['aiguille'], d: 'Le mélange de Jonah, sans surprise.' },
     fort: { nom: 'Dose forte', pour: ['aiguille'], prix: 500, d: 'Moitié plus de sédatif, moitié moins de fléchettes.', x: { dose: 1.5, res: 0.5 } },
   } },
   opt: { nom: 'Optique', L: {

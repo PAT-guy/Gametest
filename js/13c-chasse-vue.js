@@ -171,7 +171,9 @@ document.addEventListener('pointerlockchange', () => { const v = document.pointe
 document.addEventListener('pointerlockerror', () => { libre = true; });
 function tourne(dx, dy) { const k = 0.0023 * fovNow / 62 * (OPT.sens || 1); CH.yaw = angle(CH.yaw - dx * k); CH.pitch = clamp(CH.pitch - dy * k * (OPT.inv ? -1 : 1), -1.25, 1.25); }
 addEventListener('mousemove', e => { if (enJeu() && CH.h.alive && (verrou || libre) && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) tourne(e.movementX, e.movementY); }); // au delà de 400 : saut parasite du navigateur
-cvs.addEventListener('mousedown', e => { if (!enJeu()) return; if (!verrou) verrouille(); if (e.button === 0) gachette = coupDu = true; if (e.button === 2) CH.vise = true; });
+let toucheT = -1e9; // après un toucher, le navigateur envoie un faux clic : il ne doit pas tirer
+cvs.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') toucheT = performance.now(); }); cvs.addEventListener('touchend', e => { toucheT = performance.now(); if (enJeu() && e.cancelable) e.preventDefault(); });
+cvs.addEventListener('mousedown', e => { if (!enJeu() || performance.now() - toucheT < 900) return; if (!verrou) verrouille(); if (e.button === 0) gachette = coupDu = true; if (e.button === 2) CH.vise = true; });
 addEventListener('mouseup', e => { if (e.button === 0) gachette = false; if (e.button === 2 && CH) CH.vise = false; });
 addEventListener('keyup', e => cht.delete(e.code)); addEventListener('blur', () => { cht.clear(); gachette = false; if (enJeu()) pauseChasse(true); });
 function commande(c) {

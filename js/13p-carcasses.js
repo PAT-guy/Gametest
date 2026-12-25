@@ -2,12 +2,12 @@
 // Une bête abattue reste au sol. Ce qu'elle vaut dépend du tir : où, avec quoi, combien de fois, et depuis quand.
 const SAC_GIBIER = 6;
 const PARTS = {
-  viande: { nom: 'Viande', verbe: 'Lever la viande', t: 8, k: 0.5, chez: 'mathilde' },
+  viande: { nom: 'Viande', verbe: 'Lever la viande', t: 8, k: 0.5, chez: 'adrien' },
   peau: { nom: 'Peau', verbe: 'Dépouiller', t: 10, k: 0.4, chez: 'damien' },
   trophee: { nom: 'Trophée', verbe: 'Prendre le trophée', t: 5, k: 0.6, chez: 'paulin' },
   entiere: { nom: 'Bête entière', verbe: 'La charger entière', t: 3, k: 1.8, chez: 'jonah' }
 };
-const MOT_VENTE = { mathilde: ['Ça nourrira le port. Essuie tes bottes.', 'Pesée faite. Je ne négocie pas avec quelqu’un qui saigne sur mon bureau.'], damien: ['Belle peau. Enfin, ce qu’il en reste.', 'Les trous, c’est pour l’aération ?'], paulin: ['Celui-là, je le garde. Je veux dire, je le revends.', 'Une dent pareille, ça se raconte mieux que ça ne se vend.'], jonah: ['Entière ! Tu l’as portée tout seul, avec ce dos ?', 'Je prends tout. La recette, tu ne la sauras pas.'] };
+const MOT_VENTE = { adrien: ['Ça nourrira le port. Et ça s’accompagne d’un rouge.', 'Pesée faite. Je ne négocie pas avec quelqu’un qui saigne sur mon tonneau.'], damien: ['Belle peau. Enfin, ce qu’il en reste.', 'Les trous, c’est pour l’aération ?'], paulin: ['Celui-là, je le garde. Je veux dire, je le revends.', 'Une dent pareille, ça se raconte mieux que ça ne se vend.'], jonah: ['Entière ! Tu l’as portée tout seul, avec ce dos ?', 'Je prends tout. La recette, tu ne la sauras pas.'] };
 const gibier = () => SAVE.chasse.gibier || (SAVE.chasse.gibier = []);
 const trophee = t => /raptor|rex|allo|spino|dilopho|carno/.test(t) ? 'dents et griffes' : /tricera|pachy|parasaur|ankylo|stego/.test(t) ? 'cornes et plaques' : 'crâne';
 const petite = u => u.def.radius <= 0.9;
@@ -75,7 +75,7 @@ function vendsGibier(i) { // i absent : tout
 }
 function ongletGibier() {
   const L = gibier();
-  return `<p class="solde">La chambre froide. <b class="or">${armu().pts} points</b> en poche.</p><p class="dim">Mathilde prend la viande, Damien les peaux, Paulin les trophées, Jonah les bêtes entières. Le prix suit l’état : un seul tir bien placé rapporte le plus.</p>${motGibier ? dialogue(motGibier) : ''}
+  return `<p class="solde">La chambre froide. <b class="or">${armu().pts} points</b> en poche.</p><p class="dim">Adrien prend la viande, Damien les peaux, Paulin les trophées, Jonah les bêtes entières. Le prix suit l’état : un seul tir bien placé rapporte le plus.</p>${motGibier ? dialogue(motGibier) : ''}
     ${L.length ? `<table class="etat">${L.map((g, i) => `<tr><td>${nomGibier(g)}</td><td class="dim">${qualite(g.q)}</td><td><button class="pxb mini" id="gv_${i}" aria-label="Vendre ${nomGibier(g)}">${prixGibier(g)}</button></td></tr>`).join('')}</table><div class="achat"><button class="pxb go" id="gTout">Tout vendre, ${L.reduce((s, g) => s + prixGibier(g), 0)} points</button></div>`
       : '<p class="dim">Rien au frais. En chasse, approche d’une bête abattue pour l’examiner.</p>'}`;
 }

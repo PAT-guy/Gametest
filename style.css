@@ -248,3 +248,12 @@ img.mineral { width: 72px; height: 72px; flex: none; } .fiche { display: flex; g
 #chPlus .pxb { font-size: 12px; padding: 4px; }
 #astuceEcran { position: fixed; left: 8px; right: 8px; bottom: calc(6px + env(safe-area-inset-bottom)); z-index: 60; margin: 0; padding: 6px 10px; font-size: 12px; text-align: center; color: #fbf3d9; background: rgba(26,28,44,.92); pointer-events: none; }
 .achasse #astuceEcran, body:has(#page .corps) #astuceEcran { display: none; }
+/* ---- Au doigt : dialogue et bouton d'interaction remontés sous la boussole, et plus petits ---- */
+@media (pointer: coarse) {
+  .achasse #msg { top: 72px; left: 43%; max-width: min(300px, 66vw); font-size: 11px; line-height: 1.25; padding: 4px 8px; border-left-width: 3px; }
+  .achasse #chInvite { top: 190px; bottom: auto; left: 50%; max-width: 62vw; font-size: 11px; padding: 5px 9px; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .achasse #msg { top: 44px; left: 50%; max-width: min(360px, 42vw); }
+  .achasse #chInvite { top: 94px; max-width: 34vw; }
+}

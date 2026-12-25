@@ -91,17 +91,17 @@ const QGEO = [ // questions de terrain, posées quand le reste est connu
   ['Quel fossile date le mieux une couche ?', ['Une espèce brève et répandue partout', 'Une espèce très ancienne', 'Une espèce rare et locale'], 'C\'est la définition d\'un bon fossile stratigraphique. Les ammonites font ça très bien.'],
   ['La boussole donne une couche orientée nord-sud. Vers où peut-elle plonger ?', ['L\'est ou l\'ouest', 'Le nord ou le sud', 'N\'importe où'], 'Le pendage est toujours perpendiculaire à la direction.'],
   ['Des fentes de dessiccation dans une argile fossile indiquent...', ['une mise à l\'air', 'un séisme', 'un fond marin profond'], 'La boue a séché au soleil. Les fentes sont plus larges vers le haut, ce qui donne aussi le sens de la série.'],
-  ['Entre une argile et un granite, lequel est une roche sédimentaire ?', ['L\'argile', 'Le granite', 'Aucun des deux'], 'Question ajoutée au carnet à la demande de Mathilde, pour Damien.'],
+  ['Entre une argile et un granite, lequel est une roche sédimentaire ?', ['L\'argile', 'Le granite', 'Aucun des deux'], 'Question ajoutée au carnet à la demande d\'Adrien, pour Damien.'],
 ];
 const DISPUTES = [
   [['damien', 'C\'est du granite.'], ['paulin', 'Damien, il y a un coquillage dedans.'], ['damien', 'Un coquillage breton, alors.']],
   [['guylain', 'Bwarhh ! Une coupe ! Poussez-vous, je sors la loupe !'], ['jonah', 'C\'est une loupe pour enfants. Il y a une coccinelle sur le manche.'], ['guylain', 'Deux euros chez Action ! Et la coccinelle est à l\'échelle !']],
   [['damien', 'Granite.'], ['lucas', '... Non.'], ['damien', 'Il parle une fois par semaine, et c\'est pour ça.']],
-  [['paulin', 'Je la date au whisky près.'], ['mathilde', 'Ce qui veut dire ?'], ['paulin', 'Douze ans d\'âge, minimum.']],
+  [['paulin', 'Je la date au whisky près.'], ['adrien', 'Ce qui veut dire ?'], ['paulin', 'Douze ans d\'âge, minimum.']],
   [['jonah', 'Les géologues lèchent les cailloux. Et c\'est moi qu\'on surveille à table.'], ['guylain', 'C\'est pour reconnaître l\'argile ! Ça colle à la langue !'], ['jonah', 'La voisine aussi, et je n\'ai pas de diplôme.']],
-  [['vauquelin', 'Elle penche, votre roche. C\'est du laisser-aller.'], ['ines', 'C\'est un pendage.'], ['vauquelin', 'De mon temps, les couches se tenaient droites.']],
+  [['vauquelin', 'Elle penche, votre roche. C\'est du laisser-aller.'], ['paulin', 'C\'est un pendage.'], ['vauquelin', 'De mon temps, les couches se tenaient droites.']],
   [['damien', 'Chez nous, c\'est du granite.'], ['guylain', 'On est pas chez vous.'], ['damien', 'Ça viendra.']],
-  [['mathilde', 'Tout le port a fait géologie, et personne ne sait déboucher un évier.'], ['lucas', '... C\'est un karst.'], ['paulin', 'Il a raison, l\'eau finit toujours par ressortir chez le voisin.']],
+  [['adrien', 'Tout le port a fait géologie, et personne ne sait déboucher un évier.'], ['lucas', '... C\'est un karst.'], ['paulin', 'Il a raison, l\'eau finit toujours par ressortir chez le voisin.']],
 ];
 function questionGeo(K) { // d'abord la roche, puis le milieu, puis ce que la coupe montre
   const G = GEO[K.carte], S = carnetGeo()[K.carte], bras = x => x > 0 ? 'La droite' : 'La gauche', L = [];
@@ -151,7 +151,7 @@ const FLORE = {
   ginkgo: { nom: 'Ginkgo', t: 'Feuilles en éventail. Il a survécu aux dinosaures, à la crise et aux trottoirs de Paris.' },
   cycas: { nom: 'Cycas', t: 'Un ananas qui se prend pour un palmier. Toxique. Jonah a vérifié deux fois.' },
   fougere: { nom: 'Fougère arborescente', t: 'Un tronc de racines, une couronne de frondes. Elle veut de l\'eau : si tu en vois, la rivière est proche.' },
-  cypres: { nom: 'Cyprès chauve', t: 'Tronc évasé, pieds dans la vase. Il perd ses aiguilles en hiver, d\'où le nom. Barnabé se sent visé.' },
+  cypres: { nom: 'Cyprès chauve', t: 'Tronc évasé, pieds dans la vase. Il perd ses aiguilles en hiver, d\'où le nom. Vauquelin se sent visé.' },
   conifere: { nom: 'Conifère', t: 'Le fond de forêt de l\'époque. Damien l\'appelle « sapin », et c\'est faux, mais il est content.' },
   prele: { nom: 'Prêle', t: 'Des tiges creuses, à segments, au bord de l\'eau. Pleines de silice : elles servaient à récurer les casseroles.' },
 };
@@ -196,8 +196,8 @@ function habilleFlore(id) { // appelé après la pose du décor, avant le regrou
   if (id === 'marais' || id === 'vallee' || id === 'meandres') seme(geoPlante.nenuphar, Math.round((id === 'marais' ? 170 : 45) * k), h => h < WATER_Y - 0.35, WATER_Y + 0.04);
 }
 SAYNETES.push(
-  [['guylain', 'Bwarhh ! On a tous fait géologie, ici, et on vit au milieu des fossiles vivants !'], ['jonah', 'C\'est la première fois que le diplôme sert.'], ['mathilde', 'Et la dernière, au rythme où vous l\'arrosez.']],
-  [['damien', 'Le granite, ça, c\'est une roche. Le reste, c\'est de la boue avec de l\'ambition.'], ['ines', 'Tu viens de décrire Vauquelin.']],
+  [['guylain', 'Bwarhh ! On a tous fait géologie, ici, et on vit au milieu des fossiles vivants !'], ['jonah', 'C\'est la première fois que le diplôme sert.'], ['adrien', 'Et la dernière, au rythme où vous l\'arrosez.']],
+  [['damien', 'Le granite, ça, c\'est une roche. Le reste, c\'est de la boue avec de l\'ambition.'], ['jonah', 'Tu viens de décrire Vauquelin.']],
   [['paulin', 'Un compsognathus et un tyrannosaure sur la même île. Il y a quatre-vingts millions d\'années entre les deux.'], ['guylain', 'Et Damien et le savon ?'], ['paulin', 'Pareil. Ils ne se sont jamais croisés.']],
   [['lucas', '... Belle discordance.'], ['jonah', 'La roche ?'], ['lucas', 'Non. Damien et Paulin qui chantent.']],
 );

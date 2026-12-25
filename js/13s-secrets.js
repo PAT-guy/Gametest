@@ -1,12 +1,8 @@
 // ================= Rencontres cachées : Elly Clutch, tatie Mireille et Larry =================
 // Aucun repère sur la boussole : on tombe dessus en explorant un territoire vaste, pas à chaque sortie.
 const SECRETS = {
-  elly: { nom: 'Elly Clutch', o: { skin: 0xf4d3b0, hair: 0xc4452e, long: true, hatK: 'aucun', hat: 0x1a1c2c, big: 0.94, femme: true, coiffure: 'longue', jupe: 0xf2c14e, vest: 0xf2c14e, shirt: 0xf4d3b0, pants: 0x23262f, gun: 'rien', plus(part, M, b, h) { // robe d'été, capeline et lunettes de soleil
-      const paille = M(0xead09a), N = M(0x23262f), r = M(0xc4452e);
-      part(new THREE.CylinderGeometry(0.44, 0.46, 0.035, 12), paille, 0, 0.43, -0.03, h).rotation.x = -0.12; part(new THREE.CylinderGeometry(0.19, 0.22, 0.16, 10), paille, 0, 0.5, -0.04, h); part(new THREE.CylinderGeometry(0.225, 0.228, 0.045, 10), r, 0, 0.455, -0.04, h);
-      [-0.09, 0.09].forEach(x => part(Box(0.11, 0.085, 0.02), N, x, 0.24, 0.215, h)); part(Box(0.07, 0.022, 0.02), N, 0, 0.26, 0.215, h);
-      [[-0.22, 0.7, 0.3], [0.16, 0.62, 0.34], [0.02, 0.84, 0.27], [-0.1, 0.54, 0.35]].forEach(([x, y, z]) => part(Box(0.055, 0.055, 0.03), M(0xfbf3d9), x, y, z, b)); } }, voix: [262, 0.09, 1, 'triangle'],
-    mots: ['Enfin un homme. Enfin, un chasseur. On fera avec.', 'Tu as un très joli fusil. Le reste n\'est pas mal non plus.', 'Je les aime costauds, drôles et lavés. Tu en coches un.', 'Damien est passé. Je lui ai dit : essuie-toi d\'abord.', 'J\'ai mangé trois cœurs cette semaine. Le tien, je le garde pour dimanche.', 'Ne pars pas déjà. Bon, pars. Je regarde.'] },
+  elly: { nom: 'Elly Clutch', voix: null,
+    mots: ['Enfin un homme. Enfin, un chasseur. On fera avec.', 'Tu as un très joli fusil. Le reste n\'est pas mal non plus.', 'Je les aime costauds, drôles et lavés. Tu en coches un.', 'Damien est passé. Je lui ai dit : essuie-toi d\'abord.', 'J\'ai mangé trois cœurs cette semaine. Le tien, je le garde pour dimanche.', 'Ne pars pas déjà. Bon, pars. Je regarde.', 'Disparue, moi ? Je prenais l\'air. N\'en parle à personne.'] },
   mireille: { nom: 'Tatie Mireille', o: { skin: 0xe0b07a, hair: 0xd8c9a3, hatK: 'aucun', hat: 0x1a1c2c, face: 'lunettes', big: 1.04, femme: true, coiffure: 'chignon', jupe: 0xc4452e, levres: 0xa8324a, vest: 0xc4452e, shirt: 0xf4e8c1, pants: 0x4a3a5a, gun: 'tarte', plus(part, M, b, h) { // tenue de Noël : bonnet, col et bas de robe en fourrure, ceinture noire
       const blanc = M(0xfbf3d9), rouge = M(0xc4452e), v = M(0x3e6b2f);
       part(new THREE.CylinderGeometry(0.235, 0.24, 0.09, 10), blanc, 0, 0.45, -0.01, h); part(new THREE.ConeGeometry(0.21, 0.4, 8), rouge, 0.05, 0.68, -0.04, h).rotation.z = -0.45; part(Sph(0.07), blanc, 0.2, 0.83, -0.04, h);
@@ -17,7 +13,7 @@ const SECRETS = {
   larry: { nom: 'Larry', voix: null,
     mots: ['Bêêê. (Larry boite en rond. Il dit qu\'avec du foin et de la pierre, il peut servir au développement. Reviens lui parler.)', 'Bêê... (Il regarde derrière toi. Aucun brun à moto en vue. Il respire.)', 'BÊÊÊ ! (Quelqu\'un a dit « guitare ».)', 'Bêê. (Il gratte le sol. Avec du foin et de la pierre, il peut servir au développement.)', 'Bêê. (Quarante fois le même accord, toute une nuit. Larry n\'a jamais demandé de rappel.)', 'Bêêê. (Il te confie que Lucas n\'a même pas klaxonné.)'] },
 };
-for (const k of ['elly', 'mireille']) DEFS['p_' + k] = { key: 'p_' + k, team: 'hunters', label: SECRETS[k].nom, cost: 0, desc: '', build: () => buildHunter(Object.assign({ gunLen: 1, gunW: 0.09, sleeve: true, vivant: true }, SECRETS[k].o)), hp: 1, speed: 0, range: 0, damage: 0, cooldown: 99, radius: 0.45, passive: true };
+for (const k of ['mireille']) DEFS['p_' + k] = { key: 'p_' + k, team: 'hunters', label: SECRETS[k].nom, cost: 0, desc: '', build: () => buildHunter(Object.assign({ gunLen: 1, gunW: 0.09, sleeve: true, vivant: true }, SECRETS[k].o)), hp: 1, speed: 0, range: 0, damage: 0, cooldown: 99, radius: 0.45, passive: true };
 for (const k in SECRETS) if (SECRETS[k].voix) TIMBRES[k] = SECRETS[k].voix;
 SND.bele = (t, v) => { for (let i = 0; i < 5; i++) tone(t + i * 0.07, 0.09, v * 0.2, 'sawtooth', i % 2 ? 430 : 370, i % 2 ? 390 : 340); };
 

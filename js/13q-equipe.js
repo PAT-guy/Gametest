@@ -97,7 +97,7 @@ function lieCamp() {
 
 // ---- Le courrier : quelqu'un vient à moto chercher une bête, ton sac, ou t'apporte des balles ----
 const PART_COURRIER = 0.75, PART_SAC = 0.9, PRIX_RAVITO = 60, VMOTO = 11;
-const coursier = () => CH.ami && CH.ami.g.k === 'lucas' ? 'barnabe' : 'lucas';
+const coursier = () => CH.ami && CH.ami.g.k === 'lucas' ? 'guylain' : 'lucas';
 const aPrendre = u => examinable(u) && ['viande', 'peau', 'trophee'].some(p => !carcasse(u).pris[p]);
 const carcassesLibres = () => units.filter(aPrendre).sort((a, b) => hyp(a, CH.h) - hyp(b, CH.h)).slice(0, 4);
 function meshCourrier(k) {
@@ -114,7 +114,7 @@ function envoie(quoi, u) { // quoi : 'bete' (u), 'sac' ou 'ravito'
   const k = coursier(), g = CH.gens.find(g => g.k === k), C = CH.camp, K = CH.equipe.course = { k, quoi, u, x: C.x + 3, z: C.z + 3, etat: 'aller', t: 0, attente: 0, charge: [], m: null, g };
   if (g) { g.absent = true; if (g.m) g.m.visible = false; }
   if (!SIM) { K.m = meshCourrier(k); scene.add(K.m); campObj.push(K.m); placeCourrier(K, 0, 0); }
-  parle(k, k === 'barnabe' ? 'J\'arrive. Ne bouge pas trop.' : pick(['... J\'arrive.', '... Deux minutes. Garde-moi la place.']), 3.5); snd('moteur'); return true;
+  parle(k, k === 'guylain' ? 'Bwarhh, j\'arrive. Ne bouge pas trop.' : pick(['... J\'arrive.', '... Deux minutes. Garde-moi la place.']), 3.5); snd('moteur'); return true;
 }
 function placeCourrier(K, dx, dz) { if (!K.m) return; K.m.position.set(K.x, floorY(K.x, K.z), K.z); if (dx || dz) K.m.rotation.y = Math.atan2(dx, dz); }
 function roule(K, x, z, dt) { // va droit, en glissant autour des troncs et des rochers ; rend la distance restante
@@ -129,11 +129,11 @@ function charge(K) {
   if (K.quoi === 'sac') {
     const n = CH.gibier.length; K.charge = CH.gibier.splice(0).map(g => Object.assign(g, { com: PART_SAC })); CH.porte = false;
     parle(k, n ? 'C\'est chargé. Je ramène ça au frais.' : 'Sac vide. Je suis venu pour le paysage, donc.', 4);
-  } else if (K.quoi === 'ravito') { remplitArmes(); CH.soins = 2; h.hp = Math.min(h.maxHp, h.hp + 6); parle(k, 'Balles, bandages. Mathilde a compté chaque cartouche.', 4); snd('recharge'); }
+  } else if (K.quoi === 'ravito') { remplitArmes(); CH.soins = 2; h.hp = Math.min(h.maxHp, h.hp + 6); parle(k, 'Balles, bandages. Adrien a compté chaque cartouche.', 4); snd('recharge'); }
   else {
     const u = K.u, E = etatCarcasse(u); for (const p of ['viande', 'peau', 'trophee']) if (!E.c.pris[p]) { E.c.pris[p] = 1; K.charge.push({ type: u.type, part: p, q: E[p], com: PART_COURRIER }); }
     u.vide = true; if (u.mesh) u.mesh.visible = false; if (CH.depece && CH.depece.u === u) CH.depece = null;
-    parle(k, k === 'barnabe' ? 'Dépecée. Proprement, moi.' : '... C\'est dans la caisse. Il y en a sur la selle.', 4);
+    parle(k, k === 'guylain' ? 'Dépecée. Proprement, moi.' : '... C\'est dans la caisse. Il y en a sur la selle.', 4);
   }
   auRetour(K);
 }

@@ -91,8 +91,8 @@ const STAND = [
   [['jonah', 'Les kayoux, c\'est comme la cuisine : tout est dans la présentation.'], ['paulin', 'Tu as mis du persil sur ma célestine.'], ['jonah', 'Et elle s\'est vendue.']],
   [['guylain', 'Bwarhh ! Combien, la grosse là ?'], ['paulin', 'Guylain, c\'est le presse-papiers.'], ['guylain', 'Et il fait combien ?']],
   [['damien', 'Vous avez du granite ?'], ['jonah', 'Au fond, avec les invendus.'], ['damien', 'Le meilleur est toujours au fond. Slurp.']],
-  [['mathilde', 'Géode est une association à but non lucratif.'], ['jonah', 'Et on y arrive très bien.']],
-  [['ines', 'Vous vendez de la carnotite. À côté du buffet.'], ['paulin', 'Elle est dans une boîte.'], ['ines', 'C\'est la boîte à sucre, Paulin.']],
+  [['adrien', 'Géode est une association à but non lucratif.'], ['jonah', 'Et on y arrive très bien.']],
+  [['lucas', '... Vous vendez de la carnotite. À côté du buffet.'], ['paulin', 'Elle est dans une boîte.'], ['lucas', 'C\'est la boîte à sucre, Paulin.']],
   [['vauquelin', 'Ce cristal soigne-t-il les rhumatismes ?'], ['paulin', 'Non, commandant. C\'est du sulfate de calcium.'], ['jonah', 'Celui à quarante points, oui.']],
   [['lucas', '... Il est beau, celui-là.'], ['paulin', 'Il a dit une phrase entière. Je lui fais dix pour cent.']],
 ];
@@ -117,8 +117,8 @@ function lieGeode() {
   geode().sac.forEach((c, i) => on('kv_' + i, () => { vendsLot(acheteur, i); showChasse(); })); on('kTout', () => { vendsLot(acheteur); showChasse(); }); on('kMarch', () => { marchande(acheteur); snd('clic'); showChasse(); });
 }
 SAYNETES.push(
-  [['damien', 'Une AK, tu la trempes dans la vase, tu la sors, elle tire.'], ['mathilde', 'C\'est aussi ce que tu fais avec ton pain.'], ['damien', 'Et le pain, il tire pas. Donc AK.']],
+  [['damien', 'Une AK, tu la trempes dans la vase, tu la sors, elle tire.'], ['jonah', 'C\'est aussi ce que tu fais avec ton pain.'], ['damien', 'Et le pain, il tire pas. Donc AK.']],
   [['jonah', 'J\'ai vendu un caillou ramassé derrière la tente.'], ['paulin', 'À qui ?'], ['jonah', 'À toi, mardi.']],
   [['paulin', 'Géode, c\'est une association sérieuse.'], ['guylain', 'La dernière réunion, on a voté l\'apéro à l\'unanimité.'], ['paulin', 'Sérieusement.']],
-  [['mathilde', 'Une association de vente de cailloux. Vous vendez ce que la mer jette.'], ['jonah', 'La mer, elle, ne met pas d\'étiquette.']],
+  [['adrien', 'Une association de vente de cailloux. Vous vendez ce que la mer jette.'], ['jonah', 'La mer, elle, ne met pas d\'étiquette.']],
 );

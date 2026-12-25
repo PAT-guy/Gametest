@@ -93,8 +93,8 @@ function dessineBruits(cx, y) {
   const t = performance.now(); ecrits = ecrits.filter(e => e.t > t); const p = 10 * OPT.txt; ecrits.forEach((e, i) => { const a = angle(Math.atan2(e.x - CH.h.x, e.z - CH.h.z) - CH.yaw), s = Math.abs(a) < 0.5 ? '▲ ' + BRUITS[e.id] : Math.abs(a) > 2.5 ? '▼ ' + BRUITS[e.id] + ' derrière' : a > 0 ? '◄ ' + BRUITS[e.id] : BRUITS[e.id] + ' ►'; ox.font = `bold ${p}px monospace`; const w = ox.measureText(s).width + 10; ox.fillStyle = 'rgba(26,28,44,.9)'; ox.fillRect(cx - w / 2, y + i * (p + 6), w, p + 4); ox.fillStyle = '#fbf3d9'; ox.fillText(s, cx, y + i * (p + 6) + p); });
 }
 
-// ---- Première chasse, guidée par Barnabé : une consigne à la fois ----
-CONTRATS.apprendre = { nom: 'Première chasse', recit: true, risque: 'Facile', desc: 'Barnabé t\'apprend le métier.', cible: { gallimimus: 1 }, faune: { gallimimus: 2 } };
+// ---- Première chasse, guidée par Guylain : une consigne à la fois ----
+CONTRATS.apprendre = { nom: 'Première chasse', recit: true, risque: 'Facile', desc: 'Guylain t\'apprend le métier.', cible: { gallimimus: 1 }, faune: { gallimimus: 2 } };
 if (SAVE.guide === undefined) SAVE.guide = false;
 const visee = () => { let b = null; for (const u of units) if (u.b && u.alive && !u.capt && !u.juv && u.type === 'gallimimus' && (!b || hyp(u, CH.h) < hyp(b, CH.h))) b = u; return b; };
 const ETAPES = [
@@ -111,6 +111,6 @@ function tracePiste() { // une piste fraîche mène du joueur au gibier
 function lanceGuide() { rendReglages(); regLibre = Object.assign({}, REG); Object.assign(REG, { contrat: 'apprendre', arme: 'fusil', carte: 'vallee', meteo: 'clair', taille: 'courte', diff: 'facile', ami: 'aucun', vue: '1' }); demarreChasse(); }
 function initGuide() { $('guide').style.display = 'none'; $('chasse').classList.toggle('lecon', !!CH && CH.reg.contrat === 'apprendre'); if (!CH || CH.reg.contrat !== 'apprendre') return; CH.parleT = 1e9; CH.guide = { i: -1 }; $('msg').textContent = ''; etapeGuide(); }
 function etapeGuide() { const G = CH.guide; G.i++; G.x = CH.h.x; G.z = CH.h.z; const E = ETAPES[G.i]; if (E.debut) E.debut(); if (G.i) snd('ordre'); majGuide(); }
-function majGuide() { const G = CH.guide; pose1('guide', `${portrait('barnabe')}<div><b class="or">Barnabé · ${G.i + 1} sur ${ETAPES.length}</b><p>${ETAPES[G.i].t()}</p></div>`); $('guide').style.display = CH.carte || !CH.h.alive ? 'none' : 'flex'; }
+function majGuide() { const G = CH.guide; pose1('guide', `${portrait('guylain')}<div><b class="or">Guylain · ${G.i + 1} sur ${ETAPES.length}</b><p>${ETAPES[G.i].t()}</p></div>`); $('guide').style.display = CH.carte || !CH.h.alive ? 'none' : 'flex'; }
 function stepGuide() { const G = CH && CH.guide; if (!G) return; if (CH.mag + CH.res < 3) CH.res += 10; if (!CH.pause && ETAPES[G.i].ok(G)) etapeGuide(); else majGuide(); }
-function finGuide(r) { $('guide').style.display = 'none'; if (!CH.guide || !r.ok) return ''; SAVE.guide = true; save(); return dialogue([['barnabe', 'Tu sais marcher, te taire et rentrer. C\'est plus que la moitié de ceux que j\'ai enterrés. Va voir Mathilde, elle a du vrai travail.']]); }
+function finGuide(r) { $('guide').style.display = 'none'; if (!CH.guide || !r.ok) return ''; SAVE.guide = true; save(); return dialogue([['guylain', 'Tu sais marcher, te taire et rentrer. Bwarhh, c\'est plus que moi le premier jour. Va voir Adrien, il a du vrai travail. Votez bien.']]); }
