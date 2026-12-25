@@ -26,7 +26,7 @@ function derniereChasse() { // ce que lancerait le bouton du menu, ou rien
 }
 const _menuRep = showMenu; let conseil3 = null; // le conseil d'installation se range à la fin du menu au lieu de couvrir les boutons
 showMenu = function (...a) {
-  const r = _menuRep(...a); conseil3 = $('astuceEcran') || conseil3; if (conseil3) $('page').append(conseil3); const D = derniereChasse(), g = $('mGuide'); if (!D || !g) return r; const b = document.createElement('button'); b.className = 'pxb repart'; b.id = 'mRepart'; b.innerHTML = `<b>${D.t}</b><small>${esc(D.d)}</small>`; g.before(b); on('mRepart', D.f); return r;
+  const r = _menuRep(...a); conseil3 = $('astuceEcran') || conseil3; if (conseil3) $('page').append(conseil3); const D = derniereChasse(), g = document.querySelector('#page .principal'); if (!D || !g) return r; const b = document.createElement('button'); b.className = 'pxb repart'; b.id = 'mRepart'; b.innerHTML = `<b>${D.t}</b><small>${esc(D.d)}</small>`; g.prepend(b); if (!SAVE.guide && !SAVE.chasse.n) $('mFiches').before($('mGuide')); on('mRepart', D.f); return r;
 };
 
 // ---- Face à face : quand tu parles à quelqu'un, sa réponse s'affiche en bas, lisible, et un appui la ferme ----

@@ -346,3 +346,21 @@ body.bouge #chDoigt button { outline: 2px dashed #ffd35c; touch-action: none; }
 #page h1.titre { background: none; text-shadow: none; margin: 0 auto 6px; line-height: 0; } h1.titre img { width: min(100%, 750px); height: auto; image-rendering: pixelated; } @media (max-width: 720px) { h1.titre img { width: min(100%, 500px); } } @media (max-height: 480px) { h1.titre img { width: min(56%, 375px); } }
 .pxb.go .dim, .pxb.go .or { color: #1a1c2c; }
 @media (max-width: 720px) { .opt2 [data-g] .pxb { padding-left: 9px; padding-right: 9px; } }
+/* ---- Menu : cinq boutons, le reste sous « Autres » ---- */
+.principal { display: flex; flex-wrap: wrap; gap: 10px; } .principal .pxb { flex: 1 1 130px; min-height: 48px; } .principal .repart, .principal #mGuide { flex: 1 1 100%; }
+#autres { margin-top: 12px; border-top: 2px solid #3a3f5c; padding-top: 4px; } #autres .pxb { box-shadow: none; }
+.opt2.une { padding-bottom: 6px; }
+/* ---- Conseils ---- */
+#conseil { display: none; position: fixed; z-index: 5; left: 12px; top: 64px; width: 330px; box-sizing: border-box; padding: 10px 12px; background: rgba(26,28,44,.92); border: 2px solid #ffd35c; color: var(--creme); font: 14px/1.4 var(--txt); zoom: var(--ech); pointer-events: none; } .achasse.conseille #conseil { display: block; }
+.achasse.causerie #conseil { display: none; } #conseil p { margin: 3px 0 0; } #conseil .pxb { pointer-events: auto; margin-top: 8px; } .signe { display: inline-block; width: 1.4em; text-align: center; }
+#chPlus .pxb[hidden] { display: none; } #chPlus i { font-style: normal; color: #ffd35c; }
+@media (pointer: coarse) {
+  #conseil { left: calc(8px + env(safe-area-inset-left)); top: 150px; width: min(236px, 62vw); padding: 6px 9px; font-size: 11px; line-height: 1.3; border-width: 1px; background: rgba(26,28,44,.86); } #conseil .pxb { min-height: 34px; font-size: 11px; padding: 4px 12px; margin-top: 5px; }
+}
+@media (pointer: coarse) and (orientation: landscape) { #conseil { top: 52px; width: min(250px, 31vw); } }
+/* ---- Main gauche : tout l'écran de chasse en miroir ---- */
+.gaucher #chDoigt { position: fixed; inset: 0; transform: scaleX(-1); pointer-events: none; } .gaucher #chDoigt .pxb { pointer-events: auto; } .gaucher #chDoigt > .pxb { transform: scaleX(-1); } .gaucher #chPlus { transform: translate(-50%, -50%) scaleX(-1); pointer-events: none; }
+.gaucher #chasse #chVie, .gaucher #chasse #chBut { left: auto; right: calc(8px + env(safe-area-inset-right)); } .gaucher #conseil { left: auto; right: calc(8px + env(safe-area-inset-right)); }
+@media (orientation: portrait) { .gaucher #chasse #chArme { right: auto; left: calc(8px + env(safe-area-inset-left)); text-align: left; } .gaucher .lecon #guide { left: 84px; right: 8px; } }
+@media (orientation: landscape) { .gaucher #chasse #chArme { left: 60%; } }
+#conseil p.dim { font-size: inherit; }

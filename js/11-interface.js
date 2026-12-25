@@ -32,12 +32,15 @@ function showMenu() {
   if (!mapReady) { applyMap({ map: 'vallee' }); mapReady = true; }
   setWeather('clair'); autoArmy('hunters', 'player', 60); autoArmy('dinos', 'ai', 60);
   viewH = 36; camTarget.set(0, 0, 0); placeCamera();
-  const w = Object.keys(SAVE.ach).length;
+  const w = Object.keys(SAVE.ach).length, neuf = !SAVE.guide && !SAVE.chasse.n, guide = `<button class="pxb${neuf ? ' neuf' : ''}" id="mGuide">Apprendre à chasser</button>`;
   const porte = (id, t, d, L) => `<button class="porte" id="${id}"><span class="scene">${L.map(img).join('')}</span><b>${t}</b><small>${d}</small></button>`;
-  show('menu', `<h1 class="titre"><img src="logo.png" alt="Bataille de dinosaures"></h1><p class="accroche">Une île, six cents habitants, et des géologues qui auraient dû rester au bar. <span class="dim" id="mVersion">${VERSION}</span></p><div class="portes"><div>${porte('mChasse', 'Chasser', 'À pied, seul face aux dinosaures. Dix chapitres.', ['trex', 'p_guylain'])}<button class="pxb${SAVE.guide || SAVE.chasse.n ? '' : ' neuf'}" id="mGuide">Apprendre à chasser</button></div>
-    <div>${porte('mLibre', 'Commander', 'Compose une armée et mène la bataille vue d\'en haut.', ['p_vauquelin', 'triceratops'])}<div class="rang"><button class="pxb" id="mCamp">Campagne${SAVE.camp && !SAVE.camp.over ? ' (tour ' + SAVE.camp.turn + ')' : ''}</button><button class="pxb" id="mDefi">Défi du jour</button><button class="pxb${SAVE.tuto || SAVE.stats.games ? '' : ' neuf'}" id="mTuto">Apprendre</button></div></div></div>
-    <div class="rang outils"><button class="pxb" id="mOpt">Options</button><button class="pxb" id="mAvis">Donner mon avis</button><button class="pxb" id="mCred">Crédits</button><button class="pxb" id="mFiches">Fiches des unités</button><button class="pxb" id="mPalm">Palmarès (${w}/${Object.keys(ACH).length})</button><button class="pxb" id="mEdit">Éditeur de carte</button><button class="pxb" id="mSave">Sauvegarde</button></div>${saveOk ? '' : '<p class="mal">Ce navigateur refuse la sauvegarde : ta progression sera perdue à la fermeture.</p>'}`);
-  on('mLibre', showSkirmish); on('mChasse', () => showChasse()); on('mGuide', lanceGuide); on('mCamp', showCampaign); on('mDefi', showDaily); on('mTuto', startTuto); on('mFiches', () => showCodex()); on('mEdit', openEditor); on('mPalm', showPalmares); on('mOpt', () => showOptions()); $('mAvis').onclick = () => ouvreAvis(); $('mCred').onclick = () => ouvreCredits(); on('mSave', showSave);
+  show('menu', `<h1 class="titre"><img src="logo.png" alt="Bataille de dinosaures"></h1><p class="accroche">Une île, six cents habitants, et des géologues qui auraient dû rester au bar. <span class="dim" id="mVersion">${VERSION}</span></p><div class="portes"><div>${porte('mChasse', 'Chasser', 'À pied, seul face aux dinosaures. Dix chapitres.', ['trex', 'p_guylain'])}</div>
+    <div>${porte('mLibre', 'Commander', 'Mène la bataille vue d\'en haut : bataille libre, campagne, défi du jour.', ['p_vauquelin', 'triceratops'])}</div></div>
+    <div class="principal">${neuf ? guide : ''}<button class="pxb" id="mOpt">Options</button><button class="pxb" id="mAutres" aria-expanded="false" aria-controls="autres">Autres</button></div>
+    <div id="autres" hidden><h3>Bataille</h3><div class="rang"><button class="pxb" id="mCamp">Campagne${SAVE.camp && !SAVE.camp.over ? ' (tour ' + SAVE.camp.turn + ')' : ''}</button><button class="pxb" id="mDefi">Défi du jour</button><button class="pxb" id="mTuto">Apprendre à commander</button><button class="pxb" id="mEdit">Éditeur de carte</button></div>
+    <h3>Consulter</h3><div class="rang">${neuf ? '' : guide}<button class="pxb" id="mFiches">Fiches des unités</button><button class="pxb" id="mPalm">Palmarès (${w}/${Object.keys(ACH).length})</button></div>
+    <h3>Le jeu</h3><div class="rang"><button class="pxb" id="mSave">Sauvegarde</button><button class="pxb" id="mAvis">Donner mon avis</button><button class="pxb" id="mCred">Crédits</button></div></div>${saveOk ? '' : '<p class="mal">Ce navigateur refuse la sauvegarde : ta progression sera perdue à la fermeture.</p>'}`);
+  on('mAutres', () => { const a = $('autres'); a.hidden = !a.hidden; $('mAutres').setAttribute('aria-expanded', !a.hidden); $('mAutres').classList.toggle('on', !a.hidden); if (!a.hidden) a.scrollIntoView({ block: 'nearest' }); }); on('mLibre', showSkirmish); on('mChasse', () => showChasse()); on('mGuide', lanceGuide); on('mCamp', showCampaign); on('mDefi', showDaily); on('mTuto', startTuto); on('mFiches', () => showCodex()); on('mEdit', openEditor); on('mPalm', showPalmares); on('mOpt', () => showOptions()); $('mAvis').onclick = () => ouvreAvis(); $('mCred').onclick = () => ouvreCredits(); on('mSave', showSave);
 }
 let mapReady = false;
 function applyMap(c) {
@@ -51,7 +54,7 @@ const SK = { player: 'hunters', enemy: 'dinos', map: 'vallee', mode: 'point', we
 function showSkirmish() {
   const maps = Object.entries(MAPS).map(([k, m]) => [k, m.name, m.desc]).concat([['alea', 'Générée', 'Une carte neuve à partir d\'un numéro']], SAVE.maps.map((m, i) => m ? ['perso' + i, m.n, 'Ta carte'] : null).filter(Boolean));
   const m = MAPS[SK.map];
-  show('libre', `<h2>Bataille libre</h2><div class="duo"><div>
+  show('libre', `<h2>Commander</h2><div class="rang"><button class="pxb" id="lCamp">Campagne${SAVE.camp && !SAVE.camp.over ? ' (tour ' + SAVE.camp.turn + ')' : ''}</button><button class="pxb" id="lDefi">Défi du jour</button><button class="pxb${SAVE.tuto || SAVE.stats.games ? '' : ' neuf'}" id="lTuto">Apprendre</button></div><h2>Bataille libre</h2><div class="duo"><div>
     <h3>Ton camp</h3>${opts('player', [['hunters', 'Chasseurs'], ['dinos', 'Dinosaures']], SK.player)}
     <h3>Adversaire</h3>${opts('enemy', [['dinos', 'Dinosaures'], ['hunters', 'Chasseurs']], SK.enemy)}
     <h3>Carte</h3>${opts('map', maps, SK.map)}${SK.map === 'alea' ? `<div class="rang">Numéro <input id="seed" size="6" value="${SK.seed}" inputmode="numeric"><button class="pxb mini" id="reseed">Autre</button></div>` : ''}
@@ -64,7 +67,7 @@ function showSkirmish() {
     <p class="dim">${SK.weather === 'hasard' ? 'La météo sera une surprise.' : WEATHER[SK.weather].desc}</p>
     <p class="dim">${{ facile: 'L\'ennemi a 20 % de budget en moins et joue naïvement.', normal: 'Budgets égaux. L\'ennemi s\'adapte un peu à tes dernières armées.', difficile: 'L\'ennemi a 7 % de budget en plus et contre tes habitudes.', expert: 'L\'ennemi a 17 % de budget en plus et se construit contre tes dernières armées.' }[SK.diff]}</p></div></div>
     <div class="pied"><button class="pxb" id="retour">Retour</button><button class="pxb go" id="go">Préparer la bataille</button></div>`);
-  bindOpts(SK, showSkirmish); on('retour', showMenu);
+  bindOpts(SK, showSkirmish); on('retour', showMenu); on('lCamp', showCampaign); on('lDefi', showDaily); on('lTuto', startTuto);
   on('reseed', () => { SK.seed = 1 + Math.floor(rnd(99999)); showSkirmish(); });
   const s = $('seed'); if (s) s.onchange = () => { SK.seed = clamp(parseInt(s.value) || 1, 1, 9999999); };
   on('go', () => { const c = { player: SK.player, enemy: SK.enemy, mode: SK.mode, diff: SK.diff, events: SK.events === 'oui', weather: SK.weather === 'hasard' ? pick(Object.keys(WEATHER)) : SK.weather, seed: SK.seed }; if (SK.map.startsWith('perso')) { c.map = 'perso'; c.slot = +SK.map[5]; } else c.map = SK.map === 'alea' ? null : SK.map; prepare(c); });

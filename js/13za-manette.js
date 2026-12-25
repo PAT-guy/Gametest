@@ -1,7 +1,7 @@
 // ================= Confort : manette, vibrations, daltonisme, reprise, hors connexion =================
 OPT.dalton = OPT.dalton || false; OPT.gros = OPT.gros || false; if (OPT.vib === undefined) OPT.vib = true;
 const vibre = ms => { if (OPT.vib && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } };
-function appliqueAcces() { document.body.classList.toggle('dalton', !!OPT.dalton); document.body.classList.toggle('gros', !!OPT.gros); }
+function appliqueAcces() { document.body.classList.toggle('dalton', !!OPT.dalton); document.body.classList.toggle('gros', !!OPT.gros); document.body.classList.toggle('gaucher', gaucher()); }
 appliqueAcces();
 const _texte = texte, AUTRE = { '#ff6a55': '#ffa030', '#ff8a70': '#ffa030', '#a8dc62': '#6cc4ff' };
 texte = function (s, x, y, c, f) { return _texte(s, x, y, OPT.dalton && AUTRE[c] || c, f); };

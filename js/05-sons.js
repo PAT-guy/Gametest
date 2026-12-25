@@ -1,6 +1,6 @@
 // ================= Sons (tous synthétisés, aucun fichier) =================
 let AC = null, busFx, busMus, busAmb, noiseBuf, sndCount = 0, SORTIE = null, verbIn = null, verbSortie = null, verbNoeud = null;
-const VOL = { fx: 0.7, mus: 0.4, amb: 0.7, voix: 0.7 }; // animaux et armes, musique, ambiance, voix des gens
+const VOL = { fx: 0.7, mus: 0.4, amb: 0.7, voix: 0.7, gen: 1 }; // animaux et armes, musique, ambiance, voix des gens
 // Acoustique de chaque carte : durée de la queue, part renvoyée, retard de l'écho franc (0 = aucun).
 const ACOUSTIQUE = { vallee: [1.3, 0.55, 0], meandres: [1.1, 0.5, 0], marais: [0.6, 0.35, 0], badlands: [1.9, 0.75, 0.24], canyon: [2.8, 1, 0.41] };
 let acoust = 'vallee';
@@ -19,7 +19,7 @@ function monte(ctx) { // branche toute la console sur un contexte (celui du navi
   // Chaque famille a sa piste : un coup de feu ne fait plus plonger la musique ni les voix. Le dernier étage empêche la saturation.
   const comp = (seuil, taux, att, rel, genou) => { const c = AC.createDynamicsCompressor(); c.threshold.value = seuil; c.ratio.value = taux; c.attack.value = att; c.release.value = rel; c.knee.value = genou; return c; };
   const sortie = AC.createGain(), garde = comp(-9, 12, 0.002, 0.09, 6), plafond = AC.createWaveShaper(), C = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); C[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); }
-  sortie.gain.value = 0.8; plafond.curve = C; sortie.connect(garde); garde.connect(plafond); plafond.connect(AC.destination); const effets = comp(-20, 5, 0.003, 0.16, 12); effets.connect(sortie); voixSon = [];
+  busTout = sortie; sortie.gain.value = VOL.gen * 0.8; plafond.curve = C; sortie.connect(garde); garde.connect(plafond); plafond.connect(AC.destination); const effets = comp(-20, 5, 0.003, 0.16, 12); effets.connect(sortie); voixSon = [];
   busFx = AC.createGain(); busMus = AC.createGain(); busAmb = AC.createGain(); busVoix = AC.createGain(); busFx.connect(effets); busVoix.connect(sortie); busTir = AC.createGain(); busTir.connect(sortie); musBas = AC.createGain(); ambBas = AC.createGain(); busMus.connect(musBas); musBas.connect(sortie); busAmb.connect(ambBas); ambBas.connect(sortie); EFFACE.fin = 0;
   verbIn = AC.createGain(); verbSortie = AC.createGain(); verbSortie.connect(busFx); setVolumes();
   noiseBuf = AC.createBuffer(1, AC.sampleRate * 4, AC.sampleRate); const d = noiseBuf.getChannelData(0), r = makeRng(1234); for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
@@ -30,10 +30,10 @@ function initAudio() { // un navigateur n'autorise le son qu'après un clic
   const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
   try { monte(new Ctx()); } catch (e) { AC = null; }
 }
-function setVolumes() { if (AC) { busFx.gain.value = VOL.fx * 0.6; busTir.gain.value = VOL.fx * 1.9; busAmb.gain.value = VOL.amb * 0.6; busVoix.gain.value = VOL.voix * 1.3; busMus.gain.value = VOL.mus * 0.35; } }
+function setVolumes() { if (AC) { if (busTout) busTout.gain.value = VOL.gen * 0.8; busFx.gain.value = VOL.fx * 0.6; busTir.gain.value = VOL.fx * 1.9; busAmb.gain.value = VOL.amb * 0.6; busVoix.gain.value = VOL.voix * 1.3; busMus.gain.value = VOL.mus * 0.35; } }
 addEventListener('pointerdown', initAudio); addEventListener('keydown', initAudio);
 // Famille d'un son : elle décide du réglage de volume et de la piste. Son niveau vient de l'étalonnage (13zr-bruitages.js).
-let musBas = null, ambBas = null, busTir = null, SUIT = null, gainSon = () => 1; const EFFACE = { fin: 0, k: 1 }, AMBIANT = new Set(['insecte', 'grillon', 'oiseau', 'tonnerre']);
+let busTout = null, musBas = null, ambBas = null, busTir = null, SUIT = null, gainSon = () => 1; const EFFACE = { fin: 0, k: 1 }, AMBIANT = new Set(['insecte', 'grillon', 'oiseau', 'tonnerre']);
 const familleSon = id => id === 'parole' || id === 'radio' || id === 'bwarh' || id === 'chanson' ? 'voix' : AMBIANT.has(id) ? 'amb' : 'fx', detone = id => /^(arme_(?!silencieux|aiguille|arbalete)|explosion)/.test(id), pisteSon = id => detone(id) ? busTir : ({ voix: busVoix, amb: busAmb, fx: busFx })[familleSon(id)]; // un tir ne passe pas par le compresseur des effets, qui mangerait son claquement
 function efface(k, dur, amb) { // la musique (et l'ambiance) s'incline sous un cri ou une réplique, puis revient sans qu'on l'entende
   if (!AC || !musBas) return; const t = AC.currentTime; if (t < EFFACE.fin && k > EFFACE.k) return; EFFACE.k = k; EFFACE.fin = Math.max(t < EFFACE.fin ? EFFACE.fin : 0, t + dur); for (const [n, q] of [[musBas, k], [ambBas, amb ? lerp(1, k, 0.6) : 1]]) { const g = n.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(q, t, 0.07); g.setTargetAtTime(1, EFFACE.fin, 0.45); }

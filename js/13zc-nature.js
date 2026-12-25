@@ -72,7 +72,7 @@ function deplaceBoutons() {
   hideScreen(); const D = $('chDoigt'), av = D.style.display; D.style.display = 'block'; $('chasse').style.display = 'block'; document.body.classList.add('bouge');
   const f = document.createElement('div'); f.id = 'bougeB'; f.innerHTML = '<p>Fais glisser chaque bouton.</p><button class="pxb" id="bgR">Remettre</button><button class="pxb go" id="bgF">Terminer</button>'; document.body.appendChild(f);
   let q = null; const bas = e => { const b = e.target.closest('#chDoigt > button'); if (!b) return; e.preventDefault(); e.stopPropagation(); const p = OPT.pos[b.dataset.c] || [0, 0]; q = { b, x: e.clientX, y: e.clientY, p }; };
-  const va = e => { if (!q) return; e.stopPropagation(); OPT.pos[q.b.dataset.c] = [q.p[0] + (e.clientX - q.x) / innerWidth * 100, q.p[1] + (e.clientY - q.y) / innerHeight * 100].map(v => Math.round(v * 10) / 10); placeBoutons(); }, haut = e => { if (q) e.stopPropagation(); q = null; };
+  const va = e => { if (!q) return; e.stopPropagation(); OPT.pos[q.b.dataset.c] = [q.p[0] + (e.clientX - q.x) / innerWidth * (gaucher() ? -100 : 100), q.p[1] + (e.clientY - q.y) / innerHeight * 100].map(v => Math.round(v * 10) / 10); placeBoutons(); }, haut = e => { if (q) e.stopPropagation(); q = null; };
   addEventListener('pointerdown', bas, true); addEventListener('pointermove', va, true); addEventListener('pointerup', haut, true);
   $('bgR').onclick = () => { OPT.pos = {}; placeBoutons(); };
   $('bgF').onclick = () => { removeEventListener('pointerdown', bas, true); removeEventListener('pointermove', va, true); removeEventListener('pointerup', haut, true); f.remove(); D.style.display = av; document.body.classList.remove('bouge'); save(); pauseChasse(true); };
