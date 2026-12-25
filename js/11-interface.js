@@ -1,15 +1,16 @@
 // ================= Portraits =================
 const IC = 96, icons = {}, iconScene = new THREE.Scene(), iconRT = new THREE.WebGLRenderTarget(IC, IC, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), iconCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
 iconScene.add(new THREE.HemisphereLight(0xffffff, 0x6a6a5a, 1.6)); { const l = new THREE.DirectionalLight(0xfff0d0, 2.4); l.position.set(3, 5, 4); iconScene.add(l); }
+const iconFace = new THREE.DirectionalLight(0xffe8d0, 0); iconFace.position.set(-1, 1, 6); iconScene.add(iconFace); // les portraits : un éclairage de face, sinon les visages se perdent dans l'ombre
 function icon(type, buste) {
   const cle = buste ? type + '_buste' : type; if (icons[cle]) return icons[cle];
-  const m = makeMesh(type); m.rotation.y = 0.75; iconScene.add(m); m.updateMatrixWorld(true);
+  const m = makeMesh(type); m.rotation.y = buste ? 0.42 : 0.75; iconScene.add(m); iconFace.intensity = buste ? 1.5 : 0; m.updateMatrixWorld(true);
   let b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), r = Math.max(s.x, s.y + s.z * 0.35) * 0.5;
   if (buste) { m.userData.head.getWorldPosition(c); c.y += 0.1; r = 0.62; }
   iconCam.left = iconCam.bottom = -r; iconCam.right = iconCam.top = r; iconCam.position.set(c.x, c.y + 12, c.z + 30); iconCam.lookAt(c); iconCam.updateProjectionMatrix();
   const old = renderer.getClearAlpha(), oc = renderer.getClearColor(new THREE.Color()); renderer.setClearColor(0, 0); renderer.setRenderTarget(iconRT); renderer.clear(); renderer.render(iconScene, iconCam);
   const px = new Uint8Array(IC * IC * 4); renderer.readRenderTargetPixels(iconRT, 0, 0, IC, IC, px); renderer.setRenderTarget(null); renderer.setClearColor(oc, old); iconScene.remove(m);
-  const cv = document.createElement('canvas'); cv.width = cv.height = IC; const x = cv.getContext('2d'), im = x.createImageData(IC, IC), g = v => Math.pow(v / 255, 1 / 2.2) * 255;
+  const cv = document.createElement('canvas'); cv.width = cv.height = IC; const x = cv.getContext('2d'), im = x.createImageData(IC, IC), g = v => Math.min(255, Math.pow(v / 255, 1 / 2.2) * (buste ? 285 : 255));
   for (let i = 0; i < IC; i++) for (let j = 0; j < IC; j++) { const a = ((IC - 1 - i) * IC + j) * 4, o = (i * IC + j) * 4; if (px[a + 3] < 128) continue; const R = g(px[a]), G = g(px[a + 1]), Bl = g(px[a + 2]); let best = 0, bd = 1e9; paletteRGB.forEach((p, k) => { const d = (p[0] - R) ** 2 + (p[1] - G) ** 2 + (p[2] - Bl) ** 2; if (d < bd) { bd = d; best = k; } }); im.data[o] = paletteRGB[best][0]; im.data[o + 1] = paletteRGB[best][1]; im.data[o + 2] = paletteRGB[best][2]; im.data[o + 3] = 255; }
   x.putImageData(im, 0, 0); return icons[cle] = cv.toDataURL();
 }

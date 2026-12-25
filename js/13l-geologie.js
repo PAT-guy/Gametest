@@ -95,7 +95,7 @@ const QGEO = [ // questions de terrain, posées quand le reste est connu
 ];
 const DISPUTES = [
   [['damien', 'C\'est du granite.'], ['paulin', 'Damien, il y a un coquillage dedans.'], ['damien', 'Un coquillage breton, alors.']],
-  [['guylain', 'Bwarhh ! Une coupe ! Poussez-vous, je sors la loupe !'], ['jonah', 'C\'est une loupe pour enfants. Il y a une coccinelle sur le manche.'], ['guylain', 'Deux euros chez Action ! Et la coccinelle est à l\'échelle !']],
+  [['guylain', 'Bwarhh ! Une coupe ! Poussez-vous, je sors la loupe !'], ['jonah', 'C\'est une loupe pour enfants. Il y a une coccinelle sur le manche.'], ['guylain', 'Deux euros chez Trocmalin ! Et la coccinelle est à l\'échelle !']],
   [['damien', 'Granite.'], ['lucas', '... Non.'], ['damien', 'Il parle une fois par semaine, et c\'est pour ça.']],
   [['paulin', 'Je la date au whisky près.'], ['adrien', 'Ce qui veut dire ?'], ['paulin', 'Douze ans d\'âge, minimum.']],
   [['jonah', 'Les géologues lèchent les cailloux. Et c\'est moi qu\'on surveille à table.'], ['guylain', 'C\'est pour reconnaître l\'argile ! Ça colle à la langue !'], ['jonah', 'La voisine aussi, et je n\'ai pas de diplôme.']],

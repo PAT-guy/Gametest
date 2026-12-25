@@ -84,7 +84,7 @@ const bilanKayoux = r => !r.kayoux ? '' : r.ok ? `<p>${r.kayoux} ${r.kayoux > 1 
 
 // ---- Le stand ----
 const VENDEURS = {
-  paulin: { nom: 'Paulin', regle: 'Paie les pièces de collection 40 % de plus, les éclats moitié prix.', cote: c => coteMin(c) * [0.5, 1, 1.4][c.q], oui: ['Regarde ces faces. On dirait un cristal kyber. Je prends.', 'Celui-là part en vitrine. Jonah, tu n\'y touches pas.', 'Bon. La Force est avec ton portefeuille.'], non: ['Tu me prends pour un Hutt ? Le prix baisse.', 'J\'ai un mauvais pressentiment sur ce prix.'], vide: 'Rien à vendre ? Reviens avec des cristaux. Des beaux. Avec des faces.' },
+  paulin: { nom: 'Paulin', regle: 'Paie les pièces de collection 40 % de plus, les éclats moitié prix.', cote: c => coteMin(c) * [0.5, 1, 1.4][c.q], oui: ['Regarde ces faces. On dirait un cristal kyber. Je prends.', 'Celui-là part en vitrine. Jonah, tu n\'y touches pas.', 'Bon. Le Vide veille sur ton portefeuille.'], non: ['Tu me prends pour un Hutt ? Le prix baisse.', 'J\'ai un mauvais pressentiment sur ce prix.'], vide: 'Rien à vendre ? Reviens avec des cristaux. Des beaux. Avec des faces.' },
   jonah: { nom: 'Jonah', regle: 'Prend tout au même prix, et ajoute 8 % par kayou du lot, jusqu\'à 40 %.', cote: (c, n) => coteMin(c) * (1 + Math.min(5, n - 1) * 0.08), oui: ['Vendu. Les éclats, je les mets en sachet et j\'écris « rare » dessus.', 'Je prends le tout. Même celui qui ressemble à une crotte. Ah, c\'en est une.', 'Marché conclu. Vérifie quand même ta monnaie.'], non: ['À ce prix, je te vends plutôt la recette de la soupe de cailloux.', 'Non. Et j\'ai déjà caché ta gourde, pour la peine.'], vide: 'Ton sac est vide. Je peux te vendre des cailloux, si tu veux les revendre.' },
 };
 const STAND = [
