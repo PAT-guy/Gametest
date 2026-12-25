@@ -38,6 +38,12 @@ const EMOTIONS = {
   mort: { h: 1.25, dur: 2.0, n: -9, gl: 0.4, vol: 0.8, am: 0.6, br: 1.6, nom: 'Râle' },
 };
 const SATURE = new Float32Array(257).map((_, i) => Math.tanh((i / 128 - 1) * 2.6) * 0.62);
+const LAMPES = new Float32Array(1025).map((_, i) => { const x = i / 512 - 1; return Math.tanh(x * 9 + 0.5) - Math.tanh(0.5); }); // saturation d'un ampli à lampes, un peu dissymétrique
+function electrique(t, dur, vol, notes, { gain = 0.5, sourdine = false, bus = null } = {}) { // guitare électrique : les cordes saturent ensemble, puis le haut-parleur mange les aigus
+  const pre = AC.createGain(), amp = AC.createWaveShaper(), hp = AC.createBiquadFilter(), bosse = AC.createBiquadFilter(), lp = AC.createBiquadFilter(); amp.curve = LAMPES; amp.oversample = '2x'; hp.type = 'highpass'; hp.frequency.value = 95; bosse.type = 'peaking'; bosse.frequency.value = 1500; bosse.gain.value = 5; lp.type = 'lowpass'; lp.Q.value = 0.9; lp.frequency.setValueAtTime(sourdine ? 1700 : 4200, t); lp.frequency.exponentialRampToValueAtTime(sourdine ? 500 : 2300, t + dur);
+  pre.gain.setValueAtTime(gain, t); pre.gain.exponentialRampToValueAtTime(gain * (sourdine ? 0.05 : 0.3), t + dur); pre.connect(amp); amp.connect(hp); hp.connect(bosse); bosse.connect(lp); env(lp, t, vol, dur, bus, 0.004);
+  for (const f of notes) for (const d of [-3, 4]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.setValueAtTime(d + 18, t); o.detune.linearRampToValueAtTime(d, t + 0.05); o.connect(pre); o.start(t); o.stop(t + dur + 0.02); }
+}
 function gorge(t, v, S, E) {
   const n = Math.max(1, S.n + E.n), d = clamp(S.d * E.dur, 0.05, 3.4), f = S.f * E.h * var_(0.07), gl = E.gl * (S.gl > 1 ? 1.1 : 0.95), vol = v * E.vol;
   for (let i = 0; i < n; i++) {
