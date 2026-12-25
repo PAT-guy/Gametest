@@ -38,7 +38,8 @@ function fondTout(g, art, tete) { // un seul maillage par articulation
 }
 
 // ---- La trousse du tailleur : ce que reçoivent le corps et chaque costume ----
-const MAILLE = () => ({ haut: 0.8, moyen: 0.68 })[qualite3d()] || 0.58; // finesse des humains selon la qualité d'image
+let MAILLE_LOIN = 0; // imposée le temps de construire la version allégée, vue de loin
+const MAILLE = () => MAILLE_LOIN || ({ haut: 0.8, moyen: 0.68 })[qualite3d()] || 0.58; // finesse des humains selon la qualité d'image
 function trousse(b) {
   const { M, part } = kit(), fin = FIN > 1, D = MAILLE(), X = { M, part, b, fin }, NF = n => fin ? (n > 6 ? Math.max(6, Math.round(n * 0.82 * D)) : n) : Math.max(5, Math.round(n * 0.4));
   X.pose = (geo, p = b) => { const m = new THREE.Mesh(geo, matPeint); p.add(m); return m; };

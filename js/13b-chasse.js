@@ -141,11 +141,11 @@ function soigner() { const h = CH.h; if (!h.alive || CH.soins <= 0 || CH.soinT >
 // ---- Tir : rayon contre le sol, les troncs, les rochers et la forme réelle des animaux ----
 const _ray = new THREE.Raycaster(), _hit = new THREE.Vector3();
 function rayon(o, d, t0, max) {
-  let end = max, sol = false;
+  let end = max, sol = false, roc = null;
   for (let t = t0; t < max; t += 0.5) { const x = o.x + d.x * t, z = o.z + d.z * t; if (Math.abs(x) > MAP + 14 || Math.abs(z) > MAP + 14) break; if (Math.abs(x) < MAP && Math.abs(z) < MAP && o.y + d.y * t < floorY(x, z)) { end = t; sol = true; break; } }
   const D2 = d.x * d.x + d.z * d.z;
   const V = D2 > 1e-4 ? vegetaux(o, d, t0, end, D2) : null; if (V && V.fin < end) { end = V.fin; sol = true; }
-  for (const s of rocks) { const y = groundY(s.x, s.z) + 0.2, t = (s.x - o.x) * d.x + (y - o.y) * d.y + (s.z - o.z) * d.z; if (t > t0 && t < end && Math.hypot(o.x + d.x * t - s.x, o.y + d.y * t - y, o.z + d.z * t - s.z) < s.r * 0.85) { end = t; sol = true; } }
+  for (const s of rocks) { const y = groundY(s.x, s.z) + 0.2, t = (s.x - o.x) * d.x + (y - o.y) * d.y + (s.z - o.z) * d.z; const R = s.r * 0.85, e = Math.hypot(o.x + d.x * t - s.x, o.y + d.y * t - y, o.z + d.z * t - s.z); if (t > t0 && e < R) { const q = Math.max(t0, t - Math.sqrt(R * R - e * e)); if (q < end) { end = q; sol = true; roc = s; } } }
   let best = null; _ray.set(o, d); _ray.near = t0;
   for (const u of units) {
     if (!u.alive || u === CH.h || u.tunnel > 0) continue;
@@ -161,7 +161,7 @@ function rayon(o, d, t0, max) {
   }
   const e = (V ? energieA(V, end) : 1) * (CH.freine0 || 1); CH.freine = e;
   if (best) best.zone = analyseImpact(best.u, best.zone, best.I, o, d);
-  return { t: end, u: best && best.u, zone: best && best.zone, pt: best && best.I && best.I.point, sol, e, V };
+  return { t: end, u: best && best.u, zone: best && best.zone, pt: best && best.I && best.I.point, sol, e, V, roc: best ? null : roc };
 }
 function tirer(o, d, t0, bouche) {
   const A = CH.A, h = CH.h; if (CH.cd > 0 || CH.rec > 0 || !h.alive || CH.esq > 0) return false;
@@ -172,9 +172,10 @@ function tirer(o, d, t0, bouche) {
     const v = d.clone(); v.x += rnd(-disp, disp); v.y += rnd(-disp, disp); v.z += rnd(-disp, disp); v.normalize();
     const r = trajectoire(o, v, t0, A.portee ? A.portee * 1.4 : 120); _hit.copy(r.fin);
     if (!SIM && (n < 3 || i % 2 === 0)) tracer(bouche || o, _hit, A.trace || 0xffe08a);
+    if (!r.u && r.roc) { const q = ricoche(r, A); if (q) { const o = sum.get(q.u) || nouvelImpact(q); ajouteImpact(o, q, A.dmg * q.e); o.e = 1; o.ricochet = true; sum.set(q.u, o); } }
     if (r.u) { const f = A.portee ? clamp(1.35 - r.t / A.portee, 0.15, 1) : 1, q = sum.get(r.u) || nouvelImpact(r); ajouteImpact(q, r, A.dmg * f * r.e); q.e = Math.min(q.e === undefined ? 1 : q.e, r.e); sum.set(r.u, q); }
     for (const g of r.S) if (g.V) marqueBois(g, g.o, g.d, A.dmg);
-    if (!r.u && r.sol && !SIM && !(r.V && r.V.fin <= r.t)) puff(_hit.x, _hit.y + 0.05, _hit.z, MAPCFG.dust || 0xb8814e, 2);
+    if (!r.u && r.sol && !r.roc && !SIM && !(r.V && r.V.fin <= r.t)) puff(_hit.x, _hit.y + 0.05, _hit.z, MAPCFG.dust || 0xb8814e, 2);
   }
   if (sum.size) { CH.touches++; CH.marque = 0.18; }
   for (const [u, q] of sum) toucher(u, q);

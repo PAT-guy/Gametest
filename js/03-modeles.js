@@ -241,7 +241,7 @@ function buildCaisse() {
 const protos = {};
 let enCours = ''; // espèce en construction
 function assemble(type) {
-  enCours = type; const g = (type.startsWith('p_') || type === 'chasseur') && FIN < 2 ? (SOBRE = true, aFinesse(2, () => { try { return DEFS[type].build(); } finally { SOBRE = false; } })) : DEFS[type].build(), ud = g.userData, keep = new Set((ud.segs || []).filter(m => m.isMesh));
+  enCours = type; const g = (type.startsWith('p_') || type === 'chasseur') && FIN < 2 ? (SOBRE = true, aFinesse(MAILLE_LOIN ? 1 : 2, () => { try { return DEFS[type].build(); } finally { SOBRE = false; } })) : DEFS[type].build(), ud = g.userData, keep = new Set((ud.segs || []).filter(m => m.isMesh));
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const visit = n => {
     const mix = n.children.filter(c => c.isMesh && !keep.has(c)), sub = n.children.filter(c => !c.isMesh);

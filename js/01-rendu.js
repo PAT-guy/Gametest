@@ -28,11 +28,12 @@ renderer.shadowMap.type = THREE.BasicShadowMap;
 renderer.domElement.id = 'vue';
 document.body.prepend(renderer.domElement);
 
-let lowW, lowH, rt;
+let lowW, lowH, rt, rtSortie;
 function makeTarget() {
   lowW = Math.max(16, Math.floor(innerWidth / PIXEL));
   lowH = Math.max(16, Math.floor(innerHeight / PIXEL));
-  if (rt) rt.dispose();
+  if (rt) { rt.dispose(); rtSortie.dispose(); }
+  rtSortie = new THREE.WebGLRenderTarget(lowW, lowH, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   rt = new THREE.WebGLRenderTarget(lowW, lowH, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   rt.depthTexture = new THREE.DepthTexture(lowW, lowH);
 }
@@ -87,17 +88,28 @@ const PALETTE_HEX = [
 const paletteRGB = PALETTE_HEX.map(h => { const c = parseInt(h.slice(1), 16); return [(c >> 16) & 255, (c >> 8) & 255, c & 255]; });
 const palette = paletteRGB.map(c => new THREE.Vector3(c[0] / 255, c[1] / 255, c[2] / 255));
 
+// Table des candidates : pour chaque case de 32 x 32 x 32 du cube des couleurs, les quatre teintes de la palette les plus proches.
+// Le shader compare quatre couleurs au lieu de toute la palette, pour le même résultat à l'écran.
+const tableTeintes = (() => {
+  const n = 32, D = new Uint8Array(n * n * n * 4), K = palette.length;
+  for (let b = 0; b < n; b++) for (let g = 0; g < n; g++) for (let r = 0; r < n; r++) {
+    const x = (r + 0.5) / n, y = (g + 0.5) / n, z = (b + 0.5) / n, I = [0, 0, 0, 0], M = [9, 9, 9, 9];
+    for (let i = 0; i < K; i++) { const p = palette[i], d = (x - p.x) ** 2 + (y - p.y) ** 2 + (z - p.z) ** 2; let k = 4; while (k > 0 && d < M[k - 1]) k--; if (k < 4) { for (let j = 3; j > k; j--) { M[j] = M[j - 1]; I[j] = I[j - 1]; } M[k] = d; I[k] = i; } }
+    D.set(I, (g * n * n + b * n + r) * 4);
+  }
+  const t = new THREE.DataTexture(D, n * n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
+})();
 const postMat = new THREE.ShaderMaterial({
   uniforms: {
     tColor: { value: null }, tDepth: { value: null },
-    res: { value: new THREE.Vector2() }, palette: { value: palette },
+    res: { value: new THREE.Vector2() }, palette: { value: palette }, teintes: { value: tableTeintes },
     fog: { value: 0 }, flash: { value: 0 }, gain: { value: 1.12 }, persp: { value: new THREE.Vector3(0, 0, 0) },
   },
   defines: { PN: palette.length },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
     uniform sampler2D tColor; uniform sampler2D tDepth;
-    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash; uniform float gain; uniform vec3 persp;
+    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash; uniform float gain; uniform vec3 persp; uniform sampler2D teintes;
     varying vec2 vUv;
     float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
     float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -130,12 +142,15 @@ const postMat = new THREE.ShaderMaterial({
       c = mix(c, vec3(1.0), flash);
       c += (bayer4(p) - 0.5) * 0.012;
       vec3 best = palette[0]; float bd = 1e9;
-      for (int i = 0; i < PN; i++) { vec3 q = c - palette[i]; float dist = dot(q, q); if (dist < bd) { bd = dist; best = palette[i]; } }
+      vec3 q = min(floor(clamp(c, 0.0, 1.0) * 32.0), 31.0); vec4 L = floor(texture2D(teintes, vec2((q.b * 32.0 + q.r + 0.5) / 1024.0, (q.g + 0.5) / 32.0)) * 255.0 + 0.5);
+      for (int i = 0; i < 4; i++) { vec3 t = palette[int(L[i])]; q = c - t; float dist = dot(q, q); if (dist < bd) { bd = dist; best = t; } }
       gl_FragColor = vec4(best, 1.0);
     }`,
 });
 const postScene = new THREE.Scene();
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+const agrandit = new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D t; varying vec2 u; void main() { gl_FragColor = texture2D(t, u); }' });
+const sceneAgrandie = new THREE.Scene(); sceneAgrandie.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), agrandit));
 const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
 // Calque 2D au-dessus de la vue : barres de vie, sélection, alertes, dégâts, pluie.
@@ -153,11 +168,12 @@ addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); ma
 function renderScene() {
   renderer.setRenderTarget(rt);
   renderer.render(scene, vueCam);
-  renderer.setRenderTarget(null);
+  renderer.setRenderTarget(rtSortie);
   postMat.uniforms.tColor.value = rt.texture;
   postMat.uniforms.tDepth.value = rt.depthTexture;
   postMat.uniforms.res.value.set(lowW, lowH);
-  renderer.render(postScene, postCam);
+  renderer.render(postScene, postCam); // contours, tramage et palette en basse résolution, puis un simple agrandissement
+  renderer.setRenderTarget(null); agrandit.uniforms.t.value = rtSortie.texture; renderer.render(sceneAgrandie, postCam);
 }
 // Matériau d'unité : son alpha dit au shader de sortie quel contour tracer.
 const TAG = { player: 0.2, ai: 0.4, wild: 0.6, neutral: 0.6 };

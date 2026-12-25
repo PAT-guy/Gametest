@@ -14,7 +14,8 @@ const faitSapin = k => {
   const s = 1 + k * 0.16, L = [], put = (g, c, x, y, z) => { const m = new THREE.Mesh(g, lambert(c)); m.position.set(x, y, z); L.push(m); return m; };
   put(new THREE.CylinderGeometry(0.24, 0.42, 5.4 * s, 6), k % 2 ? 0x5d3b2a : 0x744630, 0, 2.7 * s, 0); for (let i = 0; i < 4; i++) { const a = i * 1.6 + k, b = put(new THREE.CylinderGeometry(0.08, 0.2, 1.1, 4), 0x5d3b2a, Math.cos(a) * 0.42, 0.18, Math.sin(a) * 0.42); b.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * -1.1); }
   for (let i = 0; i < 3; i++) { const a = i * 2.1 + k * 0.7, b = put(new THREE.CylinderGeometry(0.03, 0.07, 1.1, 4), 0x5d3b2a, Math.cos(a) * 0.55, (2.6 + i * 0.35) * s, Math.sin(a) * 0.55); b.rotation.set(Math.sin(a) * 1.3, 0, -Math.cos(a) * 1.3); }
-  [[2.7, 2.5, 4.6], [2.25, 2.3, 6], [1.7, 2.1, 7.3], [1.05, 1.9, 8.5]].forEach(([r, h, y], i) => { const c = put(new THREE.ConeGeometry(r * s, h * s, 7), (i + k) % 2 ? 0x2f4a26 : 0x3e6b2f, 0, y * s, 0); c.rotation.y = i * 0.9 + k; c.rotation.z = (i % 2 ? 1 : -1) * 0.05; });
+  const E = FIN > 1 ? 9 : 6; for (let i = 0; i < E; i++) { const t = i / (E - 1), n = FIN > 1 ? 20 - 2 * Math.round(t * 4) : 12, r = lerp(2.75, 0.62, Math.pow(t, 0.9)) * (1 + ((i * 7 + k * 3) % 5 - 2) * 0.03), c = put(couronne(r * s, lerp(2.0, 1.55, t) * s, n, 0.66 + (i % 3) * 0.04), [0x2f4a26, 0x3e6b2f, 0x36592a][(i + k) % 3], Math.sin(i * 2.3 + k) * 0.07, lerp(4.2, 8.75, t) * s, Math.cos(i * 2.3 + k) * 0.07); c.rotation.y = i * 0.9 + k; c.rotation.z = (i % 2 ? 1 : -1) * 0.05; }
+  if (FIN > 1) for (let i = 0; i < 7; i++) { const a = i * 2.4 + k, q = 1.3 + (i % 3) * 0.35; put(new THREE.CylinderGeometry(0.05, 0.075, 0.24, 6), 0x744630, Math.cos(a) * q * s, (4.15 + (i % 4) * 0.55) * s, Math.sin(a) * q * s); } // cônes
   if (FIN < 2) return mergeMeshes(L); L.forEach(feuillu); return tachete(mergeMeshes(L));
 };
 const grandArbre = [0, 1, 2, 3].map(faitSapin); let grandArbreFin = null;

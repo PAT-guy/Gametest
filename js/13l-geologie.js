@@ -128,7 +128,7 @@ Object.assign(SND, { marteau: (t, v) => { for (const d of [0, 0.32]) { tone(t + 
 function blocGeologie() {
   const S = carnetGeo(), K = Object.keys(GEO), n = K.filter(k => S[k].ok).length;
   return pli(`Carnet de géologie : ${n} terrain(s) sur ${K.length}`, K.map(k => S[k].ok ? `<p><b class="or">${MAPS[k].name}.</b> ${GEO[k].roche}${S[k].ok > 1 ? ', ' + GEO[k].milieu : ''}. ${GEO[k].desc} <span class="dim">${S[k].ok} coupe(s) bien lue(s) sur ${S[k].n}. Échantillon : ${GEO[k].fossile.toLowerCase()}.</span></p>` : `<p class="dim"><b>${MAPS[k].name}.</b> Pas encore lu. Cherche un affleurement (◆) sur un territoire vaste.</p>`).join(''))
-    + pli(`Herbier : ${Object.keys(FLORE).length} plantes`, Object.values(FLORE).map(f => `<p><b class="or">${f.nom}.</b> ${f.t}</p>`).join('') + '<p class="dim">Pas de prairie : l\'herbe est apparue tard et ne couvrait pas encore les plaines. Tu te caches dans des fougères et des prêles.</p>');
+    + pli(`Herbier : ${Object.keys(FLORE).length} plantes`, Object.entries(FLORE).map(([k, f]) => `<p><b class="or">${f.nom}.</b> ${f.t} <span class="dim">${freinPlante(k)}</span></p>`).join('') + '<p class="dim">Pas de prairie : l\'herbe est apparue tard et ne couvrait pas encore les plaines. Tu te caches dans des fougères et des prêles.</p>');
 }
 
 // ---- Le sol : ce qu'il garde, ce qu'il répète ----

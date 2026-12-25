@@ -217,10 +217,15 @@ function mergeMeshes(list) { // fusionne des meshes (déjà placés) en une géo
   if (ec) g.setAttribute('ec', new THREE.Uint8BufferAttribute(E, 1)); // là où il y a des écailles
   g.computeVertexNormals(); return g;
 }
+function couronne(r, h, n, creux = 0.7) { // un étage de conifère : branches en étoile, pointes qui retombent, dessous fermé
+  const P = [], v = (j, d = 1) => { const a = j / n * 6.2832, b = j % 2 ? creux : 1; return [Math.cos(a) * r * b * d, -h / 2 + (j % 2 ? h * 0.13 : -h * 0.05), Math.sin(a) * r * b * d]; };
+  for (let j = 0; j < n; j++) { const a = v(j), b = v(j + 1); P.push(0, h / 2, 0, ...b, ...a, 0, -h * 0.22, 0, ...a, ...b); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); return g;
+}
 for (let k = 0; k < 4; k++) {
   const s = 0.8 + k * 0.2, L = [];
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 1.6, 5), lambert(0x5d3b2a)); trunk.position.y = 0.8; L.push(trunk);
-  [[2.2, 2.2, 2.0], [1.7, 1.8, 3.1], [1.1, 1.4, 4.0]].forEach(([r, h, y], i) => { const c = new THREE.Mesh(new THREE.ConeGeometry(r * s, h * s, 6), lambert((i + k) % 2 ? 0x2f4a26 : 0x3e6b2f)); c.position.y = y * s; c.rotation.y = i + k; L.push(c); });
+  [[2.25, 2.0, 1.95], [1.8, 1.7, 2.8], [1.3, 1.4, 3.6], [0.75, 1.2, 4.3]].forEach(([r, h, y], i) => { const c = new THREE.Mesh(couronne(r * s, h * s, 10), lambert((i + k) % 2 ? 0x2f4a26 : 0x3e6b2f)); c.position.y = y * s; c.rotation.y = i + k; L.push(c); });
   treeGeo.push(mergeMeshes(L));
 }
 const rockGeo = mergeMeshes([new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), lambert(0x6e6e78))]);
