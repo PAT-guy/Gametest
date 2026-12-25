@@ -1,5 +1,5 @@
 // ================= Ménage de la carte graphique et avis des joueurs =================
-const VERSION = 'V0.74';
+const VERSION = 'V0.75';
 // Les formes retirées de la scène (décor, bêtes, camp) restaient en mémoire. On les libère ;
 // si l'une d'elles revient, Three.js la renvoie simplement à la carte graphique.
 const gpuVues = new Set();

@@ -54,9 +54,10 @@ function enterre(r) { // la facture, la tombe, le remplaçant
   return `<h3>Facture d'obsèques</h3><table>${F.map(([t, d], i) => `<tr><td>${t}</td><td class="dim">${d}</td><td>${facile ? 'offert' : P[i]}</td></tr>`).join('')}</table>${dialogue(HERITAGE[(n - 1) % HERITAGE.length])}<p class="dim">Tombe n° ${n} : « ${ep} » Tu es désormais le chasseur n° ${n + 1}. Même nom, mêmes dettes.</p>`;
 }
 const _finSortie = finChasse; finChasse = function (ok) {
-  const mort = !SIM && !ok && !CH.h.alive, fr = !SIM && suitePossible() ? Math.min(120, CH.tirs * 3) : 0, r = _finSortie(ok); if (SIM) return r;
+  const mort = !SIM && !ok && !CH.h.alive, G = !SIM && suitePossible() ? recit() : null, offert = !!(G && G.ballesG > 0), fr = G && !offert ? Math.min(120, CH.tirs * 3) : 0, r = _finSortie(ok); if (G) { if (G.ballesG > 0) G.ballesG--; if (G.motoG > 0) G.motoG--; save(); } if (SIM) return r;
   if (CH.primeSuite) r.bilan = (r.bilan || '') + `<p>Étapes supplémentaires : <b>${CH.primeSuite}</b></p>`;
   if (fr && ok) { armu().pts = Math.max(0, armu().pts - fr); r.solde = armu().pts; r.bilan = (r.bilan || '') + `<p>Cartouches brûlées : <b>${fr} points</b> <span class="dim">Adrien les a comptées. Il compte aussi celles que tu as ratées.</span></p>`; }
+  if (offert && ok && CH.tirs) r.bilan = (r.bilan || '') + `<p class="dim">Cartouches offertes par Adrien. Encore ${G.ballesG} sortie(s) de reconnaissance, après il reprend son boulier.</p>`;
   if (mort && CH.reg.contrat !== 'apprendre') r.bilan = (r.bilan || '') + enterre(r); save(); return r;
 };
 const _poseTombes = poseCamp; poseCamp = function () {

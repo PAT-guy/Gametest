@@ -52,7 +52,7 @@ const _poseTravaux = poseCamp; poseCamp = function () {
 
 // ---- Ce que cela change pendant et après la sortie ----
 const _lanceProgres = lanceChasse; lanceChasse = function (reg) {
-  SAC_GIBIER = fait('sechoir') ? 8 : 6; PART_COURRIER = fait('garage') ? 0.9 : 0.75; const r = _lanceProgres(reg); CH.soins = nSoins();
+  SAC_GIBIER = fait('sechoir') ? 8 : 6; PART_COURRIER = !SIM && recit().motoG > 0 ? 1 : fait('garage') ? 0.9 : 0.75; const r = _lanceProgres(reg); CH.soins = nSoins();
   if (fait('ratelier')) for (const a of CH.armes) { a.A = Object.assign({}, a.A, { res: Math.ceil(a.A.res * 1.25) }); a.res = a.A.res; if (a === CH.armes[CH.slot]) { CH.A = a.A; CH.res = a.res; } }
   if (fait('mirador')) CH.reperT = 60; return r;
 };
