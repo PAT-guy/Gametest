@@ -268,3 +268,10 @@ img.mineral { width: 72px; height: 72px; flex: none; } .fiche { display: flex; g
 .album { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .album figure { margin: 0; } .album img { width: 100%; display: block; border: 3px solid #f4f4f4; image-rendering: pixelated; } .album figcaption { font-size: 12px; }
 .colonne { display: flex; flex-direction: column; gap: 8px; }
+
+/* Accès */
+.rang.onglets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.rang.onglets .pxb { padding-left: 4px; padding-right: 4px; }
+body.dalton .bon { color: #6cc4ff !important; } body.dalton .mal { color: #ffa030 !important; }
+body.dalton .pxb.non { background: #a85a10; }
+body.gros #chDoigt button { scale: 1.18; }
