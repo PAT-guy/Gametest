@@ -1,6 +1,6 @@
 # Bataille de dinosaures
 
-Version V0.45. Jeu de stratégie tactique en 3D pixel art : chasseurs contre dinosaures. On peut aussi partir en chasse à pied, en première ou troisième personne.
+Version V0.46. Jeu de stratégie tactique en 3D pixel art : chasseurs contre dinosaures. On peut aussi partir en chasse à pied, en première ou troisième personne.
 
 Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 
@@ -35,6 +35,7 @@ Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 | `js/13p-carcasses.js` | carcasses : examen, prélèvements, chambre froide, vente |
 | `js/13q-equipe.js` | Plats de Jonah, morceaux de Lucas, courrier à moto (radio) |
 | `js/13r-telephone.js` | téléphone : manette visible, plein écran, qualité graphique, écran allégé |
+| `js/13s-secrets.js` | rencontres cachées, foin, pierre et chantiers de Larry |
 | `js/11` à `14` | interface, commandes, éditeur, boucle |
 
 Tests (Node et Playwright) : `node tests/parcours.js ordres` (aussi `modes`, `capacites`, `terrain`, `ruses`, `ecrans`, `editeur`, `campagne`, `veterans`, `tutoriel`, `mobile`, `chasse`, `chasse2`, `vaste`, `pistage`, `sens`, `recit`, `port`, `humour`, `confort`, `impacts`, `armurerie`, `groupes`, `geologie`, `chassemob`), `node tests/robustesse.js`, `node tests/equilibrage.js elim 60`, `node tests/valeur.js 600`, `node tests/embuscade.js 80`, `node tests/ruse_bot.js 80`, `node tests/campagne_auto.js hunters normal 5`.

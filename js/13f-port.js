@@ -111,7 +111,7 @@ const QUETES = {
     don: 'Bwarhh, chasser, c\'est bien, mais regarder ! Trouve-moi cinq espèces sans tirer une balle. À moins de trente mètres, hein. Je te file mes jumelles Action. Elles marchent presque.',
     fin: [['guylain', 'Bwarhh ! Cinq ! Raconte. Non, attends, je débouche quelque chose.'], ['paulin', 'Il débouche quelque chose ? J\'arrive.'], ['guylain', 'Tiens, les jumelles. L\'œil gauche voit double, mais c\'est peut-être moi. Votez bien.']] },
 };
-const quete = k => !!(SAVE.chasse.recit && SAVE.chasse.recit.q && SAVE.chasse.recit.q[k] === 2), nPieges = () => quete('damien') ? 3 : 2, nAppats = () => quete('jonah') ? 3 : 2;
+const quete = k => !!(SAVE.chasse.recit && SAVE.chasse.recit.q && SAVE.chasse.recit.q[k] === 2), nPieges = () => (quete('damien') ? 3 : 2) + bati('forge'), nAppats = () => (quete('jonah') ? 3 : 2) + bati('grenier');
 const objetTrouve = (nom, ic, e, k, forme) => ({ nom, ic, c: '#ffe08a', r: 3, e, forme, agir(l) { CH.qf[k] = true; if (l.m && k !== 'paulin') scene.remove(l.m); snd('renfort'); say(QUETES[k].pris + ' Rentre au camp pour valider.', 7); } });
 Object.assign(LIEUX, {
   ancre: objetTrouve('Ancre de Damien', '⚓', 'prendre l\'ancre', 'damien', put => { put(Box(0.18, 2.1, 0.18), 0x6e6e78, 0, 1.1, 0).rotation.z = 0.35; put(Box(1.1, 0.16, 0.16), 0x744630, -0.28, 1.85, 0).rotation.z = 0.35; [-1, 1].forEach(s => { put(Box(0.75, 0.18, 0.2), 0x6e6e78, 0.38 + s * 0.35, 0.3, 0).rotation.z = 0.35 + s * 0.6; }); put(new THREE.TorusGeometry(0.2, 0.05, 4, 8), 0x8a8a92, -0.4, 2.2, 0); [[-0.7, 0.8], [0.9, -0.5]].forEach(([x, z]) => put(Box(1.3, 0.12, 0.3), 0x5d3b2a, x, 0.12, z).rotation.y = x); }),

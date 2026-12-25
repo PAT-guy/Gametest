@@ -73,6 +73,7 @@ const SAYNETES = [
   [['jonah', 'Chez moi, on lance des fusées dans l\'espace.'], ['damien', 'Et vous avez l\'eau courante partout ?'], ['jonah', 'Non. Mais la fusée est très belle.']],
   [['paulin', 'Un Breton, un Guyanais et un blond entrent dans un bar.'], ['damien', 'Et alors ?'], ['paulin', 'Et le blond ressort trois jours après. C\'était moi. Bonne soirée.']],
   [['ines', 'Combien de verres par semaine, Damien ?'], ['damien', 'Je suis breton.'], ['ines', 'Ce n\'est pas un chiffre.'], ['damien', 'Pour l\'assurance maladie, si.']],
+  [['jonah', 'Guylain. Pour deux foins, je te fais tout ce que tu veux.'], ['guylain', 'Tout ? Même la vaisselle ? Bwarhh.'], ['jonah', 'La vaisselle, c\'est trois.']],
   [['pib', 'Jonah, zouk ?'], ['jonah', 'J\'ai les mains dans la pâte.'], ['pib', 'Je ne danse pas avec les mains.']],
   [['adrien', '♪ À la tienne, Étienne ♪'], ['mathilde', 'Il n\'y a aucun Étienne au registre.'], ['adrien', 'Alors à la sienne, au monsieur qui manque.']],
   [['guylain', 'PIB, Adrien, le Kurwa peut prendre quatre caisses.'], ['adrien', 'Et les passagers ?'], ['guylain', 'Quels passagers ? Bwarhh.']],
