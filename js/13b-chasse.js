@@ -200,7 +200,7 @@ function compter(u, capt) {
   const b = u.b, base = Math.max(20, u.def.cost * 10), p = Math.round(base * (b.tete ? CH.C.trophee ? 0.4 : 1.4 : 1) * (b.surpris ? 1.25 : 1) * (capt ? 1.6 : 1) * CH.D.p + Math.min(60, b.dist)), C = CH.C.cible;
   CH.journal.push({ type: u.type, pts: p, tete: b.tete, dist: b.dist, capt, surpris: b.surpris, zone: b.zone, tard: b.tard }); if (!CH.C.trophee && (capt || !(chapitre() && chapitre().vivant && C && C[u.type]))) CH.fait[u.type] = (CH.fait[u.type] || 0) + 1;
   say(u.def.label + (capt ? ' endormi' : ' abattu') + (!capt && b.zone ? ', ' + causeMort({ zone: b.zone, tard: b.tard }) : '') + ' : ' + p + ' points.');
-  if (C && !CH.rempli && Object.keys(C).every(t => (CH.fait[t] || 0) >= C[t])) { CH.rempli = true; later(1.6, () => { say('Contrat rempli. Rentre au camp.', 4); snd('renfort'); }); }
+  if (C && !CH.rempli && Object.keys(C).every(t => (CH.fait[t] || 0) >= C[t])) { CH.rempli = true; later(1.6, () => { say('Contrat rempli. Rentre au camp, ou reste pour la suite.', 4); snd('renfort'); }); }
 }
 const pointsChasse = () => CH.bonus + CH.journal.reduce((s, j) => s + j.pts, 0);
 
@@ -410,7 +410,7 @@ function pleinCamp() {
   CH.pleinT = time + 6; remplitArmes(); CH.soins = nSoins(); CH.pieges = nPieges(); CH.appats = nAppats(); h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages, pièges, appâts et repos.');
 }
 function finChasse(ok) {
-  const S = SAVE.chasse, k = CH.reg.contrat, brut = pointsChasse(), pts = ok ? brut : Math.round(brut * 0.4), r = { ok, pts, brut, journal: CH.journal, tirs: CH.tirs, touches: CH.touches, time, contrat: k, record: false, bonus: CH.bonus, tueur: CH.tueur, gibier: (CH.gibier || []).slice(), kayoux: (CH.kayoux || []).length, coteK: (CH.kayoux || []).reduce((a, c) => a + coteMin(c), 0) };
+  const S = SAVE.chasse, k = CH.reg.contrat, brut = pointsChasse(), pts = ok ? brut : Math.round(brut * (CH.h.alive ? 0.4 : 0.15)), r = { ok, pts, brut, journal: CH.journal, tirs: CH.tirs, touches: CH.touches, time, contrat: k, record: false, bonus: CH.bonus, tueur: CH.tueur, gibier: (CH.gibier || []).slice(), kayoux: (CH.kayoux || []).length, coteK: (CH.kayoux || []).reduce((a, c) => a + coteMin(c), 0) };
   if (!SIM) { S.n++; rangeKayoux(ok); rangeGibier(ok); if (ok) { r.record = pts > (S.rec[k] || 0); if (r.record) S.rec[k] = pts; for (const j of CH.journal) S.troph[j.type] = (S.troph[j.type] || 0) + 1; } r.succes = checkAch({}); r.solde = armu().pts += pts; save(); }
   return CH.res2 = r;
 }
