@@ -318,3 +318,27 @@ body.bouge #chDoigt button { outline: 2px dashed #ffd35c; touch-action: none; }
   #chDoigt > .d-pause, #chDoigt > .d-plus { width: 46px; height: 28px; top: 8px; } #chDoigt > .d-plus { right: calc(60px + env(safe-area-inset-right)); } .achasse.epure #chVie, .achasse #chVie { top: 8px; }
 }
 @media (pointer: coarse) and (orientation: landscape) { #chDoigt > .pxb { font-size: 8px; } #chDoigt > .d-feu { font-size: 12px; } }
+
+/* ---- Ergonomie : préparation en quatre entrées ---- */
+#page > .tete { flex: none; margin-bottom: 8px; }
+.groupes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; } .groupes .pxb { min-height: 46px; padding: 6px 2px; font-size: 15px; } .groupes i { font-style: normal; margin-left: 6px; padding: 0 6px; border-radius: 9px; background: #c4452e; color: #fff; font-size: 12px; }
+#page > .tete .onglets { border-bottom: 2px solid #3a3f5c; padding-bottom: 8px; margin: 0; display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; } #page > .tete .onglets .pxb { flex: 1; box-shadow: none; background: none; }
+#page > .tete .onglets .pxb.on { color: #ffd35c; border-color: #ffd35c; }
+#ecran.salon #page { height: 100%; } #ecran.salon #page > .corps { flex: 1 1 auto; }
+.repart { display: flex; flex-direction: column; align-items: center; gap: 2px; border-color: #a8dc62; } .repart small { font-weight: normal; color: #b9bdd2; } .repart b { color: #b6e872; font-size: 16px; }
+@media (max-width: 720px) { #ecran.salon { top: 0; } #ecran.salon.apercu { top: 32%; } .groupes .pxb { font-size: 13px; } }
+/* ---- Pause ---- */
+.pied:has(#chRep) #chRep { order: -1; flex: 1 1 100%; min-height: 54px; } .pied:has(#chRep) .pxb:not(#chRep) { flex: 1; } .abandon { margin-top: 22px !important; } #chStop { min-height: 40px; }
+/* ---- Face à face ---- */
+#face { display: none; position: fixed; z-index: 6; left: 50%; bottom: 170px; transform: translateX(-50%); width: min(600px, 88vw); box-sizing: border-box; gap: 12px; align-items: flex-start; padding: 12px 14px; background: rgba(26,28,44,.95); border: 2px solid #7a82a6; color: var(--creme); font: 15px/1.45 var(--txt); zoom: var(--ech); cursor: pointer; }
+.causerie #face { display: flex; } .achasse.causerie #msg, .achasse.causerie #chInvite { display: none !important; } #face p { margin: 2px 0 0; } #face > div { flex: 1; } #face .portrait { width: 56px; height: 56px; flex: none; image-rendering: pixelated; } #face > span { align-self: flex-end; color: #b9bdd2; font-size: 12px; } #face > span:empty { display: none; }
+@media (pointer: coarse) {
+  #face { bottom: calc(10px + env(safe-area-inset-bottom)); width: calc(100vw - 16px); max-width: 620px; font-size: 14px; padding: 10px 12px; }
+  .causerie #chDoigt > .pxb:not(.d-pause):not(.d-plus), .causerie #chArme { visibility: hidden; }
+  #chDoigt > .d-pause::after, #chDoigt > .d-plus::after { content: ''; position: absolute; inset: -8px -3px; }
+}
+@media (pointer: coarse) and (orientation: portrait) { .achasse #msg { top: 64px; left: 50%; max-width: min(230px, 55vw); } .achasse #chInvite { top: 116px; } #chDoigt > .d-plus { top: 109px; } }
+@media (pointer: coarse) and (orientation: landscape) { .achasse #msg { top: 60px; } .achasse #chInvite { top: 102px; } }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) { #page > .tete { display: grid; grid-template-columns: 1.5fr 1fr; gap: 8px; margin-bottom: 4px; } .groupes { margin: 0; } .groupes .pxb { min-height: 40px; font-size: 12px; } #page > .tete .onglets { border: 0; padding: 0; } #page > .tete .onglets .pxb { min-height: 40px; font-size: 12px; padding: 4px 2px; } #ecran.salon:not(.apercu) #page { max-width: 100%; } }
+#page #astuceEcran { position: static; margin-top: 12px; background: none; color: #b9bdd2; }
+@media (max-height: 480px) { #page .portes .scene { height: 58px; } #page .portes .scene img { width: 58px; height: 58px; } .porte small { display: none; } .porte b { font-size: 17px; margin-top: 2px; } #page .portes { margin: 6px 0; } }

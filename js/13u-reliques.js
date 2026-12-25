@@ -43,7 +43,7 @@ LIEUX.relique = { nom: 'Relique', ic: '✦', c: '#ffd35c', r: 2.6, e: 'examiner'
 const texteRelique = R => `<p class="page">${R.txt}</p>${dialogue([[R.qui, R.mot]])}`;
 function ouvreRelique(id) {
   if (SIM) return; const R = RELIQUES.find(r => r.id === id), n = Object.keys(relTrouvees()).length; metsPause(true);
-  show('relique', `<h2>${R.nom}</h2>${texteRelique(R)}<p class="dim">${n} relique(s) sur ${RELIQUES.length}. Elles se relisent au port, onglet Récit.</p><div class="pied"><button class="pxb go" id="relOk">Continuer</button></div>`, true);
+  show('relique', `<h2>${R.nom}</h2>${texteRelique(R)}<p class="dim">${n} relique(s) sur ${RELIQUES.length}. Elles se relisent au port, dans Carnet, L'île.</p><div class="pied"><button class="pxb go" id="relOk">Continuer</button></div>`, true);
   on('relOk', () => metsPause(false));
 }
 const blocReliques = () => { const L = RELIQUES.filter(r => relTrouvees()[r.id]); return pli(`Reliques de l'île : ${L.length} sur ${RELIQUES.length}`, L.length ? L.map(r => `<h3>${r.nom}</h3>${texteRelique(r)}`).join('') : '<p class="dim">Cassettes, tombes et objets abandonnés attendent sur les territoires vastes. Commence par le pied des grands repères.</p>'); };
