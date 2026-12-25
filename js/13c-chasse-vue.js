@@ -190,8 +190,10 @@ function entree() { if (stick) return { x: stick.x, y: stick.y, court: Math.hypo
 cvs.addEventListener('pointerdown', e => { if (!enJeu() || e.pointerType !== 'touch') return; if (e.clientX < innerWidth * 0.42 && !stick) stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 }; else if (!vueDoigt) vueDoigt = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
 addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) { const dx = (e.clientX - stick.x0) / 55, dy = (e.clientY - stick.y0) / 55, l = Math.max(1, Math.hypot(dx, dy)); stick.x = dx / l; stick.y = -dy / l; } else if (vueDoigt && e.pointerId === vueDoigt.id && enJeu()) { tourne((e.clientX - vueDoigt.x) * 2.2, (e.clientY - vueDoigt.y) * 2.2); vueDoigt.x = e.clientX; vueDoigt.y = e.clientY; } });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (stick && e.pointerId === stick.id) stick = null; if (vueDoigt && e.pointerId === vueDoigt.id) vueDoigt = null; });
-$('chDoigt').innerHTML = [['feu', 'Tirer'], ['vise', 'Viser'], ['esquive', 'Esquive'], ['bas', 'Baissé'], ['recharge', 'Recharger'], ['soin', 'Bandage'], ['arme2', 'Changer'], ['plus', 'Plus'], ['vue', 'Vue'], ['carte', 'Carte'], ['appeau', 'Appeau'], ['piege', 'Piège'], ['appat', 'Appât'], ['lampe', 'Lampe'], ['radio', 'Radio'], ['pause', 'Pause']].map(([c, l]) => `<button class="pxb d-${c}" data-c="${c}">${l}</button>`).join('');
-$('chDoigt').querySelectorAll('button').forEach(b => { b.addEventListener('pointerdown', e => { e.preventDefault(); if (b.dataset.c === 'feu') gachette = coupDu = true; else commande(b.dataset.c); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { if (b.dataset.c === 'feu') gachette = false; }); });
+const bDoigt = L => L.map(([c, l]) => `<button class="pxb d-${c}" data-c="${c}">${l}</button>`).join('');
+$('chDoigt').innerHTML = bDoigt([['feu', 'Tirer'], ['vise', 'Viser'], ['esquive', 'Esquive'], ['recharge', 'Recharger'], ['bas', 'Baissé'], ['arme2', 'Changer'], ['soin', 'Bandage'], ['radio', 'Radio'], ['plus', 'Plus'], ['pause', 'Pause']]) + `<div id="chPlus">${bDoigt([['vue', 'Vue'], ['carte', 'Carte'], ['appeau', 'Appeau'], ['piege', 'Piège'], ['appat', 'Appât'], ['lampe', 'Lampe']])}</div>`;
+// Tirer et Viser gardent le doigt : en glissant dessus, on continue d'orienter le regard.
+$('chDoigt').querySelectorAll('button').forEach(b => { const c = b.dataset.c; b.addEventListener('pointerdown', e => { e.preventDefault(); if (c === 'feu' || c === 'vise') { try { b.setPointerCapture(e.pointerId); } catch (x) { } if (!vueDoigt) vueDoigt = { id: e.pointerId, x: e.clientX, y: e.clientY }; } if (c === 'feu') gachette = coupDu = true; else { commande(c); if (b.parentNode.id === 'chPlus') $('chDoigt').classList.remove('ouvert'); } }); for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { if (c === 'feu') gachette = false; }); });
 $('chInvite').onclick = () => commande('camp');
 
 // ---- Boucle ----
@@ -294,6 +296,7 @@ function showChasse(o) {
 }
 function fermeSalon() { if (salon && salon.mesh) scene.remove(salon.mesh); salon = null; cleSalon = ''; rendSoleil(); $('ecran').classList.remove('salon'); }
 function demarreChasse() {
+  pleinEcran();
   if (CONTRATS[REG.contrat].lieux) REG.taille = 'vaste'; fermeSalon(); hideScreen(); clearAll(); monteTerritoire(REG); fondCarte = null; setWeather(REG.meteo); postMat.uniforms.fog.value = 0; faitLointain(); lanceChasse(REG); faitBras(REG.arme);
   phase = 'chasse'; setBars(); for (const k in htmlDe) delete htmlDe[k]; cht.clear(); gachette = coupDu = false; stick = vueDoigt = null; camY = 0; $('chasse').style.display = 'block'; document.body.classList.add('achasse'); verrouille(); majChasse(); say((chapitre() ? 'Chapitre ' + (REG.recit + 1) + ', ' + chapitre().titre : CH.C.nom) + '. ' + (chapitre() ? chapitre().but : CH.C.cible ? 'Le « ? » de la boussole est vague : cherche des empreintes et garde le vent de face.' : 'Rapporte ce que tu veux.'), 5); initGuide();
 }

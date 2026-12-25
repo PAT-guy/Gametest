@@ -47,7 +47,7 @@ function rangeArmes(reg) {
   if (reg.poing && (!ARMES[reg.poing] || !ARMES[reg.poing].poing || !armeAMoi(reg.poing))) reg.poing = 'pistolet';
 }
 let CH = null; // chasse en cours
-const LOIN = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 24 : 42; // en deçà, les animaux passent au modèle fin
+let LOIN = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 24 : 42; // en deçà, les animaux passent au modèle fin
 const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // ---- Mise en place ----

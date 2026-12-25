@@ -98,19 +98,12 @@ body { font-family: var(--txt); }
 body.achasse #vue { cursor: none; } #chDoigt { display: none; }
 #ecran.salon { justify-content: flex-start; background: none; } #ecran.salon #page { max-width: min(560px, 58vw); background: rgba(26,28,44,.96); } .onglets { margin-bottom: 4px; }
 .tn { width: 32px; height: 32px; padding: 0; border: 2px solid #7a82a6; cursor: pointer; } .tn.on { border-color: #ffd35c; outline: 2px solid #ffd35c; } .tn:focus-visible { outline: 3px solid #8cc5d6; }
-@media (pointer: coarse) {
-  #chDoigt { display: grid; position: fixed; right: 10px; bottom: 126px; grid-template-columns: repeat(3, auto); gap: 8px; justify-items: stretch; } #chDoigt .pxb { padding: 12px 8px; font-size: 12px; touch-action: none; background: rgba(43,48,72,.8); } #chDoigt .d-pause { position: fixed; right: 10px; top: 58px; } #chDoigt .d-feu { grid-column: 1 / 4; padding: 20px; font-size: 16px; background: rgba(196,69,46,.88); }
-  #chArme { padding: 4px 10px; } #chVie { width: 150px; } #chInvite { bottom: auto; top: 150px; }
-}
 @media (max-width: 720px) { #ecran.salon { top: 44%; overflow: hidden; } #ecran.salon #page { max-width: 100%; max-height: 100%; } #chBut { top: 40px; } #chasse { font-size: 12px; } }
 
 /* V0.23 : lecture des empreintes, boutons secondaires */
 #chInvite.info { background: rgba(26,28,44,.88); color: #fbf3d9; border-color: #8cc5d6; pointer-events: none; font-weight: normal; }
-#chDoigt .d-vue, #chDoigt .d-carte, #chDoigt .d-appeau, #chDoigt .d-piege, #chDoigt .d-appat, #chDoigt .d-lampe { display: none; }
-#chDoigt.ouvert .d-vue, #chDoigt.ouvert .d-carte, #chDoigt.ouvert .d-appeau, #chDoigt.ouvert .d-piege, #chDoigt.ouvert .d-appat, #chDoigt.ouvert .d-lampe { display: block; }
 #chVie .l span { white-space: nowrap; } #chVie .l { gap: 14px; }
 @media (max-width: 720px) { #chVie { width: 196px; } #chVie .l { gap: 8px; } }
-@media (pointer: coarse) { #chDoigt { bottom: 148px; } }
 
 /* V0.25 : récit */
 .portrait { width: 64px; height: 64px; flex: 0 0 64px; image-rendering: pixelated; background: #3b6d8f; border: 2px solid #7a82a6; }
@@ -171,3 +164,46 @@ img.mineral { width: 72px; height: 72px; flex: none; } .fiche { display: flex; g
 .jauge i { display: block; height: 100%; background: #f2c14e; }
 
 .reponses .pxb.on span, .reponses .pxb.on br + span { color: #1a1c2c; }
+
+/* ================= Téléphone : la chasse au pouce ================= */
+#joy { display: none; position: fixed; width: 116px; height: 116px; margin: -58px 0 0 -58px; border: 3px solid rgba(251,243,217,.45); border-radius: 50%; pointer-events: none; z-index: 3; }
+#joy i { position: absolute; left: 33px; top: 33px; width: 44px; height: 44px; border-radius: 50%; background: rgba(251,243,217,.55); }
+@media (pointer: coarse) {
+  body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .tel #chDoigt { display: block; }
+  #chDoigt > .pxb { position: fixed; width: 62px; height: 62px; padding: 2px; border-radius: 50%; font-size: 11px; touch-action: none; background: rgba(43,48,72,.62); }
+  #chDoigt > .d-feu { right: calc(14px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 90px; height: 90px; font-size: 16px; background: rgba(196,69,46,.8); }
+  #chDoigt > .d-vise { right: calc(116px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-esquive { right: calc(104px + env(safe-area-inset-right)); bottom: calc(94px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-recharge { right: calc(22px + env(safe-area-inset-right)); bottom: calc(128px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-bas { right: calc(92px + env(safe-area-inset-right)); bottom: calc(166px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-arme2 { right: calc(14px + env(safe-area-inset-right)); bottom: calc(200px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-pause, #chDoigt > .d-plus, #chDoigt > .d-radio, #chDoigt > .d-soin { right: calc(8px + env(safe-area-inset-right)); width: 64px; height: 44px; border-radius: 8px; }
+  #chDoigt > .d-pause { top: 62px; } #chDoigt > .d-plus { top: 112px; } #chDoigt > .d-radio { top: 162px; } #chDoigt > .d-soin { top: 212px; }
+  #chPlus { display: none; position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); grid-template-columns: repeat(3, 84px); gap: 10px; z-index: 4; }
+  #chDoigt.ouvert #chPlus { display: grid; }
+  #chPlus .pxb { min-height: 54px; touch-action: none; background: rgba(26,28,44,.94); }
+  #chBut { left: calc(8px + env(safe-area-inset-left)); top: 44px; padding: 4px 8px; font-size: 11px; max-width: 44vw; } #chBut img { width: 18px; height: 18px; }
+  #chVie { left: calc(8px + env(safe-area-inset-left)); top: 124px; bottom: auto; width: 150px; padding: 4px 8px; pointer-events: none; }
+  #chVie i.vie { height: 8px; } #chVie i.souffle { height: 4px; }
+  #chArme { right: calc(8px + env(safe-area-inset-right)); bottom: calc(272px + env(safe-area-inset-bottom)); padding: 3px 9px; font-size: 11px; pointer-events: none; } #chArme b { font-size: 20px; } #chArme small { font-size: 11px; }
+  #chInvite { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); left: 26%; max-width: 46vw; font-size: 13px; }
+  .achasse #msg { top: 92px; max-width: min(520px, 54vw); font-size: 12px; padding: 5px 9px; pointer-events: none; }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .achasse #msg { top: 262px; max-width: 76vw; left: 41%; }
+  #chInvite { left: 30%; bottom: calc(280px + env(safe-area-inset-bottom)); max-width: 50vw; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  #chDoigt > .d-pause, #chDoigt > .d-plus, #chDoigt > .d-radio, #chDoigt > .d-soin { top: 58px; }
+  #chDoigt > .d-pause { right: calc(8px + env(safe-area-inset-right)); } #chDoigt > .d-plus { right: calc(78px + env(safe-area-inset-right)); } #chDoigt > .d-radio { right: calc(148px + env(safe-area-inset-right)); } #chDoigt > .d-soin { right: calc(218px + env(safe-area-inset-right)); }
+  #chArme { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(6px + env(safe-area-inset-bottom)); text-align: center; } #chArme span br { display: none; } #chArme small { margin-left: 6px; }
+  #chInvite { left: 43%; bottom: calc(82px + env(safe-area-inset-bottom)); max-width: 34vw; }
+  .achasse #msg { top: 108px; max-width: 44vw; }
+  #chDoigt > .d-arme2 { right: calc(182px + env(safe-area-inset-right)); bottom: calc(82px + env(safe-area-inset-bottom)); }
+}
+/* Menus sur un téléphone couché : toute la hauteur, à gauche du chasseur. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  #ecran.salon { top: 0; justify-content: flex-start; overflow: hidden; } #ecran.salon #page { max-width: 62vw; max-height: 100%; }
+  #page { padding: 8px 12px; } #page h1 { font-size: 19px; } #page h2 { font-size: 16px; margin-bottom: 4px; } #page .pied .pxb { min-height: 36px; } #page > .pied { margin: 0 -12px -8px; padding: 6px 12px; } .onglets .pxb { min-height: 34px; padding: 4px 8px; }
+}

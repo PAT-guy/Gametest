@@ -1,0 +1,35 @@
+// ================= Téléphone : commandes au pouce, manette visible, plein écran, qualité =================
+document.body.classList.toggle('tel', auDoigt());
+
+// ---- La manette : un anneau là où le pouce gauche s'est posé ----
+const joy = document.createElement('div'); joy.id = 'joy'; joy.innerHTML = '<i></i>'; document.body.appendChild(joy);
+function montreJoy() {
+  const v = !!(stick && phase === 'chasse' && CH && !CH.pause); joy.style.display = v ? 'block' : 'none';
+  if (v) { joy.style.left = stick.x0 + 'px'; joy.style.top = stick.y0 + 'px'; joy.firstChild.style.transform = `translate(${stick.x * 44}px, ${-stick.y * 44}px)`; }
+}
+
+// ---- Plein écran et paysage : demandés au départ d'une chasse, refusés sans dommage par certains navigateurs ----
+function pleinEcran() {
+  if (!auDoigt()) return; const d = document.documentElement; if (document.fullscreenElement || !d.requestFullscreen) return;
+  d.requestFullscreen().then(() => screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : null).catch(() => { });
+}
+
+// ---- Qualité graphique ----
+const NIVEAUX = { bas: { pix: 3, ombre: 0, loin: 16 }, moyen: { pix: 2, ombre: 1024, loin: 24 }, haut: { pix: 2, ombre: 2048, loin: 42 } };
+let qualAuto = null; // baissée toute seule pour cette visite
+const qualite3d = () => NIVEAUX[OPT.qual] ? OPT.qual : qualAuto || (auDoigt() ? 'moyen' : 'haut');
+function appliqueQualite() {
+  const q = NIVEAUX[qualite3d()]; setPixel(Math.max(OPT.pix, q.pix)); LOIN = q.loin; sun.castShadow = !!q.ombre;
+  if (q.ombre && sun.shadow.mapSize.x !== q.ombre) { sun.shadow.mapSize.set(q.ombre, q.ombre); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+}
+appliqueQualite();
+
+// Cinq secondes sous 24 images par seconde en chasse : on allège, une fois, et on le dit.
+let images = 0, depuis = 0;
+(function mesure(t) {
+  requestAnimationFrame(mesure); montreJoy();
+  if (!(phase === 'chasse' && CH && !CH.pause) || document.hidden) { images = 0; depuis = 0; return; }
+  if (!depuis || t - depuis > 12000) { images = 0; depuis = t; return; } images++;
+  if (t - depuis < 5000) return; const ips = images * 1000 / (t - depuis); images = 0; depuis = t;
+  if (ips < 24 && !NIVEAUX[OPT.qual] && qualite3d() !== 'bas' && !navigator.webdriver) { qualAuto = 'bas'; appliqueQualite(); say('Image allégée pour ton appareil. Réglable dans les options.', 4); }
+})(0);

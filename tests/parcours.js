@@ -317,6 +317,22 @@ const P = {
     const bad = [...r, ...q].filter(a => !a[0]).map(a => a[1]); if (!sc) bad.push('écran radio'); if (fin !== 4) bad.push('le dépôt survit à un échec ' + fin);
     if (bad.length) throw new Error('équipe : ' + bad.join(' | '));
   },
+  async telephone(p) { // boutons à l'écran, sans chevauchement, dans les trois formats ; glisser sur Tirer oriente
+    await p.tap('#mChasse'); await p.tap('#ong_chasse'); await p.tap('#chGo'); await p.waitForFunction(() => phase === 'chasse' && CH); await p.waitForTimeout(500); await p.evaluate(() => document.fullscreenElement ? document.exitFullscreen() : 0); await p.waitForTimeout(200);
+    const bad = [];
+    for (const [w, h] of [[390, 664], [750, 342], [667, 375], [844, 390]]) {
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250);
+      bad.push(...await p.evaluate(() => { const o = [], R = [...document.querySelectorAll('#chDoigt > .pxb, #chArme, #chBut, #chVie')].map(e => [e.dataset.c || e.id, e.getBoundingClientRect()]);
+        for (const [n, r] of R) if (!r.width || r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) o.push(n + ' hors écran ' + innerWidth);
+        for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const a = R[i][1], b = R[j][1], x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (x > 8 && y > 8) o.push(R[i][0] + ' sur ' + R[j][0] + ' ' + innerWidth); }
+        return o; }));
+    }
+    const q = await p.evaluate(() => { const o = []; CH.pause = false; const b = document.querySelector('#chDoigt .d-feu'), ev = (t, x) => (t === 'pointermove' ? window : b).dispatchEvent(new PointerEvent(t, { pointerId: 9, pointerType: 'touch', clientX: x, clientY: 200, bubbles: true }));
+      const y = CH.yaw, n = CH.tirs; ev('pointerdown', 500); stepChasse(0.05, { x: 0, y: 0 }); ev('pointermove', 440); if (CH.yaw === y) o.push('le regard ne suit pas le doigt'); ev('pointerup', 440); if (gachette) o.push('gâchette coincée');
+      $('chDoigt').querySelector('[data-c=plus]').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, bubbles: true })); if (!$('chPlus').offsetParent && getComputedStyle($('chPlus')).display === 'none') o.push('menu Plus');
+      for (const k of ['bas', 'moyen', 'haut']) { OPT.qual = k; appliqueQualite(); if (sun.castShadow !== (k !== 'bas')) o.push('qualité ' + k); } OPT.qual = 'auto'; appliqueQualite(); return o; });
+    bad.push(...q); if (bad.length) throw new Error('téléphone : ' + bad.join(' | '));
+  },
   async geologie(p, shot) { // coupes exactes, questions, carnet, sol, flore
     const r = await p.evaluate(() => { const o = [], ok = (c, t) => o.push([!!c, t]); SAVE.chasse.geo = null;
       for (const c in MAPS) { REG.carte = c; REG.taille = 'vaste'; REG.contrat = 'safari'; REG.ami = 'aucun'; demarreChasse(); CH.pause = true; const L = CH.lieux.filter(l => l.k === 'coupe'); ok(L.length === 2 && L.every(l => l.m), c + ' : deux affleurements'); ok(trees.every(t => t.esp) && new Set(trees.map(t => t.esp)).size > 1, c + ' : ' + [...new Set(trees.map(t => t.esp))].join(', ')); }
@@ -362,5 +378,5 @@ const P = {
     await shot('mob_menu'); await p.tap('#mLibre'); await p.tap('#go'); await p.waitForTimeout(300); await p.evaluate(() => { trees.splice(0).forEach(t => scene.remove(t.m)); }); const s = await p.evaluate(() => __battle.screenAt(0, 12)); await p.touchscreen.tap(s.x, s.y); ok(await p.evaluate(() => units.filter(u => u.owner === 'player').length === 1), 'placement au doigt'); await p.tap('#btnAuto'); await shot('mob_deploy'); await p.tap('#btnLaunch'); await p.waitForTimeout(300); await p.tap('#btnPause'); const u = await p.evaluate(() => { const q = units.find(u => u.owner === 'player'); __battle.setView(30, 0.78, q.x, q.z); return __battle.screenOf(q); }); await p.touchscreen.tap(u.x, u.y); ok(await p.evaluate(() => selection.size >= 1), 'sélection au doigt'); const g = await p.evaluate(() => __battle.screenAt(camTarget.x + 4, camTarget.z + 3)); await p.touchscreen.tap(g.x, g.y); ok(await p.evaluate(() => [...selection].some(u => u.ord.pts || u.ord.tgt)), 'ordre au doigt'); await p.waitForTimeout(300); await shot('mob_bataille');
   },
 };
-const mob = part === 'mobile' || part === 'chassemob';
+const mob = part === 'mobile' || part === 'chassemob' || part === 'telephone';
 require('./_outils')(async p => { p.setDefaultTimeout(12000); await P[part](p, async n => { if (out) await p.screenshot({ path: out + '/' + n + '.png' }); }); }, mob ? { width: 390, height: 780 } : undefined, mob ? { hasTouch: true, isMobile: true } : {});
