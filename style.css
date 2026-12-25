@@ -207,3 +207,14 @@ img.mineral { width: 72px; height: 72px; flex: none; } .fiche { display: flex; g
   #ecran.salon { top: 0; justify-content: flex-start; overflow: hidden; } #ecran.salon #page { max-width: 62vw; max-height: 100%; }
   #page { padding: 8px 12px; } #page h1 { font-size: 19px; } #page h2 { font-size: 16px; margin-bottom: 4px; } #page .pied .pxb { min-height: 36px; } #page > .pied { margin: 0 -12px -8px; padding: 6px 12px; } .onglets .pxb { min-height: 34px; padding: 4px 8px; }
 }
+
+/* ---- Écran allégé ---- */
+.achasse.epure #chBut, .achasse.epure #chVie > div:not(.etat), .achasse.epure #chArme span { display: none; }
+.achasse.epure #chVie { width: 130px; background: rgba(26,28,44,.6); }
+.achasse.epure #chDoigt > .pxb { opacity: .62; }
+.achasse.minimal #chVie { background: none; border-color: transparent; box-shadow: none; }
+.achasse.minimal #chVie .etat, .achasse.minimal #chVie i.souffle, .achasse.minimal #chArme small { display: none; }
+.achasse.minimal #chArme { background: none; border-color: transparent; box-shadow: none; }
+.achasse.minimal:not(.annonce) #msg { visibility: hidden; }
+.achasse.minimal #chDoigt > .pxb { opacity: .34; }
+.achasse.minimal #chDoigt > .d-feu { opacity: .55; }

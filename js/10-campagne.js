@@ -5,7 +5,7 @@ let SAVE = SAVE0(), saveOk = true;
 function mergeSave(o) { const s = SAVE0(); for (const k in s) if (o && o[k] !== undefined && o[k] !== null) s[k] = typeof s[k] === 'object' && s[k] && !Array.isArray(s[k]) ? Object.assign(s[k], o[k]) : o[k]; return s; }
 try { SAVE = mergeSave(JSON.parse(localStorage.getItem(SAVE_KEY) || 'null')); } catch (e) { saveOk = false; }
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); saveOk = true; } catch (e) { saveOk = false; } }
-const OPT = Object.assign({ autoAbil: true, numbers: false, reinf: true, bars: true, fps: false, qual: 'auto', fx: 0.7, mus: 0.4, pix: 2 }, SAVE.opt);
+const OPT = Object.assign({ autoAbil: true, numbers: false, reinf: true, bars: true, fps: false, qual: 'auto', ecran: 0, fx: 0.7, mus: 0.4, pix: 2 }, SAVE.opt);
 SAVE.opt = OPT; VOL.fx = OPT.fx; VOL.mus = OPT.mus; setPixel(OPT.pix);
 
 // ================= Succès =================

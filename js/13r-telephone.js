@@ -33,3 +33,14 @@ let images = 0, depuis = 0;
   if (t - depuis < 5000) return; const ips = images * 1000 / (t - depuis); images = 0; depuis = t;
   if (ips < 24 && !NIVEAUX[OPT.qual] && qualite3d() !== 'bas' && !navigator.webdriver) { qualAuto = 'bas'; appliqueQualite(); say('Image allégée pour ton appareil. Réglable dans les options.', 4); }
 })(0);
+
+// ---- Alléger l'écran : complet, épuré, minimal ----
+const NOMS_ECRAN = ['Affichage complet', 'Affichage épuré', 'Affichage minimal'];
+const niveauEcran = () => clamp(+OPT.ecran || 0, 0, 2);
+function appliqueEcran() { const n = niveauEcran(); document.body.classList.toggle('epure', n > 0); document.body.classList.toggle('minimal', n > 1); }
+let finAnnonce = 0;
+function changeEcran() {
+  OPT.ecran = (niveauEcran() + 1) % 3; appliqueEcran(); save(); say(NOMS_ECRAN[niveauEcran()], 1.6);
+  document.body.classList.add('annonce'); clearTimeout(finAnnonce); finAnnonce = setTimeout(() => document.body.classList.remove('annonce'), 1600);
+}
+appliqueEcran();

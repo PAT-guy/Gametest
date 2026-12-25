@@ -177,7 +177,7 @@ function commande(c) {
   if (!enJeu()) return; const h = CH.h;
   if (c === 'pause') pauseChasse(true); if (!h.alive) return;
   if (c === 'vue') { CH.vue = CH.vue === 1 ? 3 : 1; REG.vue = String(CH.vue); snd('clic'); }
-  if (c === 'bas') CH.bas = !CH.bas; if (c === 'arme2') changeArme(); if (c === 'radio') ouvreRadio(); if (c === 'recharge') recharger(); if (c === 'soin') soigner(); if (c === 'esquive') esquive(entree()); if (c === 'vise') CH.vise = !CH.vise;
+  if (c === 'bas') CH.bas = !CH.bas; if (c === 'arme2') changeArme(); if (c === 'radio') ouvreRadio(); if (c === 'recharge') recharger(); if (c === 'soin') soigner(); if (c === 'esquive') esquive(entree()); if (c === 'vise') CH.vise = !CH.vise; if (c === 'ecran') changeEcran();
   if (c === 'appeau') appeler(); if (c === 'piege' || c === 'appat') pose2(c); if (c === 'lampe') basculeLampe(); if (c === 'plus') $('chDoigt').classList.toggle('ouvert');
   if (c === 'carte') { CH.carte = !CH.carte; snd('clic'); }
   if (c === 'camp') { const r = agirCamp(); if (r) montreFin(r); }
@@ -191,7 +191,7 @@ cvs.addEventListener('pointerdown', e => { if (!enJeu() || e.pointerType !== 'to
 addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) { const dx = (e.clientX - stick.x0) / 55, dy = (e.clientY - stick.y0) / 55, l = Math.max(1, Math.hypot(dx, dy)); stick.x = dx / l; stick.y = -dy / l; } else if (vueDoigt && e.pointerId === vueDoigt.id && enJeu()) { tourne((e.clientX - vueDoigt.x) * 2.2, (e.clientY - vueDoigt.y) * 2.2); vueDoigt.x = e.clientX; vueDoigt.y = e.clientY; } });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (stick && e.pointerId === stick.id) stick = null; if (vueDoigt && e.pointerId === vueDoigt.id) vueDoigt = null; });
 const bDoigt = L => L.map(([c, l]) => `<button class="pxb d-${c}" data-c="${c}">${l}</button>`).join('');
-$('chDoigt').innerHTML = bDoigt([['feu', 'Tirer'], ['vise', 'Viser'], ['esquive', 'Esquive'], ['recharge', 'Recharger'], ['bas', 'Baissé'], ['arme2', 'Changer'], ['soin', 'Bandage'], ['radio', 'Radio'], ['plus', 'Plus'], ['pause', 'Pause']]) + `<div id="chPlus">${bDoigt([['vue', 'Vue'], ['carte', 'Carte'], ['appeau', 'Appeau'], ['piege', 'Piège'], ['appat', 'Appât'], ['lampe', 'Lampe']])}</div>`;
+$('chDoigt').innerHTML = bDoigt([['feu', 'Tirer'], ['vise', 'Viser'], ['esquive', 'Esquive'], ['recharge', 'Recharger'], ['bas', 'Baissé'], ['arme2', 'Changer'], ['soin', 'Bandage'], ['radio', 'Radio'], ['plus', 'Plus'], ['pause', 'Pause']]) + `<div id="chPlus">${bDoigt([['vue', 'Vue'], ['carte', 'Carte'], ['appeau', 'Appeau'], ['piege', 'Piège'], ['appat', 'Appât'], ['lampe', 'Lampe'], ['ecran', 'Écran']])}</div>`;
 // Tirer et Viser gardent le doigt : en glissant dessus, on continue d'orienter le regard.
 $('chDoigt').querySelectorAll('button').forEach(b => { const c = b.dataset.c; b.addEventListener('pointerdown', e => { e.preventDefault(); if (c === 'feu' || c === 'vise') { try { b.setPointerCapture(e.pointerId); } catch (x) { } if (!vueDoigt) vueDoigt = { id: e.pointerId, x: e.clientX, y: e.clientY }; } if (c === 'feu') gachette = coupDu = true; else { commande(c); if (b.parentNode.id === 'chPlus') $('chDoigt').classList.remove('ouvert'); } }); for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { if (c === 'feu') gachette = false; }); });
 $('chInvite').onclick = () => commande('camp');
@@ -219,16 +219,16 @@ function majChasse() {
 }
 function texte(s, x, y, c, f = 'bold 10px monospace') { ox.font = police(f); ox.lineWidth = OPT.contraste ? 4 : 2.5; ox.lineJoin = 'round'; ox.strokeStyle = '#1a1c2c'; ox.strokeText(s, x, y); ox.lineWidth = 1; ox.fillStyle = c; ox.fillText(s, x, y); }
 function drawChasse(dt) {
-  ox.clearRect(0, 0, ov.width, ov.height); ox.textAlign = 'center'; ox.lineWidth = 1; const W = ov.width, T = ov.height, cx = W / 2, cy = T / 2, h = CH.h;
+  ox.clearRect(0, 0, ov.width, ov.height); ox.textAlign = 'center'; ox.lineWidth = 1; const W = ov.width, T = ov.height, cx = W / 2, cy = T / 2, h = CH.h, N = niveauEcran();
   if (WX.id === 'pluie') { ox.strokeStyle = 'rgba(140,197,214,.55)'; ox.beginPath(); for (const d of drops) { d[1] += dt * 2.4 * d[2]; if (d[1] > 1) { d[1] = 0; d[0] = Math.random(); } ox.moveTo(d[0] * W, d[1] * T); ox.lineTo(d[0] * W + 1, d[1] * T + 11); } ox.stroke(); }
   for (const u of units) { // ce que l'animal pense de toi, seulement si tu peux le voir
     if (!u.b || !u.alive || u.capt) continue; const d = hyp(u, h), b = u.b; if (d > 45 || !voit(u, h)) continue;
     const ic = time - (b.alerteT || -9) < 1.6 ? '!' : b.st === 'elan' || (b.mord > 0 && isBig(u)) ? '!!' : b.st === 'bluff' ? '...' : b.al > 0.35 && b.al < 1 && (b.st === 'guet' || b.st === 'calme' || b.st === 'mange') ? '?' : ''; if (!ic) continue;
     const p = toScreen(u.x, u.y + (u.ud.top || 2) * (u.def.scale || 1) + 0.4, u.z); if (!p.hors) texte(ic, p.x, p.y, ic === '?' ? '#ffe08a' : '#ff6a55', 'bold 14px monospace');
   }
-  for (const f of floats) { const p = toScreen(f.x, f.y, f.z); if (!p.hors) texte(f.text, p.x, p.y, f.color); }
+  for (const f of N < 2 ? floats : []) { const p = toScreen(f.x, f.y, f.z); if (!p.hors) texte(f.text, p.x, p.y, f.color); }
   if (!h.alive) return;
-  if (CH.carte) { drawCarte(); return; } dessineBulles();
+  if (CH.carte) { drawCarte(); return; } if (N < 2) dessineBulles();
   if (CH.A.lunette && CH.visK > 0.6) {
     const r = T * 0.44; ox.fillStyle = '#10111a'; ox.beginPath(); ox.rect(0, 0, W, T); ox.arc(cx, cy, r, 0, 6.29, true); ox.fill(); ox.strokeStyle = '#1a1c2c'; ox.lineWidth = 3; ox.beginPath(); ox.arc(cx, cy, r, 0, 6.29); ox.stroke(); ox.lineWidth = 1;
     ox.beginPath(); ox.moveTo(cx - r, cy); ox.lineTo(cx - 5, cy); ox.moveTo(cx + 5, cy); ox.lineTo(cx + r, cy); ox.moveTo(cx, cy - r); ox.lineTo(cx, cy - 5); ox.moveTo(cx, cy + 5); ox.lineTo(cx, cy + r); ox.stroke(); ox.fillStyle = '#c4452e'; ox.fillRect(cx - 1, cy - 1, 2, 2);
@@ -236,19 +236,19 @@ function drawChasse(dt) {
     const e = Math.round(3 + lerp(CH.A.disp, CH.A.vise, CH.visK) * (CH.v > 4 ? 1.8 : 1) * T * 0.9); ox.fillStyle = '#1a1c2c'; const tr = (x, y, w, k) => { ox.fillStyle = '#1a1c2c'; ox.fillRect(x - 1, y - 1, w + 2, k + 2); ox.fillStyle = '#fbf3d9'; ox.fillRect(x, y, w, k); };
     tr(cx - e - 5, cy, 5, 1); tr(cx + e, cy, 5, 1); tr(cx, cy - e - 5, 1, 5); tr(cx, cy + e, 1, 5);
   }
-  jumelles(cx, cy); if (CH.auto) { const p = CH.auto.loin && toScreen(CH.auto.x, floorY(CH.auto.x, CH.auto.z) + 3, CH.auto.z); if (p && !p.hors) texte('KURWA', p.x, p.y, '#a8dc62'); }
+  if (N < 2) jumelles(cx, cy); if (CH.auto) { const p = N === 0 && CH.auto.loin && toScreen(CH.auto.x, floorY(CH.auto.x, CH.auto.z) + 3, CH.auto.z); if (p && !p.hors) texte('KURWA', p.x, p.y, '#a8dc62'); }
   if (CH.marque > 0) { ox.strokeStyle = CH.marqueT ? '#ff6a55' : '#ffffff'; ox.lineWidth = 1.5; ox.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ox.moveTo(cx + a * 4, cy + b * 4); ox.lineTo(cx + a * 9, cy + b * 9); } ox.stroke(); }
   // direction du dernier coup reçu, et voile rouge quand la vie baisse
   if (CH.coup) { const a = angle(Math.atan2(CH.coup.x - h.x, CH.coup.z - h.z) - CH.yaw); ox.strokeStyle = `rgba(255,69,51,${Math.min(1, CH.coup.t)})`; ox.lineWidth = 5; ox.beginPath(); ox.arc(cx, cy, 62, -Math.PI / 2 - a - 0.35, -Math.PI / 2 - a + 0.35); ox.stroke(); }
   const mal = Math.max(CH.coup ? CH.coup.t * 0.35 : 0, h.hp < h.maxHp * 0.35 ? 0.22 + (OPT.calme ? 0 : Math.sin(time * 5) * 0.06) : 0); if (mal > 0) { const g = ox.createRadialGradient(cx, cy, T * 0.35, cx, cy, W * 0.62); g.addColorStop(0, 'rgba(142,30,30,0)'); g.addColorStop(1, `rgba(168,40,40,${mal * 1.6})`); ox.fillStyle = g; ox.fillRect(0, 0, W, T); }
   // boussole : camp, piste, menaces, vent
+  if (N === 2) { dessineBruits(cx, T * 0.62); return; }
   const w = Math.min(150, W * 0.33), by = 14, E = OPT.txt, sx = a => cx - a / 1.25 * w; let vise = null; ox.fillStyle = OPT.contraste ? '#0b0c14' : 'rgba(26,28,44,.9)'; ox.fillRect(cx - w, by - 9 * E, w * 2, 15 * E); ox.fillRect(cx + w + 3, by - 9 * E, 26 * E, 15 * E + 11 * E);
   const cran = (x, z) => angle(Math.atan2(x - h.x, z - h.z) - CH.yaw);
   for (const [l, a] of [['N', Math.PI], ['E', Math.PI / 2], ['S', 0], ['O', -Math.PI / 2]]) { const q = angle(a - CH.yaw); if (Math.abs(q) < 1.2) texte(l, sx(q), by + 2, '#fbf3d9'); }
   const mk = (x, z, s, c, nom) => { const a = cran(x, z), q = clamp(a, -1.18, 1.18); if (nom && Math.abs(a) < 0.16 && (!vise || Math.abs(a) < vise.a)) vise = { a: Math.abs(a), nom: nom + ', ' + Math.round(Math.hypot(x - h.x, z - h.z) / 5) * 5 + ' m', c }; texte(s, sx(q), by + 2, c, 'bold 11px monospace'); };
-  for (const l of CH.lieux) if (!l.fait && (Math.hypot(l.x - h.x, l.z - h.z) < 45 || l.k === 'page' && l.vu)) mk(l.x, l.z, LIEUX[l.k].ic, LIEUX[l.k].c, LIEUX[l.k].nom); mk(CH.camp.x, CH.camp.z, '⌂', '#a8dc62', 'Camp'); if (CH.auto && CH.auto.loin) mk(CH.auto.x, CH.auto.z, 'K', '#a8dc62', 'Kurwa'); if (CH.indice) mk(CH.indice.x, CH.indice.z, '?', '#ffe08a', 'Piste, environ'); for (const u of units) if (u.b && u.alive && u.b.cible === h && !u.capt && hyp(u, h) < 30) mk(u.x, u.z, '▼', '#ff6a55');
+  for (const l of N ? [] : CH.lieux) if (!l.fait && (Math.hypot(l.x - h.x, l.z - h.z) < 45 || l.k === 'page' && l.vu)) mk(l.x, l.z, LIEUX[l.k].ic, LIEUX[l.k].c, LIEUX[l.k].nom); mk(CH.camp.x, CH.camp.z, '⌂', '#a8dc62', 'Camp'); if (CH.auto && CH.auto.loin) mk(CH.auto.x, CH.auto.z, 'K', '#a8dc62', 'Kurwa'); if (CH.indice) mk(CH.indice.x, CH.indice.z, '?', '#ffe08a', 'Piste, environ'); for (const u of units) if (u.b && u.alive && u.b.cible === h && !u.capt && hyp(u, h) < 30) mk(u.x, u.z, '▼', '#ff6a55');
   const va = angle(Math.atan2(wind.x, wind.z) - CH.yaw), vx = cx + w + 3 + 13 * E; if (vise) texte(vise.nom, cx, by + 7 * E + 9 * E, vise.c); dessineBruits(cx, T * 0.62); ox.save(); ox.translate(vx, by - 1); ox.rotate(-va); ox.strokeStyle = '#8cc5d6'; ox.lineWidth = 2; ox.beginPath(); ox.moveTo(0, 6); ox.lineTo(0, -6); ox.lineTo(-3, -2); ox.moveTo(0, -6); ox.lineTo(3, -2); ox.stroke(); ox.restore(); ox.font = police('bold 8px monospace'); ox.fillStyle = '#c8ecf7'; ox.fillText('VENT', vx, by + 14 * E);
-  if (stick) { ox.strokeStyle = 'rgba(251,243,217,.6)'; ox.lineWidth = 2; ox.beginPath(); ox.arc(stick.x0 / OVS, stick.y0 / OVS, 27, 0, 6.29); ox.stroke(); ox.fillStyle = 'rgba(251,243,217,.8)'; ox.beginPath(); ox.arc(stick.x0 / OVS + stick.x * 27, stick.y0 / OVS - stick.y * 27, 9, 0, 6.29); ox.fill(); }
 }
 
 // ---- Écrans : préparation, pause, bilan ----
