@@ -102,7 +102,23 @@ function animDino(u, dt, m, sol = u.y) {
     ud.qs[i].rotation.set(clamp(ressort(a, 'qx' + i, cx, F(9 - i * 2), 0.5, dt), -0.22, 0.22), clamp(ressort(a, 'qy' + i, cy, F(9 - i * 2), 0.38, dt), -0.34, 0.34), 0);
   }
   if (ud.paup) { if ((a.cli -= dt) < -0.13) a.cli = entre(1.8, 6); ud.paup.visible = a.cli < 0 || a.couche > 0.7; }
-  m.position.y = sol + ressort(a, 'dy', dy, F(14), 0.7, dt); m.rotation.x = rx; m.rotation.z = ressort(a, 'rz', u.stunT > 0 ? rz + Math.sin(time * 14) * 0.08 : rz, F(12), 0.6, dt);
+  // sur un sol accidenté, chaque patte monte ou descend jusqu'à son propre appui
+  if (!def.fly && !def.waterOnly) {
+    const h0 = floorY(u.x, u.z), tp = Math.tan(a.p), tr = Math.tan(a.r), hy0 = a.hy0 || (a.hy0 = ud.legs.map(l => l.position.y));
+    for (let i = 0; i < ud.legs.length; i++) {
+      const l = ud.legs[i], lx = l.position.x * k, lz = l.position.z * k;
+      const ecart = clamp(floorY(u.x + c * lx + s * lz, u.z - s * lx + c * lz) - (h0 - tp * lz + tr * lx), -0.2 * lh, 0.2 * lh);
+      l.position.y = hy0[i] + ressort(a, 'pied' + i, ecart / k * (1 - C), 14, 1, dt);
+    }
+  }
+  // les petits jouent quand tout est calme : des bonds, une volte, la queue en folie
+  let saut = 0;
+  if (u.juv && !C && v < 0.5 && (!b || b.al < 0.3 && (b.st === 'calme' || b.st === 'mange'))) {
+    const q = frac(time * 0.14 + u.id * 0.37);
+    if (q < 0.36) { const j = Math.sin(q / 0.36 * Math.PI); saut = Math.abs(Math.sin(time * 7 + u.id)) * lh * 0.55 * j; m.rotation.y = cap + Math.sin(time * 2.6 + u.id) * 0.9 * j; rz += Math.sin(time * 7 + u.id) * 0.14 * j;
+      for (let i = 0; i < ud.qs.length; i++) ud.qs[i].rotation.y += Math.sin(time * 12 - i) * 0.3 * j; }
+  }
+  m.position.y = sol + saut + ressort(a, 'dy', dy, F(14), 0.7, dt); m.rotation.x = rx; m.rotation.z = ressort(a, 'rz', u.stunT > 0 ? rz + Math.sin(time * 14) * 0.08 : rz, F(12), 0.6, dt);
 }
 
 // De combien descendre pour poser le ventre, ni plus ni moins.
@@ -128,3 +144,30 @@ function animMort(u, k, sol) {
   m.position.y = sol + de(2, -couchage(u, lh, e) * plie * (1 - tombe) + Math.min(1.2, u.def.radius * 0.46) * tombe);
 }
 const dureeMort = u => u.def.radius >= 1.7 ? 2.3 : u.def.radius > 0.9 ? 1.6 : 1.1;
+
+// Les volants : quelques battements, puis un long plané ; ils s'inclinent dans les virages et replient les ailes pour piquer.
+function animVolant(u, dt, m) {
+  const ud = u.ud, a = etatAnim(u), dort = u.awareState === 'dort' || u.b && u.b.st === 'repos';
+  const virage = dt > 0 ? angle(u.rot - a.rot) / dt : 0; a.rot = u.rot;
+  const pique = u.anim > 0 && u.animK > 0, plane = !pique && u.speedNow > 0.5 && Math.sin(time * 0.55 + u.id * 2.3) > 0.15;
+  a.bat = approche(a.bat === undefined ? 1 : a.bat, dort || plane || pique ? 0 : 1, 3, dt);
+  a.c = frac(a.c + dt * (0.9 + Math.min(1, u.speedNow * 0.12)) / Math.max(0.7, u.def.radius * 0.9));
+  const q = a.c, coup = q < 0.42 ? Math.cos(q / 0.42 * Math.PI) : -Math.cos((q - 0.42) / 0.58 * Math.PI); // descente vive, remontée lente
+  a.pli = approche(a.pli || 0, pique ? 1 : dort ? 1.4 : 0, 5, dt);
+  ud.wings.forEach((w, i) => { const retard = i > 1 ? 0.5 : 1; w.g.rotation.z = w.side * (coup * 0.72 * a.bat * retard + (1 - a.bat) * 0.14 - (dort ? 0.9 : 0)); w.g.rotation.y = w.side * a.pli * 0.75; });
+  a.r = ressort(a, 'r', clamp(-virage * 0.45, -0.6, 0.6), 4, 0.8, dt); m.rotation.z = a.r + (u.stunT > 0 ? Math.sin(time * 14) * 0.08 : 0);
+  m.position.y += -coup * 0.14 * a.bat * u.def.radius;
+  if (ud.head) { ud.head.rotation.z = -a.r * 0.6; ud.head.rotation.y = Math.sin(time * 0.6 + u.id) * 0.3; ud.head.rotation.x = -m.rotation.x * 0.5 + coup * 0.08 * a.bat; }
+  if (ud.tail) { ud.tail.rotation.y = a.r * 0.5 + Math.sin(time * 1.3 + u.id) * 0.1; ud.tail.rotation.x = coup * 0.12 * a.bat; }
+}
+// Le mosasaure : une onde qui grandit vers la queue, et la gueule qui s'ouvre avant de frapper.
+function animNageur(u, dt, m) {
+  const ud = u.ud, a = etatAnim(u), virage = dt > 0 ? angle(u.rot - a.rot) / dt : 0; a.rot = u.rot;
+  a.c = frac(a.c + dt * (0.22 + u.speedNow * 0.1)); const n = ud.segs.length, ph = a.c * 6.283, force = 0.14 + Math.min(1, u.speedNow * 0.3) * 0.3;
+  a.courbe = ressort(a, 'courbe', clamp(virage * 0.18, -0.35, 0.35), 3, 0.8, dt);
+  ud.segs.forEach((s, i) => { const k = (i + 1) / n; s.position.x = Math.sin(ph - i * 0.65) * force * k * 1.6 - a.courbe * i * i * 0.05; s.rotation.y = Math.cos(ph - i * 0.65) * force * k * 0.9 + a.courbe * k; });
+  const t = u.anim > 0 && u.animK > 0 ? 1 - clamp(u.anim / 0.45, 0, 1) : -1;
+  ud.jaw.rotation.x = t >= 0 ? (t < 0.6 ? 0.9 * smooth(0, 0.35, t) : 0.05) : 0.08 + Math.max(0, Math.sin(time * 0.9 + u.id)) * 0.1;
+  ud.head.rotation.y = -Math.sin(ph + 0.6) * force * 0.3; ud.head.rotation.x = t >= 0 ? -0.3 * Math.sin(t * Math.PI) : Math.sin(time * 0.7 + u.id) * 0.04;
+  m.rotation.z += -a.courbe * 0.5; m.position.y += Math.sin(time * 1.1 + u.id) * 0.07;
+}

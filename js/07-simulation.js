@@ -481,6 +481,8 @@ function pose(u, dt) {
   m.position.set(u.x, y, u.z); m.rotation.y = u.rot; m.rotation.x = rx;
   u.phase += dt * (2 + u.speedNow * 2.2);
   if (ud.cou) { animDino(u, dt, m, u.y + (u.dash && u.dash.jump ? Math.sin(clamp(1 - u.dash.t / u.dash.t0, 0, 1) * 3.14) * 2 : 0)); suitePose(u); return; }
+  if (ud.wings) { animVolant(u, dt, m); suitePose(u); return; }
+  if (ud.segs) { animNageur(u, dt, m); suitePose(u); return; }
   const amp = Math.min(0.7, u.speedNow * 0.24);
   for (let i = 0; i < ud.legs.length; i++) ud.legs[i].rotation.x = Math.sin(u.phase) * amp * ((ud.quad ? i === 0 || i === 3 : i === 0) ? 1 : -1);
   const run = Math.min(1, u.speedNow * 0.4), idle = time * 0.7 + u.phase * 0.02 + u.x;
