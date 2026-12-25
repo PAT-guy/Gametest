@@ -270,7 +270,7 @@ function stepCorpse(u, dt) {
     const k = Math.min(1, u.dead / dureeMort(u)), g = u.def.waterOnly ? WATER_Y + 0.1 : floorY(u.x, u.z);
     if (!(u.capt && u.an && u.an.couche > 0.99)) animMort(u, k, g);
     if (k >= 0.95 && !u.thud) { u.thud = true; dust(u.x, u.z, isBig(u) ? 14 : 4); if (isBig(u)) { shake = Math.max(shake, 0.5); snd('pas', u.x, u.z, 1.5); } }
-    if (u.dead > 25) { m.position.y -= (u.dead - 25) * 0.3; if (u.dead > 32) m.visible = false; }
+    if (u.dead > 25 && !(typeof CH !== 'undefined' && CH && phase === 'chasse' && u.b)) { m.position.y -= (u.dead - 25) * 0.3; if (u.dead > 32) m.visible = false; } // en chasse, la carcasse reste
     m.userData.mat.emissive.setHex(0); return;
   }
   const k = Math.min(1, u.dead * (isBig(u) ? 1.3 : 2.5)), e = k * k;

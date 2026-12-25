@@ -269,6 +269,26 @@ const P = {
       return o.filter(a => !a[0]).map(a => a[1]); });
     if (r.length) throw new Error('animation : ' + r.slice(0, 10).join(' | '));
   },
+  async carcasse(p, shot) { // examiner, prélever, charger, rapporter, vendre ; le compagnon reste à portée de parole
+    const r = await p.evaluate(async () => { const o = [], ok = (c, t) => o.push([!!c, t]); SAVE.chasse.gibier = [];
+      Object.assign(REG, { contrat: 'safari', arme: 'fusil', carte: 'vallee', taille: 'courte', ami: 'guylain' }); demarreChasse(); CH.pause = true; const h = CH.h; units.slice().forEach(u => { if (u !== h) removeUnit(u); });
+      const u = ajouteBete('gallimimus', h.x + 1.5, h.z, 'x'); u.b.zone = 'coeur'; u.b.coups = 1; u.b.dist = 10; hurt(u, 999, h); compter(u, false); for (let i = 0; i < 60; i++) { time += 0.05; stepCorpse(u, 0.05); } u.dead = 80; stepCorpse(u, 0.05); ok(u.mesh.visible, 'la carcasse reste');
+      stepCarcasses(0.1); ok(CH.carc === u, 'à portée'); u.dead = 0; const E = etatCarcasse(u); ok(E.viande === 100 && E.peau === 100, 'un tir propre ' + JSON.stringify([E.viande, E.peau]));
+      const v = ajouteBete('triceratops', h.x + 30, h.z, 'y'); Object.assign(v.b, { coups: 5, plombs: true, ventre: true, crane: true, tard: true }); hurt(v, 9999, h); const F = etatCarcasse(v); ok(F.viande < 30 && F.peau < 30 && F.trophee < 40, 'un massacre se paie');
+      examine(u); ok(page === 'carcasse' && $('car_entiere'), 'écran'); return o; });
+    await shot('carcasse'); await p.click('#car_viande');
+    const q = await p.evaluate(() => { const o = [], ok = (c, t) => o.push([!!c, t]); CH.pause = false; const h = CH.h; h.hp = 999; for (let i = 0; i < 200 && CH.depece; i++) stepCarcasses(0.05); ok(CH.gibier.length === 1 && CH.gibier[0].part === 'viande', 'la viande est dans le sac');
+      const u = units.find(u => u.type === 'gallimimus'); examine(u); ok($('car_viande').disabled && !$('car_entiere'), 'pas deux fois'); metsPause(false); commenceDepecage(u, 'peau'); h.x += 3; stepCarcasses(0.1); ok(!CH.depece && CH.gibier.length === 1, 'bouger interrompt'); h.x -= 3;
+      const w = ajouteBete('gallimimus', h.x - 1.5, h.z, 'z'); hurt(w, 999, h); preleve(w, 'entiere'); ok(CH.porte && !w.mesh.visible, 'chargée sur le dos');
+      // le compagnon : tu t'arrêtes, il s'arrête ; tu vas vers lui, tu peux lui parler
+      units.slice().forEach(u => { if (u !== h) removeUnit(u); }); CH.ami.parti = true; h.x = CH.camp.x; h.z = CH.camp.z - 25; const g = CH.ami.g; g.x = h.x + 3; g.z = h.z + 3; for (let i = 0; i < 40; i++) stepAmi(0.05); const x = g.x, z = g.z; CH.yaw += 2.5; for (let i = 0; i < 40; i++) stepAmi(0.05); ok(Math.hypot(g.x - x, g.z - z) < 0.05, 'il ne tourne pas avec le regard');
+      for (let i = 0; i < 80; i++) { const d = Math.hypot(g.x - h.x, g.z - h.z); if (d > 2) { h.x += (g.x - h.x) / d * 0.15; h.z += (g.z - h.z) / d * 0.15; } stepAmi(0.05); } stepRecit(0.05); ok(CH.voisin === g, 'on peut lui parler ' + Math.hypot(g.x - h.x, g.z - h.z).toFixed(1));
+      montreFin(finChasse(true)); ok(gibier().length === 2 && $('page').textContent.includes('Au frais'), 'rapporté'); const avant = armu().pts; quitteChasse(); showChasse('gibier'); return { o, avant }; });
+    await shot('gibier'); await p.click('#gv_0'); await p.click('#gTout');
+    const fin = await p.evaluate(avant => [gibier().length, armu().pts > avant], q.avant);
+    const bad = [...r, ...q.o].filter(a => !a[0]).map(a => a[1]); if (fin[0] || !fin[1]) bad.push('la vente ' + JSON.stringify([fin, q.avant]));
+    if (bad.length) throw new Error('carcasse : ' + bad.join(' | '));
+  },
   async geologie(p, shot) { // coupes exactes, questions, carnet, sol, flore
     const r = await p.evaluate(() => { const o = [], ok = (c, t) => o.push([!!c, t]); SAVE.chasse.geo = null;
       for (const c in MAPS) { REG.carte = c; REG.taille = 'vaste'; REG.contrat = 'safari'; REG.ami = 'aucun'; demarreChasse(); CH.pause = true; const L = CH.lieux.filter(l => l.k === 'coupe'); ok(L.length === 2 && L.every(l => l.m), c + ' : deux affleurements'); ok(trees.every(t => t.esp) && new Set(trees.map(t => t.esp)).size > 1, c + ' : ' + [...new Set(trees.map(t => t.esp))].join(', ')); }

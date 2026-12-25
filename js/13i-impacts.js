@@ -49,9 +49,10 @@ function analyseImpact(u, zone, I, o, d) { // zone : tete, corps, patte ou queue
   if (zone === 'patte') return 'patte'; if (z > a.bl * 0.86) return 'cou'; if (z < a.bl * 0.15 && y < a.by - a.bh * 0.1) return 'ventre'; return 'corps';
 }
 // Un projectile s'ajoute au bilan du tir (les plombs en font huit d'un coup).
+const ventre = z => ['ventre', 'intestins', 'estomac', 'foie', 'panse'].includes(z);
 function ajouteImpact(q, r, dmg) {
   const Z = ZONES_TIR[r.zone], P = Z.p * (CH.A.sang || 1), k = (Z.os ? CH.A.os || 1 : 1) * ( Z.dur && CH.A.perce ? 0.7 : Z.m * (r.zone === 'crane' && r.u.def.radius < 1.2 ? 1.4 : 1)), v = dmg * k; q.dmg += v; if (P) { q.perte += dmg * P; q.taux += dmg * P / Z.s; }
-  if (r.zone === 'patte') q.patte += v; if (r.zone === 'crane' || r.zone === 'cerveau') q.tete++; q.dose = Math.max(q.dose, Z.d); if (v + dmg * Z.p > q.top) { q.top = v + dmg * Z.p; q.zone = r.zone; q.pt = r.pt; }
+  if (r.zone === 'patte') q.patte += v; if (r.zone === 'crane' || r.zone === 'cerveau') q.tete++; if (ventre(r.zone)) q.ventre = true; q.dose = Math.max(q.dose, Z.d); if (v + dmg * Z.p > q.top) { q.top = v + dmg * Z.p; q.zone = r.zone; q.pt = r.pt; }
 }
 const nouvelImpact = r => ({ dmg: 0, tete: 0, t: r.t, perte: 0, taux: 0, patte: 0, dose: 0, top: -1, zone: 'corps', pt: null });
 function montreImpact(u, q) { // un mot, un son, un éclat : on sait ce qu'on a touché
@@ -60,7 +61,7 @@ function montreImpact(u, q) { // un mot, un son, un éclat : on sait ce qu'on a 
   snd(q.zone === 'ricochet' ? 'ricochet' : Z.os ? 'os' : 'chair', u.x, u.z, 1); if (Z.os) puff(p.x, p.y, p.z, 0xfbf3d9, 6); CH.marqueT = !!Z.vital;
 }
 function blesse(u, q) { // ce qui reste après le coup
-  const b = u.b; b.zone = q.zone; b.perte = (b.perte || 0) + q.perte * (b.surpris ? 1.25 : 1); b.taux = Math.max(b.taux || 0, 0) + q.taux; b.pat = (b.pat || 0) + q.patte;
+  const b = u.b; b.zone = q.zone; b.coups = (b.coups || 0) + 1; if ((CH.A.plombs || 1) > 1) b.plombs = true; if (q.ventre) b.ventre = true; if (q.tete) b.crane = true; b.perte = (b.perte || 0) + q.perte * (b.surpris ? 1.25 : 1); b.taux = Math.max(b.taux || 0, 0) + q.taux; b.pat = (b.pat || 0) + q.patte;
   if (!b.boite && b.pat > u.maxHp * 0.09) { b.boite = true; floatText(u, 'IL BOITE', '#ffe08a'); if (b.st === 'charge' || b.st === 'elan') { etat(u, 'menace', 3); u.stunT = Math.max(u.stunT, 1.2); } }
   if (u.juv) { const g = groupeDe(u); if (g) for (const o of g.L) if (!o.juv && hyp(o, u) < 18) { o.b.cible = CH.h; o.b.vu = time; if (o.b.tmp === 'garde') { if (o.b.st !== 'charge' && o.b.st !== 'elan') preparerCharge(o); } else { o.b.acc2 = true; etat(o, 'attaque', 0); } } }
   if (!isBig(u) && q.zone !== 'ricochet') u.stunT = Math.max(u.stunT, 0.22); // sursaut

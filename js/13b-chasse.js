@@ -64,7 +64,7 @@ function ajouteTroupe(type, n, bord) {
 function lanceChasse(reg) {
   const C = CONTRATS[reg.contrat], A = armeDe(reg.arme);
   clearAll(); gameMode = 'chasse'; heat = 0; newWind(); B = { player: 'hunters', enemy: 'dinos' };
-  CH = { reg: Object.assign({}, reg), C, A, D: CH_DIFF[reg.diff] || CH_DIFF.normal, mag: A.mag, res: A.res, cd: 0, rec: 0, vise: false, visK: 0, bas: false, court: false, esq: 0, souffle: 100, soins: 2, yaw: Math.PI, pitch: 0, v: 0, vue: +reg.vue || 1, journal: [], fait: {}, tirs: 0, touches: 0, indice: null, indT: 0, fin: 0, pause: false, camp: null };
+  CH = { reg: Object.assign({}, reg), C, A, D: CH_DIFF[reg.diff] || CH_DIFF.normal, mag: A.mag, res: A.res, cd: 0, rec: 0, vise: false, visK: 0, bas: false, court: false, esq: 0, souffle: 100, soins: 2, yaw: Math.PI, pitch: 0, v: 0, vue: +reg.vue || 1, journal: [], fait: {}, gibier: [], depece: null, carc: null, porte: false, tirs: 0, touches: 0, indice: null, indT: 0, fin: 0, pause: false, camp: null };
   const c = campPos(); CH.camp = { x: c[0], z: c[1] };
   if (!SIM) poseCamp();
   delete protos.chasseur; const s = placeLibre(i => [c[0] + rnd(-1, 1) * (3 + i * 0.03), c[1] - 4 - rnd(2)], 0.7) || [c[0], c[1] - 4];
@@ -93,7 +93,7 @@ function stepHero(dt, I) {
   const L = Math.hypot(I.x, I.y), av = L > 0.1;
   CH.court = I.court && av && I.y > 0.3 && !CH.vise && CH.souffle > 0 && !CH.essouffle; if (CH.court) CH.bas = false;
   CH.souffle = clamp(CH.souffle + dt * (CH.court ? (CH.menace < 1 && MAP > 60 ? -8 : -19) * (CH.soupe > 0 ? 0.65 : 1) : av ? 11 : 18), 0, 100); if (CH.souffle <= 0) CH.essouffle = true; if (CH.souffle > 30) CH.essouffle = false;
-  const eau = inWaterAt(h.x, h.z); let sp = (CH.court ? 6.3 : CH.bas ? 1.9 : 3.6) * (CH.vise ? 0.5 : 1) * (eau ? 0.55 : 1) * (CH.rec > 0 ? 0.8 : 1) * (CH.A.poids || 1) * Math.min(1, L);
+  const eau = inWaterAt(h.x, h.z); let sp = (CH.court ? 6.3 : CH.bas ? 1.9 : 3.6) * (CH.vise ? 0.5 : 1) * (eau ? 0.55 : 1) * (CH.rec > 0 ? 0.8 : 1) * (CH.A.poids || 1) * (CH.porte ? 0.68 : 1) * Math.min(1, L);
   const fx = Math.sin(CH.yaw), fz = Math.cos(CH.yaw); let dx = 0, dz = 0;
   if (CH.esq > 0) { dx = CH.ex; dz = CH.ez; sp = 11; } else if (av) { dx = (fx * I.y - fz * I.x) / L; dz = (fz * I.y + fx * I.x) / L; } else sp = 0;
   const x0 = h.x, z0 = h.z; if (sp > 0) bouge(h, dx * sp * dt, dz * sp * dt);
@@ -325,19 +325,19 @@ function stepChasse(dt, I) {
     if (!CH.rempli && L.length) { CH.indT = MAP > 60 ? 20 : 7; const q = L.reduce((a, u) => hyp(u, h) < hyp(a, h) ? u : a); CH.indice = { r: clamp(hyp(q, h) * 0.3, 6, 34), x: 0, z: 0 }; const I = CH.indice; I.x = q.x + rnd(-0.7, 0.7) * I.r; I.z = q.z + rnd(-0.7, 0.7) * I.r; }
     if (C && !CH.rempli) for (const t in C) { const reste = C[t] - (CH.fait[t] || 0), la = units.filter(u => u.type === t && u.alive && !u.capt && !u.juv).length; if (la < reste) { ajouteTroupe(t, reste - la, true); say('Un autre animal recherché entre dans la vallée.'); } }
   }
-  stepLieux(dt); stepPistage(dt); stepRecit(dt); stepPort(dt); stepHumour(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
+  stepLieux(dt); stepCarcasses(dt); stepPistage(dt); stepRecit(dt); stepPort(dt); stepHumour(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
   if (!h.alive) { CH.fin += dt; if (CH.fin > 3) return finChasse(false); }
   return null;
 }
 // Au camp : le plein se fait tout seul si rien ne te poursuit. On rentre quand le contrat est rempli.
 const peutRentrer = () => CH.auCamp && (CH.rempli || (!CH.C.cible && !CH.C.lieux && CH.journal.length > 0));
-const agirCamp = () => CH.carte && motoPrete() ? (appelMoto(), null) : CH.pres ? (agirLieu(CH.pres), null) : peutRentrer() ? finChasse(true) : CH.voisin ? (parleVoisin(), null) : CH.auMoteur ? (rouler(), null) : null;
+const agirCamp = () => CH.carte && motoPrete() ? (appelMoto(), null) : CH.pres ? (agirLieu(CH.pres), null) : CH.carc ? (examine(CH.carc), null) : peutRentrer() ? finChasse(true) : CH.voisin ? (parleVoisin(), null) : CH.auMoteur ? (rouler(), null) : null;
 function pleinCamp() {
   const h = CH.h; if (CH.menace >= 2 || time < (CH.pleinT || 0) || (CH.res + CH.mag >= CH.A.res + CH.A.mag && CH.soins >= 2 && CH.pieges >= nPieges() && CH.appats >= nAppats() && h.hp >= h.maxHp)) return;
   CH.pleinT = time + 6; CH.res = CH.A.res + CH.A.mag - CH.mag; CH.soins = 2; CH.pieges = nPieges(); CH.appats = nAppats(); h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages, pièges, appâts et repos.');
 }
 function finChasse(ok) {
-  const S = SAVE.chasse, k = CH.reg.contrat, brut = pointsChasse(), pts = ok ? brut : Math.round(brut * 0.4), r = { ok, pts, brut, journal: CH.journal, tirs: CH.tirs, touches: CH.touches, time, contrat: k, record: false, bonus: CH.bonus, tueur: CH.tueur, kayoux: (CH.kayoux || []).length, coteK: (CH.kayoux || []).reduce((a, c) => a + coteMin(c), 0) };
-  if (!SIM) { S.n++; rangeKayoux(ok); if (ok) { r.record = pts > (S.rec[k] || 0); if (r.record) S.rec[k] = pts; for (const j of CH.journal) S.troph[j.type] = (S.troph[j.type] || 0) + 1; } r.succes = checkAch({}); r.solde = armu().pts += pts; save(); }
+  const S = SAVE.chasse, k = CH.reg.contrat, brut = pointsChasse(), pts = ok ? brut : Math.round(brut * 0.4), r = { ok, pts, brut, journal: CH.journal, tirs: CH.tirs, touches: CH.touches, time, contrat: k, record: false, bonus: CH.bonus, tueur: CH.tueur, gibier: (CH.gibier || []).slice(), kayoux: (CH.kayoux || []).length, coteK: (CH.kayoux || []).reduce((a, c) => a + coteMin(c), 0) };
+  if (!SIM) { S.n++; rangeKayoux(ok); rangeGibier(ok); if (ok) { r.record = pts > (S.rec[k] || 0); if (r.record) S.rec[k] = pts; for (const j of CH.journal) S.troph[j.type] = (S.troph[j.type] || 0) + 1; } r.succes = checkAch({}); r.solde = armu().pts += pts; save(); }
   return CH.res2 = r;
 }

@@ -145,8 +145,14 @@ function stepAmi(dt) {
   if (!A.parti) { if (Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 9) return; A.parti = true; }
   if (Math.hypot(g.x - h.x, g.z - h.z) > 38) { const p = placeLibre(i => { const a = rnd(6.28), d = 4 + i * 0.05; return [h.x + Math.cos(a) * d, h.z + Math.sin(a) * d]; }, 0.4, 100); if (p) { g.x = p[0]; g.z = p[1]; } }
   let v = 0; if (A.sol > 0) A.sol -= dt; else {
-    const fx = Math.sin(CH.yaw), fz = Math.cos(CH.yaw), tx = h.x + fx * 2.6 - fz * 2.7, tz = h.z + fz * 2.6 + fx * 2.7, dx = tx - g.x, dz = tz - g.z, d = Math.hypot(dx, dz); A.va = d > (A.va ? 0.7 : 2.4);
-    if (A.va) { v = clamp(d * 1.6, 1.5, 7); let nx = g.x + dx / d * v * dt, nz = g.z + dz / d * v * dt; for (const t of trees) { const ex = nx - t.x, ez = nz - t.z, e = Math.hypot(ex, ez); if (e < 0.8 && e > 0.01) { nx = t.x + ex / e * 0.8; nz = t.z + ez / e * 0.8; } } g.x = nx; g.z = nz; m.rotation.y += angle(Math.atan2(dx, dz) - m.rotation.y) * Math.min(1, dt * 9); } else m.rotation.y += angle(CH.yaw - m.rotation.y) * Math.min(1, dt * 4);
+    // Il suit tes pas, pas ton regard : quand tu t'arrêtes ou que tu viens vers lui, il reste où il est.
+    const mx = h.x - (A.hx ?? h.x), mz = h.z - (A.hz ?? h.z), pas = Math.hypot(mx, mz) / Math.max(dt, 1e-3); A.hx = h.x; A.hz = h.z;
+    if (pas > 0.4) { A.cap = A.cap === undefined ? Math.atan2(mx, mz) : A.cap + angle(Math.atan2(mx, mz) - A.cap) * Math.min(1, dt * 2.5); A.arret = 0; } else A.arret = (A.arret || 0) + dt;
+    const cap = A.cap ?? CH.yaw, fx = Math.sin(cap), fz = Math.cos(cap), dh = Math.hypot(g.x - h.x, g.z - h.z), vers = pas > 0.4 && (mx * (g.x - h.x) + mz * (g.z - h.z)) / (Math.hypot(mx, mz) * dh + 1e-3) > 0.7;
+    let tx = h.x + fx * 1.2 - fz * 1.9, tz = h.z + fz * 1.2 + fx * 1.9, dx = tx - g.x, dz = tz - g.z, d = Math.hypot(dx, dz);
+    A.va = !(vers && dh < 6) && (dh > 7 || A.arret < 0.5 && d > (A.va ? 0.6 : 2));
+    if (A.va) { v = clamp(d * 1.6, 1.5, 7); let nx = g.x + dx / d * v * dt, nz = g.z + dz / d * v * dt; if (Math.hypot(nx - h.x, nz - h.z) < 1.3) { nx = g.x; nz = g.z; v = 0; } for (const t of trees) { const ex = nx - t.x, ez = nz - t.z, e = Math.hypot(ex, ez); if (e < 0.8 && e > 0.01) { nx = t.x + ex / e * 0.8; nz = t.z + ez / e * 0.8; } } g.x = nx; g.z = nz; m.rotation.y += angle(Math.atan2(dx, dz) - m.rotation.y) * Math.min(1, dt * 9); }
+    else m.rotation.y += angle(Math.atan2(h.x - g.x, h.z - g.z) - m.rotation.y) * Math.min(1, dt * 4); // il te fait face
     for (const u of units) if (u.b && u.alive && !u.capt && (u.b.st === 'charge' || u.b.st === 'attaque' && u.b.cible === h) && Math.hypot(u.x - g.x, u.z - g.z) < u.def.radius + 1) { u.stunT = Math.max(u.stunT, 0.9); u.cool = Math.max(u.cool, 1.2); chute(); break; }
   }
   A.ph = (A.ph || 0) + v * dt * 2.4; m.userData.legs.forEach((l, i) => { l.rotation.x = v > 0.3 ? Math.sin(A.ph + i * 3.14) * 0.6 : l.rotation.x * 0.8; });
