@@ -5,13 +5,13 @@ const EVENEMENTS = {
     const u = pick(units.filter(u => u.b && !u.juv && !u.def.waterOnly)); if (!u) return; u.albinos = true; u.b.mefiant = 1; if (u.mesh) u.mesh.userData.mat.color.setRGB(2.6, 2.6, 2.5); } },
   migration: { txt: 'Migration. Tout un troupeau traverse le territoire.', lance() { const t = pick(['gallimimus', 'parasaurolophus', 'iguanodon']); ajouteTroupe(t, 9, true); } },
   secousse: { txt: 'Le sol tremble par moments. Les bêtes sont nerveuses.', lance() { CH.secousseT = 25; }, pas(dt) {
-    if ((CH.secousseT -= dt) > 0) return; CH.secousseT = rnd(30, 55); shake = Math.max(shake, 0.9); if (!SIM) snd('tonnerre', CH.h.x, CH.h.z, 1); say('Secousse.', 2);
+    if ((CH.secousseT -= dt) > 0) return; CH.secousseT = rnd(30, 55); shake = Math.max(shake, 0.9); if (!SIM) snd('tonnerre', CH.h.x, CH.h.z, 1); say('Secousse.', 2, 'a');
     for (const u of units) if (u.b && u.alive && !u.capt && (u.b.st === 'calme' || u.b.st === 'mange' || u.b.st === 'repos')) etat(u, 'guet', rnd(3, 6)); } },
 };
 const _lance4 = lanceChasse;
 lanceChasse = function (reg) {
   _lance4(reg); CH.evt = null; if (SIM || !horsRecit(CH.reg) || Math.random() >= 0.25) return;
-  CH.evt = pick(Object.keys(EVENEMENTS)); const E = EVENEMENTS[CH.evt]; E.lance(); later(2.5, () => say(E.txt, 6));
+  CH.evt = pick(Object.keys(EVENEMENTS)); const E = EVENEMENTS[CH.evt]; E.lance(); later(2.5, () => say(E.txt, 6, 'a'));
 };
 const _pas4 = stepChasse;
 stepChasse = function (dt, I) { const r = _pas4(dt, I); if (CH && CH.evt && EVENEMENTS[CH.evt].pas) EVENEMENTS[CH.evt].pas(dt); return r; };
@@ -37,7 +37,7 @@ finChasse = function (ok) { const r = _fin4(ok); if (!SIM && !CH.reg.jour) { ret
 const _demarre = demarreChasse;
 demarreChasse = function () {
   _demarre(); const g = SAVE.chasse.gag; if (!g || !g.neuf || CH.reg.jour) return; g.neuf = false; save();
-  const [qui, txt] = GAGS[g.type][g.n - 1]; later(7, () => say(HEROS_NOM(qui) + ' : « ' + txt + ' »', 8));
+  const [qui, txt] = GAGS[g.type][g.n - 1]; later(7, () => say(HEROS_NOM(qui) + ' : « ' + txt + ' »', 8, 'a'));
 };
 const HEROS_NOM = k => k[0].toUpperCase() + k.slice(1);
 

@@ -363,7 +363,7 @@ function stepChasse(dt, I) {
   if ((CH.indT -= dt) <= 0) {
     CH.indT = 7; CH.indice = null; const C = CH.C.cible, L = units.filter(u => u.b && u.alive && !u.capt && !u.juv && (!C || C[u.type] && (CH.fait[u.type] || 0) < C[u.type]));
     if (!CH.rempli && L.length) { CH.indT = MAP > 60 ? 20 : 7; const q = L.reduce((a, u) => hyp(u, h) < hyp(a, h) ? u : a); CH.indice = { r: clamp(hyp(q, h) * 0.3, 6, 34), x: 0, z: 0 }; const I = CH.indice; I.x = q.x + rnd(-0.7, 0.7) * I.r; I.z = q.z + rnd(-0.7, 0.7) * I.r; }
-    if (C && !CH.rempli) for (const t in C) { const reste = C[t] - (CH.fait[t] || 0), la = units.filter(u => u.type === t && u.alive && !u.capt && !u.juv).length; if (la < reste) { ajouteTroupe(t, reste - la, true); say('Un autre animal recherché entre dans la vallée.'); } }
+    if (C && !CH.rempli) for (const t in C) { const reste = C[t] - (CH.fait[t] || 0), la = units.filter(u => u.type === t && u.alive && !u.capt && !u.juv).length; if (la < reste) { ajouteTroupe(t, reste - la, true); say('Un autre animal recherché entre dans la vallée.', 2.8, 'a'); } }
   }
   stepLieux(dt); stepCarcasses(dt); stepEquipe(dt); stepPistage(dt); stepRecit(dt); stepPort(dt); stepHumour(dt); stepSecrets(dt); stepReperes(dt); stepReliques(); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
   if (!h.alive) { CH.fin += dt; if (CH.fin > 3) return finChasse(false); }

@@ -283,3 +283,15 @@ body.gros #chDoigt button { scale: 1.18; }
 @media (max-height: 480px) { .accroche { display: none; } #page h1.titre { font-size: 24px; margin-bottom: 8px; } }
 #bougeB { position: fixed; top: 38%; left: 50%; transform: translate(-50%, -50%); z-index: 40; background: rgba(26,28,44,.94); border: 2px solid #4a4a52; padding: 10px 14px; color: #fff; text-align: center; }
 body.bouge #chDoigt button { outline: 2px dashed #ffd35c; touch-action: none; }
+
+/* ---- Infos discrètes au doigt ---- */
+.achasse #chInvite.info { height: auto; font-size: 11px; line-height: 1.2; padding: 3px 7px; border-width: 1px; opacity: .85; }
+@media (pointer: coarse) { .achasse #chInvite.info { font-size: 10px; max-width: 46vw; } }
+#mVersion { white-space: nowrap; font-size: .85em; }
+@media (pointer: coarse) {
+  .lecon #guide { top: 64px; left: 8px; right: 84px; padding: 4px 8px; font-size: 11px; line-height: 1.25; border-width: 1px; } .lecon #guide p { margin: 1px 0 0; }
+  .achasse.epure .lecon #chVie, .lecon #chVie { top: 132px; } body:has(#chasse.lecon) #msg { top: 184px; }
+}
+@media (pointer: coarse) and (orientation: landscape) { .lecon #guide { top: 48px; left: 25%; right: auto; width: 42vw; } .achasse.epure .lecon #chVie, .lecon #chVie { top: 40px; } body:has(#chasse.lecon) #msg { top: 112px; } }
+@media (pointer: coarse) { .achasse .lecon #chInvite.info { top: 226px; } }
+@media (pointer: coarse) and (orientation: landscape) { .lecon #guide .portrait { display: none; } body:has(#chasse.lecon) #msg { top: 108px; } .achasse .lecon #chInvite.info { top: 144px; } }

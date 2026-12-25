@@ -20,7 +20,7 @@ SND.bele = (t, v) => { for (let i = 0; i < 5; i++) tone(t + i * 0.07, 0.09, v * 
 function parleSecret(k) {
   if (k === 'larry' && CH.secret.larry) { ouvreChantiers(); return; }
   const P = SECRETS[k], n = CH.secret[k] = (CH.secret[k] || 0) + 1, txt = n === 1 ? P.mots[0] : pick(P.mots.slice(1));
-  if (k === 'larry') { snd('bele'); say('Larry, le mouton qui boite : ' + txt, 6); } else { say(P.nom + ' : ' + txt, 6); parole(k, txt); }
+  if (k === 'larry') { snd('bele'); say('Larry, le mouton qui boite : ' + txt, 6, 'v'); } else { say(P.nom + ' : ' + txt, 6, 'v'); parole(k, txt); }
   if (n > 1 || SIM) return;
   const R = SAVE.chasse.secrets || (SAVE.chasse.secrets = {}); R[k] = 1;
   const combien = 'Rencontre secrète, ' + Object.keys(R).length + ' sur 3. ';

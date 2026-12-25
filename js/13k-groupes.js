@@ -1,7 +1,7 @@
 // ================= Meutes, troupeaux, intimidation, charognards, cris =================
 // Un groupe = les bêtes nées ensemble (b.troupe). Son bilan est refait deux fois par seconde.
 const PETITS = new Set(['triceratops', 'parasaurolophus', 'stegosaurus', 'iguanodon', 'gallimimus']);
-const ditUneFois = (k, t) => { CH.ditsG = CH.ditsG || {}; if (SIM || CH.ditsG[k]) return; CH.ditsG[k] = 1; say(t, 4.5); };
+const ditUneFois = (k, t) => { CH.ditsG = CH.ditsG || {}; if (SIM || CH.ditsG[k]) return; CH.ditsG[k] = 1; say(t, 4.5, 'a'); };
 
 // ---- Cris : alarme (bref, aigu, répété), appel (long, modulé), menace (grave, roulé) ----
 Object.assign(SND, {

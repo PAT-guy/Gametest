@@ -53,7 +53,7 @@ lanceChasse = function (reg) {
   const B = SAVE.chasse.betes || [];
   if (B.length && Math.random() < 0.7) {
     const r = pick(B), u = units.find(u => u.b && u.type === r.type && !u.juv && !u.def.fly) || (() => { ajouteTroupe(r.type, 1); return units.filter(u => u.b && u.type === r.type).pop(); })();
-    if (u) { u.nomme = r; grandit(u, Math.min(1.35, r.taille + 0.04 * r.n)); u.hp = u.maxHp = u.maxHp * (1 + 0.15 * r.n); u.b.mefiant = 1; later(5, () => say(r.nom + ', ' + DEFS[r.type].label.toLowerCase() + ', rôde dans le secteur. Elle se souvient de toi.', 6)); }
+    if (u) { u.nomme = r; grandit(u, Math.min(1.35, r.taille + 0.04 * r.n)); u.hp = u.maxHp = u.maxHp * (1 + 0.15 * r.n); u.b.mefiant = 1; later(5, () => say(r.nom + ', ' + DEFS[r.type].label.toLowerCase() + ', rôde dans le secteur. Elle se souvient de toi.', 6, 'a')); }
   }
 };
 

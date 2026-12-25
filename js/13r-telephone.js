@@ -40,7 +40,7 @@ const niveauEcran = () => +OPT.aff >= 0 ? clamp(+OPT.aff, 0, 2) : auDoigt() ? 1 
 function appliqueEcran() { const n = niveauEcran(); document.body.classList.toggle('epure', n > 0); document.body.classList.toggle('minimal', n > 1); }
 let finAnnonce = 0;
 function changeEcran() {
-  OPT.aff = (niveauEcran() + 1) % 3; appliqueEcran(); save(); say(NOMS_ECRAN[niveauEcran()], 1.6);
+  OPT.aff = (niveauEcran() + 1) % 3; appliqueEcran(); save(); say(NOMS_ECRAN[niveauEcran()], 1.6, 'v');
   document.body.classList.add('annonce'); clearTimeout(finAnnonce); finAnnonce = setTimeout(() => document.body.classList.remove('annonce'), 1600);
 }
 appliqueEcran();

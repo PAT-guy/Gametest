@@ -77,5 +77,5 @@ function stepReperes(dt) {
   if (L.m) { L.m.position.y = L.y - (time * 6 % 0.9); }
   if (L.vu || !h.alive || Math.hypot(h.x - L.x, h.z - L.z) > 26) return;
   L.vu = true; const vus = SAVE.chasse.reperes || (SAVE.chasse.reperes = {}); if (vus[L.k]) return;
-  vus[L.k] = 1; save(); snd('renfort'); say(REPERES[L.k].dit, 8);
+  vus[L.k] = 1; save(); snd('renfort'); say(REPERES[L.k].dit, 8, 'a');
 }

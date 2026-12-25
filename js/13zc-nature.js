@@ -41,7 +41,7 @@ function duel(a, b) { // parade, cris, et le plus petit s'en va
   const perd = (a.taille || 1) < (b.taille || 1) ? a : b, gagne = perd === a ? b : a;
   for (const [u, o] of [[a, b], [b, a]]) { etat(u, 'guet', 7); u.b.look = { x: o.x, z: o.z }; later(rnd(0.5, 1.5), () => u.alive && crier(u, 1)); later(3.5, () => u.alive && crier(u, 1.2, 'menace')); }
   later(6, () => { if (!CH || !perd.alive || !gagne.alive || perd.b.st !== 'guet') return; perd.b.men = gagne; etat(perd, 'fuite', 5); });
-  if (CH.h && hyp(a, CH.h) < 60 && voit(a, CH.h)) say('Deux mâles se défient. Belle photo, si tu ne bouges pas.', 5);
+  if (CH.h && hyp(a, CH.h) < 60 && voit(a, CH.h)) say('Deux mâles se défient. Belle photo, si tu ne bouges pas.', 5, 'a');
 }
 
 // ---- Petite faune : libellules près de l'eau, poissons qui sautent ----
@@ -58,7 +58,7 @@ function stepPetite(dt) {
 const _pas5 = stepChasse;
 stepChasse = function (dt, I) {
   const r = _pas5(dt, I); if (!CH || !CH.h || SIM) return r; stepVie(dt); stepPetite(dt);
-  if (CH.gouttes && (CH.sangT = (CH.sangT || 0) - dt) <= 0) { CH.sangT = 0.4; CH.sangVu = CH.sangVu || new Set(); const g = CH.gouttes.find(g => !CH.sangVu.has(g.id) && Math.hypot(g.x - CH.h.x, g.z - CH.h.z) < 2); if (g) { CH.sangVu.add(g.id); say(SANG[g.k][1], 5); } }
+  if (CH.gouttes && (CH.sangT = (CH.sangT || 0) - dt) <= 0) { CH.sangT = 0.4; CH.sangVu = CH.sangVu || new Set(); const g = CH.gouttes.find(g => !CH.sangVu.has(g.id) && Math.hypot(g.x - CH.h.x, g.z - CH.h.z) < 2); if (g) { CH.sangVu.add(g.id); say(SANG[g.k][1], 5, 'a'); } }
   return r;
 };
 const _quitte5 = quitteChasse;

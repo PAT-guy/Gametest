@@ -88,7 +88,7 @@ const chapitre = () => CH && CH.reg.recit !== undefined ? CHAPITRES[CH.reg.recit
 
 // ---- Pendant la sortie ----
 function radio(k) { const c = chapitre(), r = c && c.radio[k]; if (!r || CH.dits[k]) return; CH.dits[k] = 1; later(k === 'debut' ? 5.5 : 2.6, () => { if (CH && CH.h.alive) parle(r[0], r[1], 6.5); }); }
-function parle(qui, txt, t = 5) { say(PERSOS[qui].nom + ' : ' + txt, t); snd('radio'); parole(qui, txt); }
+function parle(qui, txt, t = 5) { say(PERSOS[qui].nom + ' : ' + txt, t, 'v'); snd('radio'); parole(qui, txt); }
 SND.radio = (t, v) => { noise(t, 0.05, v * 0.12, 'highpass', 2600); tone(t + 0.06, 0.04, v * 0.08, 'square', 900, 1200); };
 function initRecit() {
   const R = recit(); CH.dits = {}; CH.gens = []; CH.pagesVues = [];
