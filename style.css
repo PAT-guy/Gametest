@@ -260,3 +260,11 @@ img.mineral { width: 72px; height: 72px; flex: none; } .fiche { display: flex; g
 #avis { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(12, 14, 24, .7); }
 #avis .boite { width: min(440px, 92vw); max-height: 92vh; overflow: auto; background: #1a1c2c; border: 2px solid #4a4a52; padding: 14px; color: #f4f4f4; }
 #avis textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; background: #23262f; color: #fff; border: 1px solid #4a4a52; padding: 8px; }
+
+/* Photo et album */
+#flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 30; }
+#flash.on { animation: flash .35s ease-out; }
+@keyframes flash { from { opacity: .85; } to { opacity: 0; } }
+.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.album figure { margin: 0; } .album img { width: 100%; display: block; border: 3px solid #f4f4f4; image-rendering: pixelated; } .album figcaption { font-size: 12px; }
+.colonne { display: flex; flex-direction: column; gap: 8px; }

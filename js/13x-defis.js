@@ -80,7 +80,7 @@ const _fin = finChasse;
 finChasse = function (ok) {
   CH.fini = true;
   const S = SAVE.chasse, d = DEFIS[CH.reg.defi] || DEFIS.aucun; let prime = 0, tenu = false;
-  if (ok && d.ok && d.ok() && CH.journal.length) { tenu = true; prime = Math.round(pointsChasse() * 0.5); CH.bonus += prime; }
+  if (ok && d.ok && d.ok() && (CH.journal.length || CH.photos)) { tenu = true; prime = Math.round(pointsChasse() * 0.5); CH.bonus += prime; }
   const r = _fin(ok); if (SIM) return r;
   const st = stats(); st.temps += time; st.tirs += CH.tirs; st.touches += CH.touches; st.prises += CH.journal.length; if (!CH.h.alive) st.morts++;
   for (const j of CH.journal) st.loin = Math.max(st.loin, Math.round(j.dist));
