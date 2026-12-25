@@ -79,6 +79,7 @@ function lanceChasse(reg) {
   CH.armes = [reg.arme, reg.poing].filter(Boolean).map(id => { const a = armeDe(id); return { id, A: a, mag: a.mag, res: a.res }; }); CH.slot = 0; applyPlat(); CH.equipe = { course: null, ravito: 0 }; CH.depot = [];
   const c = campPos(); CH.camp = { x: c[0], z: c[1] };
   if (!SIM) poseCamp();
+  placeRepere();
   delete protos.chasseur; const s = placeLibre(i => [c[0] + rnd(-1, 1) * (3 + i * 0.03), c[1] - 4 - rnd(2)], 0.7) || [c[0], c[1] - 4];
   const h = CH.h = addUnit('chasseur', s[0], s[1], 'player'); if (h.mesh) h.mesh.userData.mat.userData.tag.value = 1; h.rot = CH.yaw = Math.atan2(-c[0] * 0.5 - s[0] * 0.5, -s[1]);
   for (const [t, n] of Object.entries(C.cible || {})) { const N = n + (C.faune[t] || 0); if (C.seuls) for (let i = 0; i < N; i++) ajouteTroupe(t, 1); else if (N > 5) { ajouteTroupe(t, N >> 1); ajouteTroupe(t, N - (N >> 1)); } else ajouteTroupe(t, N); }
@@ -352,7 +353,7 @@ function stepChasse(dt, I) {
     if (!CH.rempli && L.length) { CH.indT = MAP > 60 ? 20 : 7; const q = L.reduce((a, u) => hyp(u, h) < hyp(a, h) ? u : a); CH.indice = { r: clamp(hyp(q, h) * 0.3, 6, 34), x: 0, z: 0 }; const I = CH.indice; I.x = q.x + rnd(-0.7, 0.7) * I.r; I.z = q.z + rnd(-0.7, 0.7) * I.r; }
     if (C && !CH.rempli) for (const t in C) { const reste = C[t] - (CH.fait[t] || 0), la = units.filter(u => u.type === t && u.alive && !u.capt && !u.juv).length; if (la < reste) { ajouteTroupe(t, reste - la, true); say('Un autre animal recherché entre dans la vallée.'); } }
   }
-  stepLieux(dt); stepCarcasses(dt); stepEquipe(dt); stepPistage(dt); stepRecit(dt); stepPort(dt); stepHumour(dt); stepSecrets(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
+  stepLieux(dt); stepCarcasses(dt); stepEquipe(dt); stepPistage(dt); stepRecit(dt); stepPort(dt); stepHumour(dt); stepSecrets(dt); stepReperes(dt); CH.auCamp = h.alive && Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 5; if (CH.auCamp && time > 3) pleinCamp();
   if (!h.alive) { CH.fin += dt; if (CH.fin > 3) return finChasse(false); }
   return null;
 }
