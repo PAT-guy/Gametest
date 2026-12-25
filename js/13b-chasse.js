@@ -321,6 +321,35 @@ function stepBete(u, dt) {
   if (u.stunT > 0) sp = 0;
   marcher(u, gx, gz, sp, face, direct, dt);
 }
+// Les corps sont pleins. Chaque espèce est mesurée une fois sur son modèle, tranche par tranche, puis couverte de cercles, de la croupe à la tête.
+// La queue, trop fine, n'en a pas. Entre deux bêtes, la plus lourde cède le moins.
+const CORPS_A = [], CORPS_B = [], SILHOUETTES = {};
+function silhouette(u) { // [décalage le long du corps, rayon], à l'échelle 1
+  if (SILHOUETTES[u.type]) return SILHOUETTES[u.type]; const m = u.mesh, k = m.scale.x || 1, inv = new THREE.Matrix4(), v = new THREE.Vector3(), W = {}, pas = Math.max(0.12, u.def.radius * 0.2) / k; m.updateMatrixWorld(true); inv.copy(m.matrixWorld).invert();
+  m.traverse(o => { const P = o.isMesh && o.geometry.attributes.position; if (P) for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv); const z = Math.round(v.z / pas); W[z] = Math.max(W[z] || 0, Math.abs(v.x)); } });
+  const max = Math.max(...Object.values(W)), l = z => W[z] === undefined ? Math.max(W[z - 1] || 0, W[z + 1] || 0) : W[z]; let a = 0, b = 0; while (l(a - 1) > max * 0.3) a--; while (l(b + 1) > max * 0.25) b++;
+  const L = [], n = clamp(Math.round((b - a) * pas / (max * 0.9)), 1, 6); for (let i = 0; i < n; i++) { const z = lerp(a, b, (i + 0.5) / n); L.push([z * pas, clamp(l(Math.round(z)) * 0.9, max * 0.3, max * 0.8)]); }
+  return SILHOUETTES[u.type] = L;
+}
+function cerclesCorps(u, L, simple) {
+  L.length = 0; if (simple || !u.mesh || !u.ud) { L.push(u.x, u.z, u.def.radius * 0.8); return L; }
+  const k = u.mesh.scale.x || 1, s = Math.sin(u.rot) * k, c = Math.cos(u.rot) * k; for (const [z, r] of silhouette(u)) L.push(u.x + s * z, u.z + c * z, r * k); return L;
+}
+function recouvre(u, o, simple) { // profondeur du plus grand recouvrement, et par où en sortir
+  const A = cerclesCorps(u, CORPS_A, simple), B = cerclesCorps(o, CORPS_B, simple); let m = 0, x = 0, z = 0;
+  for (let i = 0; i < A.length; i += 3) for (let j = 0; j < B.length; j += 3) { const dx = A[i] - B[j], dz = A[i + 1] - B[j + 1], d = Math.hypot(dx, dz), p = A[i + 2] + B[j + 2] - d; if (p > m) { m = p; if (d > 0.01) { x = dx / d; z = dz / d; } else { x = Math.sin(u.id); z = Math.cos(u.id); } } }
+  if (m > 0.4) { const dx = u.x - o.x, dz = u.z - o.z, d = Math.hypot(dx, dz); if (d > 0.05) { x = dx / d; z = dz / d; } else { const k = u.id > o.id ? 1 : -1; x = k; z = 0; } } // très emmêlées : on les sépare par le centre, sinon la tête tire d'un côté et la croupe de l'autre
+  return m ? { p: m, x, z } : null;
+}
+function ecarteCorps(u, sp, dt) {
+  if (u.def.fly || u.stunT > 1e6) return;
+  for (const o of units) {
+    if (o === u || !o.alive || !o.b || o.def.fly || o.def.waterOnly !== u.def.waterOnly || Math.hypot(o.x - u.x, o.z - u.z) > (u.def.radius + o.def.radius) * 2.6 + 0.5) continue;
+    const q = recouvre(u, o, u.b.cible === o || o.b.cible === u); if (!q || q.p < 0.04) continue; // le chasseur et sa proie doivent pouvoir se toucher
+    const mu = u.def.radius ** 2, mo = o.def.radius ** 2, e = Math.min(q.p * (o.capt || o.stunT > 1e6 ? 1 : mo / (mu + mo)), Math.max(2.5, sp) * dt), nx = clamp(u.x + q.x * e, -MAP + 4, MAP - 4), nz = clamp(u.z + q.z * e, -MAP + 4, MAP - 4);
+    if (u.def.waterOnly ? groundY(nx, nz) <= WATER_Y - 0.3 : !nBlock[nav(nx, nz)] || nBlock[nav(u.x, u.z)]) { u.x = nx; u.z = nz; }
+  }
+}
 function marcher(u, gx, gz, sp, face, direct, dt) {
   const def = u.def; mv.x = mv.z = 0; const x0 = u.x, z0 = u.z;
   if (sp > 0) direct || def.fly || def.waterOnly ? toward(u, gx, gz) : steer(u, gx, gz);
@@ -334,6 +363,7 @@ function marcher(u, gx, gz, sp, face, direct, dt) {
     u.x = nx; u.z = nz; turn(u, face ? face.x - u.x : dx, face ? face.z - u.z : dz, dt * (sp > 2 ? 1 : 0.35));
   } else if (face) turn(u, face.x - u.x, face.z - u.z, dt * 0.6);
   for (const tr of def.fly || def.waterOnly ? [] : trees) { const dx = u.x - tr.x, dz = u.z - tr.z; if (Math.abs(dx) > 3 || Math.abs(dz) > 3) continue; const d = Math.hypot(dx, dz), m = tr.r + def.radius * 0.6; if (d < m) { if (isBig(u) && sp > 3) { fellTree(tr, -dx, -dz); snd('arbre', tr.x, tr.z); break; } if (d > 0.001) { u.x = tr.x + dx / d * m; u.z = tr.z + dz / d * m; } } }
+  ecarteCorps(u, sp, dt);
   u.speedNow = Math.hypot(u.x - x0, u.z - z0) / Math.max(dt, 1e-4);
   if (sp > 3 && u.speedNow < sp * 0.15) { u.b.coince = (u.b.coince || 0) + dt; if (u.b.coince > 0.8) { u.b.coince = 0; u.path = null; u.b.gT = 0; u.b.side *= -1; } } else u.b.coince = 0;
   if (u.hp < u.maxHp * 0.65 && (u.b.sang += u.speedNow * dt) > 2.2) { u.b.sang = 0; if (!SIM) goutteSang(u, u.x + rnd(-0.3, 0.3), u.z + rnd(-0.3, 0.3), 0.22 + def.radius * 0.12); }

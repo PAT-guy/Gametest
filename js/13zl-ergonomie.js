@@ -7,13 +7,13 @@ function deuxFois(id, texte, f) { // un geste qui coûte cher demande deux appui
 }
 const _showPrep = showChasse;
 showChasse = function (o) {
-  const r = _showPrep(o), P = $('page'), L = P.querySelector('.onglets'); if (!L) return r;
+  const y = page === 'chasse' ? $('page').scrollTop : 0, r = _showPrep(o), P = $('page'), L = P.querySelector('.onglets'); if (!L) return r;
   const g = groupeDOnglet(onglet), T = document.createElement('div'), n = document.createElement('div'); dernierDe[g] = onglet; T.className = 'tete'; n.className = 'groupes';
   const plus = { camp: geode().sac.length + gibier().length };
   n.innerHTML = Object.entries(GROUPES).map(([k, [nom]]) => `<button class="pxb${k === g ? ' on' : ''}" id="grp_${k}" aria-pressed="${k === g}">${nom}${plus[k] ? `<i>${plus[k]}</i>` : ''}</button>`).join('');
   L.querySelectorAll('button').forEach(b => { if (!GROUPES[g][1].includes(b.id.slice(4))) b.remove(); }); const h = P.querySelector('h2'); if (h) h.remove(); T.append(n, L); P.prepend(T);
   for (const k in GROUPES) on('grp_' + k, () => { page = ''; dernierMot = null; showChasse(dernierDe[k] || GROUPES[k][1][0]); });
-  $('ecran').classList.toggle('apercu', g === 'equip'); return r;
+  $('ecran').classList.toggle('apercu', g === 'equip'); P.scrollTop = y; return r; // les onglets viennent de sortir du texte qui défile : on remet la hauteur d'avant
 };
 
 // ---- Repartir comme la dernière fois ----

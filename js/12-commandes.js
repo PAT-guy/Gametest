@@ -123,7 +123,7 @@ function pointerEnd(e) {
   else if (foe && !selection.size) orderAttack(foe); else if (!e.shiftKey) select([]);
 }
 cvs.addEventListener('pointerup', pointerEnd); cvs.addEventListener('pointercancel', pointerEnd);
-cvs.addEventListener('wheel', e => { e.preventDefault(); if (phase === 'chasse') return; viewH = clamp(viewH * (e.deltaY > 0 ? 1.1 : 0.9), 12, 78); placeCamera(); }, { passive: false });
+cvs.addEventListener('wheel', e => { e.preventDefault(); if (phase === 'chasse') { molette(e); return; } viewH = clamp(viewH * (e.deltaY > 0 ? 1.1 : 0.9), 12, 78); placeCamera(); }, { passive: false });
 const keys = new Set();
 const typing = e => /INPUT|TEXTAREA/.test(e.target.tagName);
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());

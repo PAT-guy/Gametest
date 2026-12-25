@@ -152,9 +152,10 @@ function placeChasse(dt) {
   if (bras) {
     bras.visible = v === 1 && h.alive && !(A.lunette && CH.visK > 0.6); const k = CH.visK, r = CH.rec > 0 ? Math.sin(clamp(CH.rec / A.rec, 0, 1) * Math.PI) : 0, c = CH.court ? 1 : 0; CH.courK = lerp(CH.courK || 0, c, Math.min(1, dt * 9));
     const kick = clamp((CH.cd - A.cd + 0.16) / 0.16, 0, 1);
-    _cb.set(lerp(ARMES[CH.reg.arme].poing ? 0.1 : 0.19, 0, k) + Math.sin(CH.pasC * 0.5) * 0.012 * (1 - k), lerp(ARMES[CH.reg.arme].poing ? -0.135 : -0.18, brasMire, k) - Math.abs(bob) * 0.4 - r * 0.015 - CH.courK * 0.07, lerp(-0.4, -0.3, k) + kick * 0.09 + (ARMES[CH.reg.arme].poing ? lerp(0.16, 0.08, k) : 0)).applyQuaternion(CP.quaternion);
+    const G = gaucher() ? -1 : 1; bras.scale.x = G; // arme tenue de l'autre main : la vue entière est en miroir
+    _cb.set(G * lerp(ARMES[CH.reg.arme].poing ? 0.1 : 0.19, 0, k) + Math.sin(CH.pasC * 0.5) * 0.012 * (1 - k), lerp(ARMES[CH.reg.arme].poing ? -0.135 : -0.18, brasMire, k) - Math.abs(bob) * 0.4 - r * 0.015 - CH.courK * 0.07, lerp(-0.4, -0.3, k) + kick * 0.09 + (ARMES[CH.reg.arme].poing ? lerp(0.16, 0.08, k) : 0)).applyQuaternion(CP.quaternion);
     animeArme(dt);
-    _cb.addScaledVector(_cr.set(0, -1, 0).applyQuaternion(CP.quaternion), clamp((CH.chg || 0) / 0.5, 0, 1) * 0.22); bras.position.copy(CP.position).add(_cb); bras.quaternion.copy(CP.quaternion); bras.rotateX(kick * 0.09 - r * 0.1 - CH.courK * 0.25); bras.rotateY(lerp(0.05, 0, k) + CH.courK * 0.55); bras.rotateZ(r * 0.5); bras.updateMatrixWorld(true);
+    _cb.addScaledVector(_cr.set(0, -1, 0).applyQuaternion(CP.quaternion), clamp((CH.chg || 0) / 0.5, 0, 1) * 0.22); bras.position.copy(CP.position).add(_cb); bras.quaternion.copy(CP.quaternion); bras.rotateX(kick * 0.09 - r * 0.1 - CH.courK * 0.25); bras.rotateY(G * (lerp(0.05, 0, k) + CH.courK * 0.55)); bras.rotateZ(G * r * 0.5); bras.updateMatrixWorld(true);
   }
   for (const o of decorLoin) if (o.userData.ciel) { o.position.set(CP.position.x, 0, CP.position.z); }
 }
@@ -194,6 +195,8 @@ addEventListener('keydown', e => {
   if (!enJeu() || e.ctrlKey || e.metaKey) return; cht.add(e.code); if (/^(Space|Arrow|Tab)/.test(e.code)) e.preventDefault(); else if (actionDe(e)) e.preventDefault(); if (e.repeat) return;
   const c = actionDe(e); if (c) commande(c); else if (e.code === 'Digit1' || e.code === 'Digit2') { if (CH.h.alive) changeArme(+e.code.slice(5) - 1); }
 });
+let moletteT = 0; // un cran de molette change d'arme ; la longue glissade d'un pavé tactile ne compte que pour un cran
+function molette(e) { const t = performance.now(), libre = t - moletteT > 180 && e.timeStamp > moletteT; moletteT = t; if (libre && enJeu() && Math.abs(e.deltaY) > 1 && changeArme()) moletteT = performance.now(); }
 function entree() { if (stick) return { x: stick.x, y: stick.y, court: Math.hypot(stick.x, stick.y) > 0.92 }; return { x: tenue('droite') - tenue('gauche'), y: tenue('avant') - tenue('arriere'), court: tenue('court') === 1 }; }
 cvs.addEventListener('pointerdown', e => { if (!enJeu() || e.pointerType !== 'touch') return; if (coteManette(e.clientX) && !stick) stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 }; else if (!vueDoigt) vueDoigt = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
 addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) { const dx = (e.clientX - stick.x0) / 55, dy = (e.clientY - stick.y0) / 55, l = Math.max(1, Math.hypot(dx, dy)); stick.x = dx / l; stick.y = -dy / l; } else if (vueDoigt && e.pointerId === vueDoigt.id && enJeu()) { const k = 2.2 * (OPT.sensD || 1) / (OPT.sens || 1); tourne((e.clientX - vueDoigt.x) * k, (e.clientY - vueDoigt.y) * k); vueDoigt.x = e.clientX; vueDoigt.y = e.clientY; } });
@@ -245,6 +248,7 @@ function drawChasse(dt) {
   if (CH.A.lunette && CH.visK > 0.6) {
     const r = T * 0.44; ox.fillStyle = '#10111a'; ox.beginPath(); ox.rect(0, 0, W, T); ox.arc(cx, cy, r, 0, 6.29, true); ox.fill(); ox.strokeStyle = '#1a1c2c'; ox.lineWidth = 3; ox.beginPath(); ox.arc(cx, cy, r, 0, 6.29); ox.stroke(); ox.lineWidth = 1;
     ox.beginPath(); ox.moveTo(cx - r, cy); ox.lineTo(cx - 5, cy); ox.moveTo(cx + 5, cy); ox.lineTo(cx + r, cy); ox.moveTo(cx, cy - r); ox.lineTo(cx, cy - 5); ox.moveTo(cx, cy + 5); ox.lineTo(cx, cy + r); ox.stroke(); ox.fillStyle = '#c4452e'; ox.fillRect(cx - 1, cy - 1, 2, 2);
+  } else if (CH.A.look && CH.A.look.point && CH.visK > 0.8 && vueActive() === 1) { ox.fillStyle = 'rgba(255,60,40,.35)'; ox.fillRect(cx - 3, cy - 3, 6, 6); ox.fillStyle = '#ff3b28'; ox.fillRect(cx - 1.5, cy - 1.5, 3, 3); // là où part la balle, de jour comme de nuit
   } else if (CH.esq <= 0 && !(CH.visK > 0.8 && vueActive() === 1)) {
     const e = Math.round(3 + lerp(CH.A.disp, CH.A.vise, CH.visK) * (CH.v > 4 ? 1.8 : 1) * T * 0.9); ox.fillStyle = '#1a1c2c'; const tr = (x, y, w, k) => { ox.fillStyle = '#1a1c2c'; ox.fillRect(x - 1, y - 1, w + 2, k + 2); ox.fillStyle = '#fbf3d9'; ox.fillRect(x, y, w, k); };
     tr(cx - e - 5, cy, 5, 1); tr(cx + e, cy, 5, 1); tr(cx, cy - e - 5, 1, 5); tr(cx, cy + e, 1, 5);

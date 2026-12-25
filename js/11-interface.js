@@ -21,7 +21,8 @@ let msgTimer = 0;
 function say(text, t = 2.8) { if (SIM) return; $('msg').textContent = text; msgTimer = t; }
 let page = '';
 { const p = $('page'), c = () => p.querySelector(':scope > .corps'), d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'); Object.defineProperty(p, 'scrollTop', { get: () => d.get.call(c() || p), set: v => d.set.call(c() || p, v) }); } // le contenu défile dans .corps, les boutons du pied restent visibles
-function show(id, html, narrow) { page = id; const p = $('page'); p.className = 'panel' + (narrow ? ' etroit' : ''); p.innerHTML = html; const f = p.lastElementChild; if (f && f.classList.contains('pied')) { const c = document.createElement('div'); c.className = 'corps'; while (p.firstChild !== f) c.append(p.firstChild); p.prepend(c); } p.scrollTop = 0; $('ecran').style.display = 'flex'; }
+function show(id, html, narrow) { const p = $('page'), y = page === id && /^(libre|camp|carcasse|defi)$/.test(id) ? p.scrollTop : 0; page = id; // un choix dans un écran ne le fait pas remonter
+  p.className = 'panel' + (narrow ? ' etroit' : ''); p.innerHTML = html; const f = p.lastElementChild; if (f && f.classList.contains('pied')) { const c = document.createElement('div'); c.className = 'corps'; while (p.firstChild !== f) c.append(p.firstChild); p.prepend(c); } $('ecran').style.display = 'flex'; p.scrollTop = y; }
 function hideScreen() { page = ''; $('ecran').style.display = 'none'; }
 const on = (id, f) => { const e = $(id); if (e) e.onclick = ev => { snd('clic'); f(ev); }; };
 const opts = (name, list, cur) => `<div class="rang" data-g="${name}">` + list.map(([v, l, t]) => `<button class="pxb${v === cur ? ' on' : ''}" data-v="${v}" id="${name}_${v}" aria-pressed="${v === cur}" title="${esc(t || '')}">${esc(l)}</button>`).join('') + '</div>';

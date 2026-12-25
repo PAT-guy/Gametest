@@ -131,7 +131,7 @@ function lanceVisite(i) {
 }
 function finVisite(u) { if (u.alive && !u.capt && u.b.sensT > 1e6) { u.b.sensT = 0.5; u.b.vite = 0; u.b.faim = rnd(30, 60); } }
 function stepVisite(dt) {
-  const v = CH.vis, h = CH.h; if (!v) return; const { u, V, but } = v, b = u.b; v.t -= dt;
+  const v = CH.vis, h = CH.h; if (!v) return; const { u, V, but } = v, b = u.b; v.t -= dt; if (v.e === 0 && b.st === 'guet' && u.alive && !u.capt) { b.al = 0; return; } // une alarme au loin lui fait lever la tête, puis il reprend son idée
   if (!u.alive || u.capt) { if (v.e === 1 && V.objet) { CH.bonus += 150; dit(...V.rendu, 4); floats.push({ x: u.x, y: u.y + 2, z: u.z, text: '+150', color: '#ffe08a', t: 1.5 }); } CH.vis = null; return; }
   if (v.e === 0) { // il approche ; un coup de feu ou un joueur trop près le fait renoncer
     const d = Math.hypot(u.x - but.x, u.z - but.z), port = u.def.radius + (but === CH.auto ? 2.1 : 1.1); if (b.st !== 'calme') { finVisite(u); CH.vis = null; return; } b.gx = but.x; b.gz = but.z; b.t = 1e9; if (d > port + 0.6 && v.t > 0) return; if (v.t <= 0) { finVisite(u); CH.vis = null; return; }
