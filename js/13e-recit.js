@@ -144,6 +144,7 @@ function ongletRecit() {
     ${pli(`Habitants : ${Object.keys(PERSOS).length}`, Object.keys(PERSOS).map(k => `<div class="replique">${portrait(k)}<div><b style="color:${PERSOS[k].c}">${PERSOS[k].nom}</b> <span class="dim">${k === 'elly' && R.chap >= 10 ? 'Géologue, retrouvée' : PERSOS[k].role}</span><p>${PERSOS[k].bio}</p><p class="dim">${TENUES[k].t}</p></div></div>`).join(''))}
     ${pli(`Veillées : ${R.veil} sur ${VEILLEES.length}`, R.veil ? VEILLEES.slice(0, R.veil).map(v => `<h3>${v[0]}</h3>${dialogue(v[1])}`).join('') : '<p class="dim">Une scène autour du feu après chaque sortie réussie, en récit comme en chasse libre.</p>')}
     ${pli(`Chroniques de Port-Refuge : ${Math.min(R.chap, CHRONIQUES.length)} sur ${CHRONIQUES.length}`, R.chap ? CHRONIQUES.slice(0, R.chap).map(c => `<p class="page"><b>${c[0]}.</b> ${c[1]}</p>`).join('') : '<p class="dim">Une chronique s\'ouvre à chaque chapitre terminé.</p>')}
+    ${blocReliques()}
     ${pli(`Carnet d'Elly : ${R.pages.length} page(s) sur ${PAGES.length}`, R.pages.length ? R.pages.slice().sort((a, b) => a - b).map(i => `<p class="page"><b>${PAGES[i][0]}.</b> ${PAGES[i][1]}</p>`).join('') : '<p class="dim">Des pages sont dispersées sur les territoires vastes. Elles ont le signe § sur la boussole.</p>')}
     ${R.chap ? pli('Rejouer un chapitre', `<div class="rang">${CHAPITRES.slice(0, R.chap).map((c, i) => `<button class="pxb mini" id="recJ${i}">${i + 1}. ${c.titre}</button>`).join('')}</div><div class="rang"><button class="pxb non" id="recZero">Recommencer l'histoire</button></div>`) : ''}`;
 }
