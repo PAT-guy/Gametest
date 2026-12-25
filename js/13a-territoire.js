@@ -86,15 +86,24 @@ function dessineFond() {
   for (let i = 0; i < GN * GN; i++) { const eau = H[i] < WATER_Y, k = clamp(0.82 + (H[i] - H[Math.max(0, i - GN - 1)]) * 0.5 + H[i] * 0.035, 0.45, 1.25), o = i * 4; I.data[o] = eau ? 59 : s(col.getX(i)) * k; I.data[o + 1] = eau ? 109 : s(col.getY(i)) * k; I.data[o + 2] = eau ? 143 : s(col.getZ(i)) * k; I.data[o + 3] = 255; }
   x.putImageData(I, 0, 0); x.fillStyle = '#2f4a26'; for (const t of trees) x.fillRect(Math.round(t.x + MAP) - 1, Math.round(t.z + MAP) - 1, 3, 3); x.fillStyle = '#6e6e78'; for (const t of rocks) x.fillRect(Math.round(t.x + MAP), Math.round(t.z + MAP), 2, 2); x.fillStyle = '#b8814e'; for (const b of bridges) x.fillRect(b.x + MAP - 2, b.z0 + MAP, 4, b.z1 - b.z0);
 }
+// Une zone par groupe d'animaux demandés : large, décalée, remise à jour toutes les vingt secondes. On sait où chercher, pas où tirer.
+function zonesQuete() {
+  if (CH.zones && time < CH.zonesT) return CH.zones; CH.zonesT = time + 20; const Z = CH.zones = [], C = CH.C.cible; if (!C || CH.rempli) return Z; const G = {};
+  for (const u of units) if (u.b && u.alive && !u.capt && !u.juv && C[u.type] && (CH.fait[u.type] || 0) < C[u.type] && (!CH.C.trophee || candidat(u))) (G[u.b.troupe] || (G[u.b.troupe] = [])).push(u);
+  for (const k in G) { const L = G[k], x = L.reduce((s, u) => s + u.x, 0) / L.length, z = L.reduce((s, u) => s + u.z, 0) / L.length, q = Math.sin(L[0].id * 12.9 + Math.floor(time / 20)) * 43758.5, a = (q - Math.floor(q)) * 6.28, r = clamp(MAP * 0.16, 9, 16); Z.push({ x: clamp(x + Math.cos(a) * r * 0.55, -MAP + 6, MAP - 6), z: clamp(z + Math.sin(a) * r * 0.55, -MAP + 6, MAP - 6), r, n: L.length, type: L[0].type }); }
+  return Z;
+}
 function drawCarte() {
   if (!fondCarte) dessineFond(); const W = ov.width, T = ov.height, haut = T > W, S = haut ? Math.min(W * 0.78, T * 0.38) : T * 0.8, x0 = (W - S) / 2, y0 = haut ? 68 : (T - S) / 2 + 8, k = S / (MAP * 2), X = x => x0 + (x + MAP) * k, Y = z => y0 + (z + MAP) * k, h = CH.h;
   ox.fillStyle = 'rgba(26,28,44,.94)'; ox.fillRect(x0 - 5, y0 - 5, S + 10, S + 10); ox.imageSmoothingEnabled = false; ox.drawImage(fondCarte, x0, y0, S, S);
   texte('⌂', X(CH.camp.x), Y(CH.camp.z) + 4, '#a8dc62', 'bold 14px monospace');
+  for (const k in QUETES) if (recit().q[k] === 1 && QUETES[k].lieu) for (const l of CH.lieux) if (l.k === QUETES[k].lieu) l.vu = true; // le lieu d'une quête acceptée est indiqué
   for (const l of CH.lieux) { const q = LIEUX[l.k]; ox.globalAlpha = l.fait ? 0.45 : 1; texte(l.vu ? q.ic : '?', X(l.x), Y(l.z) + 4, l.vu ? q.c : '#fbf3d9', 'bold 12px monospace'); ox.globalAlpha = 1; }
   if (CH.reperT > 0) for (const u of units) if (u.b && u.alive && !u.capt) { ox.fillStyle = '#1a1c2c'; ox.fillRect(X(u.x) - 2.5, Y(u.z) - 2.5, 5, 5); ox.fillStyle = CH.C.cible && CH.C.cible[u.type] ? '#ffe08a' : u.b.tmp === 'fuit' ? '#a8dc62' : '#ff6a55'; ox.fillRect(X(u.x) - 1.5, Y(u.z) - 1.5, 3, 3); }
+  for (const q of zonesQuete()) { ox.fillStyle = 'rgba(255,224,138,.2)'; ox.strokeStyle = 'rgba(255,224,138,.75)'; ox.lineWidth = 1; ox.beginPath(); ox.arc(X(q.x), Y(q.z), q.r * k, 0, 6.29); ox.fill(); ox.stroke(); const nom = DEFS[q.type].label + (q.n > 1 ? ' x' + q.n : ''), m = nom.length * 3.2 + 4; texte(nom, clamp(X(q.x), x0 + m, x0 + S - m), clamp(Y(q.z) + 3, y0 + 10, y0 + S - 18), '#ffe08a', 'bold 10px monospace'); }
   if (CH.indice) { ox.strokeStyle = '#ffe08a'; ox.lineWidth = 1.5; ox.beginPath(); ox.arc(X(CH.indice.x), Y(CH.indice.z), Math.max(5, CH.indice.r * k), 0, 6.29); ox.stroke(); }
   ox.save(); ox.translate(X(h.x), Y(h.z)); ox.rotate(Math.PI - CH.yaw); ox.fillStyle = '#1a1c2c'; ox.beginPath(); ox.moveTo(0, -8); ox.lineTo(6, 6); ox.lineTo(-6, 6); ox.fill(); ox.fillStyle = '#ffffff'; ox.beginPath(); ox.moveTo(0, -5); ox.lineTo(3.5, 4); ox.lineTo(-3.5, 4); ox.fill(); ox.restore();
-  texte('Cercle : piste   ? : lieu inconnu', W / 2, y0 + S - 5, '#fbf3d9', 'bold 9px monospace');
+  texte(CH.C.cible ? 'Jaune : gibier   ? : lieu inconnu' : 'Cercle : piste   ? : lieu inconnu', W / 2, y0 + S - 5, '#fbf3d9', 'bold 9px monospace');
 }
 
 // ---- Les ombres suivent le chasseur, calées sur la grille de l'ombre pour ne pas scintiller ----

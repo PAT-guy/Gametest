@@ -33,7 +33,7 @@ showMenu = function (...a) {
 const FACE = { actif: false, t: 0, g: null, el: document.createElement('div') }; FACE.el.id = 'face'; FACE.el.setAttribute('role', 'status'); document.body.appendChild(FACE.el);
 function fermeFace() { if (!FACE.g) return; FACE.g = null; FACE.t = 0; document.body.classList.remove('causerie'); }
 function ouvreFace(g, texte, t) {
-  const m = /^([^:]{2,24}) : ([\s\S]+)$/.exec(texte), P = PERSOS[g.k]; FACE.g = g; FACE.t = Math.max(t, 2.5 + (m ? m[2] : texte).length / 13);
+  const m = /^([^:]{2,24}) : ([\s\S]+)$/.exec(texte), P = PERSOS[g.k]; FACE.g = g; FACE.t = clamp(2 + (m ? m[2] : texte).length / 16, 3, 9);
   FACE.el.innerHTML = `${DEFS['p_' + g.k] ? portrait(g.k) : ''}<div><b style="color:${P ? P.c : '#ffd35c'}">${esc(m ? m[1] : '')}</b><p>${esc(m ? m[2] : texte)}</p></div><span>${auDoigt() ? 'Fermer' : ''}</span>`; document.body.classList.add('causerie');
 }
 FACE.el.addEventListener('click', e => { e.stopPropagation(); fermeFace(); });

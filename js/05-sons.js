@@ -16,20 +16,25 @@ function acoustique(k) { // réponse de la salle, fabriquée avec un tirage à p
 }
 function monte(ctx) { // branche toute la console sur un contexte (celui du navigateur, ou un rendu hors ligne pour les essais)
   AC = ctx; SORTIE = null; verbNoeud = null;
-  const comp = AC.createDynamicsCompressor(); comp.connect(AC.destination);
-  busFx = AC.createGain(); busMus = AC.createGain(); busAmb = AC.createGain(); busFx.connect(comp); busMus.connect(comp); busAmb.connect(comp);
+  // Chaque famille a sa piste : un coup de feu ne fait plus plonger la musique ni les voix. Le dernier étage empêche la saturation.
+  const comp = (seuil, taux, att, rel, genou) => { const c = AC.createDynamicsCompressor(); c.threshold.value = seuil; c.ratio.value = taux; c.attack.value = att; c.release.value = rel; c.knee.value = genou; return c; };
+  const sortie = AC.createGain(), garde = comp(-9, 12, 0.002, 0.09, 6), plafond = AC.createWaveShaper(), C = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); C[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); }
+  sortie.gain.value = 0.8; plafond.curve = C; sortie.connect(garde); garde.connect(plafond); plafond.connect(AC.destination); const effets = comp(-20, 5, 0.003, 0.16, 12); effets.connect(sortie); voixSon = [];
+  busFx = AC.createGain(); busMus = AC.createGain(); busAmb = AC.createGain(); busVoix = AC.createGain(); busFx.connect(effets); busVoix.connect(sortie); busMus.connect(sortie); busAmb.connect(sortie);
   verbIn = AC.createGain(); verbSortie = AC.createGain(); verbSortie.connect(busFx); setVolumes();
   noiseBuf = AC.createBuffer(1, AC.sampleRate * 4, AC.sampleRate); const d = noiseBuf.getChannelData(0), r = makeRng(1234); for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
   acoustique(acoust);
 }
 function initAudio() { // un navigateur n'autorise le son qu'après un clic
-  if (AC) { if (AC.state === 'suspended' && AC.resume) AC.resume(); return; }
+  if (AC) { if (AC.state !== 'running' && AC.state !== 'closed' && AC.resume) { const r = AC.resume(); if (r && r.catch) r.catch(() => { }); } return; } // « interrupted » : un appel ou un changement d'application sur iPhone
   const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
   try { monte(new Ctx()); } catch (e) { AC = null; }
 }
-function setVolumes() { if (AC) { busFx.gain.value = VOL.fx * 0.6; busAmb.gain.value = VOL.fx * 0.6; busMus.gain.value = VOL.mus * 0.35; } }
+function setVolumes() { if (AC) { busFx.gain.value = VOL.fx * 0.6; busAmb.gain.value = VOL.fx * 0.6; busVoix.gain.value = VOL.fx * 1.3; busMus.gain.value = VOL.mus * 0.35; } }
 addEventListener('pointerdown', initAudio); addEventListener('keydown', initAudio);
+let voixSon = [], finSon = 0, busVoix = null; // sons en cours, et instant où finit celui qu'on fabrique
 function env(node, t, vol, dur, bus, att) { // enveloppe : attaque (nette par défaut), puis extinction
+  if (t + dur > finSon) finSon = t + dur;
   const g = AC.createGain(); if (att) { g.gain.setValueAtTime(0.0008, t); g.gain.linearRampToValueAtTime(vol, t + att); } else g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.0008, t + dur); node.connect(g); g.connect(bus || SORTIE || busFx); return g;
 }
@@ -90,10 +95,21 @@ function snd(id, x, z, v = 1) {
   if (id !== 'pas' && x !== undefined) heat = Math.min(1, heat + 0.02);
   if (!AC || VOL.fx <= 0 || !SND[id]) return;
   const t = AC.currentTime;
-  if (t - (sndLast[id] || -1) < 0.045) return; sndLast[id] = t;
-  if (x === undefined) { SND[id](t, v); return; }
+  const cle = x === undefined ? id : id + Math.round(x / 5) + ',' + Math.round(z / 5); if (t - (sndLast[cle] || -1) < 0.045) return; // le même son au même endroit ; deux bêtes peuvent crier ensemble
+  if (x === undefined) { const s = AC.createGain(); if (!reserveVoix(id, v, t, s, [s])) return; sndLast[cle] = t; s.connect(id === 'parole' ? busVoix : busFx); emetSon(id, t, v, s); return; }
   const P = dernierPlace = place(x, z), f = AC.createBiquadFilter(), g = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain(), e = AC.createGain();
   f.type = 'lowpass'; f.frequency.value = P.coupe; if (g.pan) g.pan.value = P.pan; e.gain.value = P.echo; f.connect(g); g.connect(busFx); g.connect(e); e.connect(verbIn);
-  SORTIE = f; try { SND[id](t + P.retard, v * P.gain); } finally { SORTIE = null; }
+  const s = AC.createGain(); if (!reserveVoix(id, v * P.gain, t, s, [s, f, g, e])) { g.disconnect(); e.disconnect(); return; }
+  sndLast[cle] = t; if (Object.keys(sndLast).length > 400) for (const k in sndLast) if (t - sndLast[k] > 1) delete sndLast[k]; s.connect(f); emetSon(id, t + P.retard, v * P.gain, s);
+}
+function emetSon(id, t, v, s) { finSon = t + 0.1; SORTIE = s; try { SND[id](t, v); } finally { SORTIE = null; } const q = voixSon[voixSon.length - 1]; if (q) q.fin = finSon + 0.05; }
+// Un téléphone ne sait pas calculer trente cris à la fois : au-delà du plafond, le son le moins utile s'éteint en douceur.
+const rangSon = id => /^(arme_|vx_.*_(rugit|mal|mort)|machoire|explosion|roar|parole)/.test(id) ? 3 : /^(vx_|rech_|coeur|clic|ordre|alerte|renfort|radio|chair|recharge|burin)/.test(id) ? 2 : /^(pas_|pas$|insecte|souffle|matos|plouf|halete|cri$)/.test(id) ? 0 : 1;
+const maxVoix = () => typeof auDoigt === 'function' && auDoigt() ? 9 : 16;
+function reserveVoix(id, v, t, s, noeuds) {
+  voixSon = voixSon.filter(q => { if (q.fin > t) return true; for (const n of q.noeuds) try { n.disconnect(); } catch (e) { } return false; });
+  const q = { id, n: rangSon(id) + Math.min(0.9, v * 0.5), t, fin: t + 9, s, noeuds };
+  while (voixSon.length >= maxVoix()) { const m = voixSon.reduce((a, b) => b.n - (t - b.t) * 0.3 < a.n - (t - a.t) * 0.3 ? b : a); if (m.n - (t - m.t) * 0.3 > q.n) return false; m.s.gain.cancelScheduledValues(t); m.s.gain.setValueAtTime(m.s.gain.value, t); m.s.gain.linearRampToValueAtTime(0, t + 0.04); voixSon.splice(voixSon.indexOf(m), 1); setTimeout(() => { for (const n of m.noeuds) try { n.disconnect(); } catch (e) { } }, 120); }
+  voixSon.push(q); return true;
 }
 // La musique est écrite dans 13zn-partitions.js et jouée par 13zo-orchestre.js.

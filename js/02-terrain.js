@@ -369,9 +369,10 @@ const WEATHER = {
 };
 let WX = WEATHER.clair;
 const wind = { x: 1, z: 0 };
+const blancNuit = n => postMat.uniforms.blanc.value.set(lerp(1, 1.2, n), lerp(1, 0.98, n), lerp(1, 0.7, n)) && postMat.uniforms.gens.value.set(lerp(1.27, 1.54, n), lerp(1.05, 1.25, n), lerp(0.92, 0.9, n));
 function setWeather(id) {
   postMat.uniforms.gain.value = id === 'nuit' ? 1.9 : 1.12;
-  WX = WEATHER[id] || WEATHER.clair;
+  blancNuit(id === 'nuit' ? 1 : 0); WX = WEATHER[id] || WEATHER.clair;
   const night = id === 'nuit', dull = id === 'pluie' || id === 'brouillard';
   sun.intensity = night ? 1.7 : dull ? 1.3 : 2.4; sun.color.setHex(night ? 0x8fb0ff : 0xfff0d0);
   hemi.intensity = night ? 1.15 : dull ? 1.05 : 1.1; hemi.color.setHex(night ? 0x7f9fe8 : 0xcfe4ff);

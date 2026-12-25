@@ -49,7 +49,7 @@ const QUETES = {
     fin: [['gaspard', 'Mes petites ! Pas une trace de boue. Tu les as portées comment ? Dans les bras ? Respect.'], ['guylain', 'Bwarhh, Trocmalin fait les mêmes à six euros.'], ['gaspard', 'Ne dis plus jamais ça devant elles.']] },
 };
 const quete = k => !!(SAVE.chasse.recit && SAVE.chasse.recit.q && SAVE.chasse.recit.q[k] === 2), nPieges = () => (quete('damien') ? 3 : 2) + bati('forge'), nAppats = () => (quete('jonah') ? 3 : 2) + bati('grenier');
-const objetTrouve = (nom, ic, e, k, forme) => ({ nom, ic, c: '#ffe08a', r: 3, e, forme, agir(l) { CH.qf[k] = true; if (l.m && k !== 'paulin') scene.remove(l.m); snd('renfort'); say(QUETES[k].pris + ' Rentre au camp pour valider.', 7); } });
+const objetTrouve = (nom, ic, e, k, forme) => ({ nom, ic, c: '#ffe08a', r: 3, e, forme, agir(l) { CH.qf[k] = true; if (l.m && k !== 'paulin') scene.remove(l.m); snd('renfort'); say(QUETES[k].pris + (l.k === 'balise' ? ' Va le dire à Paulin, au camp.' : ' À donner à ' + PERSOS[k].nom + ', au camp.'), 7); } });
 Object.assign(LIEUX, {
   carton: objetTrouve('Carton de baskets', '▣', 'prendre le carton', 'gaspard', put => { put(Box(1.3, 0.8, 0.9), 0xb8814e, 0, 0.42, 0).rotation.z = 0.08; put(Box(1.32, 0.05, 0.16), 0xead09a, -0.03, 0.83, 0).rotation.z = 0.08; [[-1.1, 0.5], [-0.8, 0.9], [1.1, 0.7]].forEach(([x, z], i) => { const r = i * 1.3; put(Box(0.2, 0.08, 0.5), 0xffffff, x, 0.06, z).rotation.y = r; put(Box(0.18, 0.16, 0.34), i ? 0xf4f4f0 : 0x6a4c9c, x, 0.17, z).rotation.y = r; }); }),
   ancre: objetTrouve('Ancre de Damien', '⚓', 'prendre l\'ancre', 'damien', put => { put(Box(0.18, 2.1, 0.18), 0x6e6e78, 0, 1.1, 0).rotation.z = 0.35; put(Box(1.1, 0.16, 0.16), 0x744630, -0.28, 1.85, 0).rotation.z = 0.35; [-1, 1].forEach(s => { put(Box(0.75, 0.18, 0.2), 0x6e6e78, 0.38 + s * 0.35, 0.3, 0).rotation.z = 0.35 + s * 0.6; }); put(new THREE.TorusGeometry(0.2, 0.05, 4, 8), 0x8a8a92, -0.4, 2.2, 0); [[-0.7, 0.8], [0.9, -0.5]].forEach(([x, z]) => put(Box(1.3, 0.12, 0.3), 0x5d3b2a, x, 0.12, z).rotation.y = x); }),
@@ -65,7 +65,7 @@ Object.assign(LIEUX, {
 });
 function ajouteLieu(k, dmin = 40, ecart = 26) {
   const B = MAP - 14, p = placeLibre(i => { const x = rnd(-B, B), z = rnd(-B, B); return Math.hypot(x - CH.camp.x, z - CH.camp.z) > dmin && CH.lieux.every(l => Math.hypot(l.x - x, l.z - z) > ecart - i * 0.03) ? [x, z] : [999, 0]; }, k === 'refuge' ? 2.6 : 1.1, 900);
-  if (!p) return null; const l = { k, x: p[0], z: p[1], fait: false }; CH.lieux.push(l); if (!SIM) { poseLieu(l); if (k === 'refuge') { l.m.rotation.y = 0; const m = makeMesh('p_elly'); m.userData.mat.userData.tag.value = 1; m.position.set(l.x + 1.2, floorY(l.x + 1.2, l.z + 1.1), l.z + 1.1); scene.add(m); campObj.push(m); } } return l;
+  if (!p) return null; const l = { k, x: p[0], z: p[1], fait: false }; CH.lieux.push(l); if (!SIM) { poseLieu(l); if (k === 'refuge') { l.m.rotation.y = 0; const m = makeMesh('p_elly'); m.userData.mat.userData.tag.value = 0.9; m.position.set(l.x + 1.2, floorY(l.x + 1.2, l.z + 1.1), l.z + 1.1); scene.add(m); campObj.push(m); } } return l;
 }
 function initPort() {
   const R = recit(); Object.assign(CH, { qf: {}, serv: {}, marc: 0, soupe: 0, hoquet: 0, auto: null, moto: false, obsT: 0 }); if (MAP < 60) return;
@@ -177,9 +177,10 @@ CHRONIQUES.push(
 );
 
 // ---- Bilan : quêtes validées et veillée ----
+const queteFinie = k => recit().q[k] === 1 && !!(CH && CH.qf) && (CH.qf[k] || k === 'guylain' && recit().vus.length >= 5);
 function bilanPort(r) {
   if (!r.ok || !CH.qf) return ''; const R = recit(); let h = '';
-  for (const k in QUETES) if (R.q[k] === 1 && (CH.qf[k] || k === 'guylain' && R.vus.length >= 5)) { R.q[k] = 2; h += `<h3>Quête accomplie : ${QUETES[k].titre}</h3>${dialogue(QUETES[k].fin)}<p class="bon">${QUETES[k].gain}</p>`; }
+  for (const k in QUETES) if (queteFinie(k)) { R.q[k] = 2; h += `<h3>Quête accomplie : ${QUETES[k].titre}</h3>${dialogue(QUETES[k].fin)}<p class="bon">${QUETES[k].gain}</p>`; }
   if (R.veil < VEILLEES.length) { const v = VEILLEES[R.veil++]; h += `<h3>À la veillée : ${v[0]}</h3>${dialogue(v[1])}`; }
   r.succes = (r.succes || []).concat(checkAch({})); save(); return h;
 }

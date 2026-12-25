@@ -50,7 +50,7 @@ function gorge(t, v, S, E) {
     const t0 = t + i * d * 1.18, di = d * var_(0.14), fi = f * var_(0.05), att = Math.min(0.12, di * 0.22);
     const sortie = AC.createGain(); sortie.gain.setValueAtTime(0.0008, t0); sortie.gain.linearRampToValueAtTime(vol * 0.9, t0 + att); sortie.gain.setValueAtTime(vol * 0.9, t0 + di * 0.55); sortie.gain.exponentialRampToValueAtTime(0.0008, t0 + di);
     let fin = sortie; if (E.ferme) { const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.max(160, S.F[0] * 1.7); sortie.connect(lp); fin = lp; }
-    fin.connect(SORTIE || busFx);
+    if (t0 + di > finSon) finSon = t0 + di; fin.connect(SORTIE || busFx);
     const roule = AC.createGain(); roule.gain.value = 1;
     if (S.am) { const l = AC.createOscillator(), p = AC.createGain(); l.type = 'sine'; l.frequency.value = S.am * E.am * var_(0.1); p.gain.value = 0.55; l.connect(p); p.connect(roule.gain); l.start(t0); l.stop(t0 + di); }
     // La voix se fabrique comme une vraie : une glotte instable, puis une gorge qui s'ouvre et se referme.
@@ -78,7 +78,7 @@ SND.souffle = (t, v) => { noise(t, 0.55, v * 0.22, 'bandpass', 420, 260, null, 0
 const metal = (t, v, f = 2600) => { noise(t, 0.022, v * 0.5, 'highpass', f); tone(t, 0.035, v * 0.16, 'square', f * 0.62, f * 0.5); };
 const douille = (t, v) => { tone(t, 0.09, v * 0.07, 'sine', 5200, 5000); tone(t + 0.07, 0.07, v * 0.04, 'sine', 4700, 4600); };
 function detonation(t, v, claq, corps, bas, queue) {
-  v *= 2; // un coup de feu couvre tout le reste
+  v *= 1.5; // un coup de feu domine, sans écraser le reste
   noise(t, 0.012, v * 1.1, 'highpass', claq);
   noise(t + 0.003, queue * 0.45, v * 0.95, 'lowpass', corps, 180);
   tone(t, 0.14, v * 0.75, 'sine', bas * 2.4, bas * 0.6);

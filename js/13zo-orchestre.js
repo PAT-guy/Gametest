@@ -102,3 +102,4 @@ gesteHabitant = function (g, d) { // quand son morceau passe, Lucas le joue : la
   if (g.k !== 'lucas' || !MUS.vif || !g.m.userData.bras || g.m.userData.bras.length < 2) return _gesteMus(g, d);
   const [a, b] = g.m.userData.bras, t = tempsMusical(), m = Math.sin(t * Math.PI * 2 * (MUS.L[MUS.mode].P.bpm > 125 ? 1 : 2)); a.rotation.set(0, 0, 0); b.rotation.set(m * 0.14, 0, m * 0.05); g.m.userData.head.rotation.x = 0.12 + Math.pow(Math.abs(Math.cos(t * Math.PI)), 3) * 0.16; g.m.rotation.z = Math.sin(t * Math.PI) * 0.03; g.air = undefined;
 };
+const _gesteMarche = gesteHabitant; gesteHabitant = function (g, d) { if (CH.ami && CH.ami.g === g && CH.ami.vit > 0.3) return; return _gesteMarche(g, d); }; // en marche, les bras suivent les jambes

@@ -103,13 +103,13 @@ const postMat = new THREE.ShaderMaterial({
   uniforms: {
     tColor: { value: null }, tDepth: { value: null },
     res: { value: new THREE.Vector2() }, palette: { value: palette }, teintes: { value: tableTeintes },
-    fog: { value: 0 }, flash: { value: 0 }, gain: { value: 1.12 }, persp: { value: new THREE.Vector3(0, 0, 0) },
+    fog: { value: 0 }, flash: { value: 0 }, gain: { value: 1.12 }, blanc: { value: new THREE.Vector3(1, 1, 1) }, gens: { value: new THREE.Vector3(1, 1, 1) }, persp: { value: new THREE.Vector3(0, 0, 0) },
   },
   defines: { PN: palette.length },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
     uniform sampler2D tColor; uniform sampler2D tDepth;
-    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash; uniform float gain; uniform vec3 persp; uniform sampler2D teintes;
+    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash; uniform float gain; uniform vec3 blanc, gens; uniform vec3 persp; uniform sampler2D teintes;
     varying vec2 vUv;
     float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
     float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -129,7 +129,9 @@ const postMat = new THREE.ShaderMaterial({
       vec4 raw = texture2D(tColor, uv); vec3 c = pow(raw.rgb, vec3(1.0 / 2.2));
       // l'alpha porte le camp de l'unité : 0.2 joueur, 0.4 adversaire, 0.6 neutre, 1 décor
       bool isU = raw.a < 0.8; float side = 1.0;
-      if (isU) c = c * gain + 0.02; else {
+      if (!isU && raw.a < 0.95) c *= gens; // 0.9 : les gens du camp. L'ombre du jour et la lune sont bleues : sans correction, une peau tombe sur un gris de la palette
+      if (isU) c = c * blanc * gain + 0.02;
+      else {
         side = min(min(texture2D(tColor, uv + vec2(px.x, 0.0)).a, texture2D(tColor, uv - vec2(px.x, 0.0)).a), min(texture2D(tColor, uv + vec2(0.0, px.y)).a, texture2D(tColor, uv - vec2(0.0, px.y)).a));
         side = min(side, min(min(texture2D(tColor, uv + px).a, texture2D(tColor, uv - px).a), min(texture2D(tColor, uv + vec2(px.x, -px.y)).a, texture2D(tColor, uv + vec2(-px.x, px.y)).a)));
         if (side < 0.8) { gl_FragColor = vec4(side < 0.3 ? vec3(0.36, 0.86, 1.0) : side < 0.5 ? vec3(1.0, 0.27, 0.2) : vec3(1.0, 0.85, 0.35), 1.0); return; }

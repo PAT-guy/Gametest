@@ -3,7 +3,7 @@
 // Les habitants ne meurent pas : au pire, ils tombent et s'en plaignent.
 const AMIS = {
   aucun: { nom: 'Partir seul', desc: 'Personne. Le silence, la forêt, et la radio qui ne s\'arrête jamais.' },
-  guylain: { nom: 'Guylain', desc: 'Reconnaît chaque espèce en la voyant, et ne sait pas le faire en silence.' },
+  guylain: { nom: 'Guylain', desc: 'Piste ton gibier, nomme les espèces et leur point faible à voix basse, porte une bête entière à ta place, et tire en l\'air quand une bête te charge (toutes les 90 secondes). Regarde-le et parle-lui : il te dit où aller.' },
   damien: { nom: 'Damien', desc: 'Son marc de café couvre une partie de ton odeur tant qu\'il est près de toi.' },
   jonah: { nom: 'Jonah', desc: 'Une fois par sortie, jette son déjeuner aux bêtes qui t\'attaquent.' },
   paulin: { nom: 'Paulin', desc: 'Une fois par sortie, fait fuir les petits prédateurs avec son sabre.' },
@@ -13,9 +13,10 @@ REG0.ami = 'guylain'; if (!AMIS[REG.ami]) REG.ami = 'guylain';
 
 // ---- Parole : une bulle si la personne est visible, la radio sinon ----
 function dit(k, txt, t = 3.6) {
-  const g = CH.gens.find(g => g.k === k); if (g && Math.hypot(g.x - CH.h.x, g.z - CH.h.z) < 26 && !CH.carte) { const p = toScreen(g.x, g.m.position.y + 3, g.z); if (!p.hors && p.x > 30 && p.x < ov.width - 30) { CH.bulles = CH.bulles.filter(b => b.g !== g); CH.bulles.push({ g, txt, t, t0: t }); parole(k, txt); return; } }
-  parle(k, txt, t + 1);
+  const g = CH.gens.find(g => g.k === k); if (g && Math.hypot(g.x - CH.h.x, g.z - CH.h.z) < (CH.ami && CH.ami.g === g ? 26 : 16) && !CH.carte) { const p = toScreen(g.x, g.m.position.y + 3, g.z); if (!p.hors && p.x > 30 && p.x < ov.width - 30) { CH.bulles = CH.bulles.filter(b => b.g !== g); t = clamp(1.8 + txt.length / 18, 2.4, 6); CH.bulles.push({ g, txt, t, t0: t }); parole(k, txt); return; } }
+  if (DIT_SCENE) return; const ami = CH.ami && CH.ami.g === g; if (!ami && niveauInfos() < 2) return; parle(k, txt, Math.min(6, t + 1)); // un voisin hors de vue ne remplit pas l'écran
 }
+let DIT_SCENE = false;
 function dessineBulles() {
   for (const b of CH.bulles) {
     const p = toScreen(b.g.x, b.g.m.position.y + (PERSOS[b.g.k].haut ? 3.2 : 2.9), b.g.z); if (p.hors) continue; const L = []; let l = ''; for (const m of b.txt.split(' ')) { if ((l + ' ' + m).length > 30) { L.push(l); l = m; } else l = l ? l + ' ' + m : m; } L.push(l);
@@ -122,7 +123,7 @@ const VISITES = [
 ];
 SND.tole = (t, v) => { noise(t, 0.12, v * 0.6, 'bandpass', 900, 300); tone(t, 0.35, v * 0.3, 'square', 210, 120); tone(t + 0.1, 0.5, v * 0.12, 'sawtooth', 440, 430); };
 SND.atchoum = (t, v) => { noise(t, 0.1, v * 0.2, 'highpass', 900); noise(t + 0.18, 0.2, v * 0.6, 'bandpass', 1400, 500); };
-function scene2(L, t0 = 0) { L.forEach(([k, txt], i) => later(t0 + i * 3.1, () => { if (CH && CH.h.alive && !CH.pause) dit(k, txt, 3.4); })); CH.parleT = time + t0 + L.length * 3.1 + 3; }
+function scene2(L, t0 = 0) { L.forEach(([k, txt], i) => later(t0 + i * 3.1, () => { if (CH && CH.h.alive && !CH.pause) { DIT_SCENE = true; try { dit(k, txt, 3.4); } finally { DIT_SCENE = false; } } })); CH.parleT = time + t0 + L.length * 3.1 + 3; }
 function lanceVisite(i) {
   const R = recit(), V = VISITES[i === undefined ? R.vis % VISITES.length : i], g = CH.gens.find(g => g.k === V.qui); if (!g || V.qui === REG.ami && CH.ami && CH.ami.parti) return false; const but = V.belier || V.objet === 'gigot' ? CH.auto && !CH.auto.loin && CH.auto : g; if (!but) return false;
   const p = placeLibre(i => { const a = rnd(6.28), d = 24 + rnd(6); return [but.x + Math.cos(a) * d, but.z + Math.sin(a) * d]; }, 0.8, 200); if (!p) return false; if (i === undefined) R.vis++;
@@ -147,27 +148,53 @@ function chute() { const A = CH.ami; A.sol = 9; A.chutes = (A.chutes || 0) + 1; 
 function stepAmi(dt) {
   const A = CH.ami; if (!A) return; const h = CH.h, g = A.g, m = g.m; A.t = (A.t || 0) - dt;
   if (!A.parti) { if (Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z) < 9) return; A.parti = true; }
-  if (Math.hypot(g.x - h.x, g.z - h.z) > 38) { const p = placeLibre(i => { const a = rnd(6.28), d = 4 + i * 0.05; return [h.x + Math.cos(a) * d, h.z + Math.sin(a) * d]; }, 0.4, 100); if (p) { g.x = p[0]; g.z = p[1]; } }
+  if (Math.hypot(g.x - h.x, g.z - h.z) > 38) { const p = placeLibre(i => { const a = CH.yaw + Math.PI + rnd(-0.7, 0.7) * (1 + i * 0.03), d = 5 + i * 0.05; return [h.x + Math.sin(a) * d, h.z + Math.cos(a) * d]; }, 0.4, 100); if (p) { g.x = p[0]; g.z = p[1]; } }
   let v = 0; if (A.sol > 0) A.sol -= dt; else {
-    // Il suit tes pas, pas ton regard : quand tu t'arrêtes ou que tu viens vers lui, il reste où il est.
-    const mx = h.x - (A.hx ?? h.x), mz = h.z - (A.hz ?? h.z), pas = Math.hypot(mx, mz) / Math.max(dt, 1e-3); A.hx = h.x; A.hz = h.z;
-    if (pas > 0.4) { A.cap = A.cap === undefined ? Math.atan2(mx, mz) : A.cap + angle(Math.atan2(mx, mz) - A.cap) * Math.min(1, dt * 2.5); A.arret = 0; } else A.arret = (A.arret || 0) + dt;
-    const cap = A.cap ?? CH.yaw, fx = Math.sin(cap), fz = Math.cos(cap), dh = Math.hypot(g.x - h.x, g.z - h.z), vers = pas > 0.4 && (mx * (g.x - h.x) + mz * (g.z - h.z)) / (Math.hypot(mx, mz) * dh + 1e-3) > 0.7;
-    let tx = h.x + fx * 1.2 - fz * 1.9, tz = h.z + fz * 1.2 + fx * 1.9, dx = tx - g.x, dz = tz - g.z, d = Math.hypot(dx, dz);
-    A.va = !(vers && dh < 6) && (dh > 7 || A.arret < 0.5 && d > (A.va ? 0.6 : 2));
-    if (A.va) { v = clamp(d * 1.6, 1.5, 7); let nx = g.x + dx / d * v * dt, nz = g.z + dz / d * v * dt; if (Math.hypot(nx - h.x, nz - h.z) < 1.3) { nx = g.x; nz = g.z; v = 0; } for (const t of trees) { const ex = nx - t.x, ez = nz - t.z, e = Math.hypot(ex, ez); if (e < 0.8 && e > 0.01) { nx = t.x + ex / e * 0.8; nz = t.z + ez / e * 0.8; } } g.x = nx; g.z = nz; m.rotation.y += angle(Math.atan2(dx, dz) - m.rotation.y) * Math.min(1, dt * 9); }
+    // Il marche derrière ton épaule et ne reste jamais dans ta ligne de vue quand tu avances ou que tu vises. Arrêté, tu peux te tourner vers lui.
+    const mx = h.x - (A.hx ?? h.x), mz = h.z - (A.hz ?? h.z), bouge = Math.hypot(mx, mz) / Math.max(dt, 1e-3) > 0.4, dos = CH.vue === 3, recul = dos ? 4.6 : 0; A.hx = h.x; A.hz = h.z; A.arret = bouge ? 0 : (A.arret || 0) + dt;
+    const fx = Math.sin(CH.yaw), fz = Math.cos(CH.yaw), rx = g.x - h.x, rz = g.z - h.z, dh = Math.hypot(rx, rz), av = rx * fx + rz * fz, cote = rz * fx - rx * fz; if (Math.abs(cote) > 0.8 || !A.cote) A.cote = cote < 0 ? -1 : 1;
+    const ecart = Math.abs(Math.atan2(cote, av)); A.coin = !bouge && av > 0 && dh < 12 && ecart > 0.35 ? (A.coin || 0) + dt : 0; // dans un coin de l'écran sans que tu le regardes : il repasse derrière
+    const gene = A.coin > 1.5 || (bouge || CH.vise) && av + recul > 0 && av < 16 && Math.abs(cote) < (av + recul) * 0.8 + 0.9 || (bouge || CH.vise) && av > -1 && dh < 5, der = dos ? 6.2 : 3, lat = dos ? 1.7 : 0.5, tx = h.x - fx * der - fz * lat * A.cote, tz = h.z - fz * der + fx * lat * A.cote, d = Math.hypot(tx - g.x, tz - g.z);
+    A.va = gene || dh > der + 4.5 || A.arret < 1 && d > (A.va ? 0.35 : 1.2);
+    if (A.va) {
+      v = clamp((d + (bouge ? 1.6 : 0)) * 1.6, gene ? 4.5 : 1.5, 7.5); let nx, nz;
+      if (gene) { const a = Math.atan2(cote, av) + A.cote * v * dt / Math.max(dh, 1.6), q = Math.max(1.6, dh + clamp(3.2 - dh, -1, 1) * dt * 4); nx = h.x + q * (Math.cos(a) * fx - Math.sin(a) * fz); nz = h.z + q * (Math.cos(a) * fz + Math.sin(a) * fx); } // il s'écarte en arc de cercle, sans te couper la route
+      else { const q = Math.min(1, v * dt / Math.max(d, 0.01)); nx = g.x + (tx - g.x) * q; nz = g.z + (tz - g.z) * q; const ex = nx - h.x, ez = nz - h.z, e = Math.hypot(ex, ez); if (e < 2.6 && e > 0.01) { nx = h.x + ex / e * 2.6; nz = h.z + ez / e * 2.6; } }
+      for (const t of trees) { const ex = nx - t.x, ez = nz - t.z, e = Math.hypot(ex, ez); if (e < 0.8 && e > 0.01) { nx = t.x + ex / e * 0.8; nz = t.z + ez / e * 0.8; } }
+      if (Math.hypot(nx - g.x, nz - g.z) > 1e-4) m.rotation.y += angle(Math.atan2(nx - g.x, nz - g.z) - m.rotation.y) * Math.min(1, dt * 9); g.x = nx; g.z = nz;
+    }
     else m.rotation.y += angle(Math.atan2(h.x - g.x, h.z - g.z) - m.rotation.y) * Math.min(1, dt * 4); // il te fait face
     for (const u of units) if (u.b && u.alive && !u.capt && (u.b.st === 'charge' || u.b.st === 'attaque' && u.b.cible === h) && Math.hypot(u.x - g.x, u.z - g.z) < u.def.radius + 1) { u.stunT = Math.max(u.stunT, 0.9); u.cool = Math.max(u.cool, 1.2); chute(); break; }
   }
-  A.ph = (A.ph || 0) + v * dt * 2.4; m.userData.legs.forEach((l, i) => { l.rotation.x = v > 0.3 ? Math.sin(A.ph + i * 3.14) * 0.6 : l.rotation.x * 0.8; }); m.userData.knees.forEach((l, i) => { l.rotation.x = v > 0.3 ? Math.max(0, -Math.cos(A.ph + i * 3.14)) * 0.85 : l.rotation.x * 0.8; });
-  const au = A.sol > 0; m.rotation.x = lerp(m.rotation.x, au ? -1.45 : 0, Math.min(1, dt * 8)); m.scale.y = lerp(m.scale.y, CH.bas && !au ? 0.74 : 1, Math.min(1, dt * 8)); m.position.set(g.x, Math.max(floorY(g.x, g.z), WATER_Y - 1.2) + (au ? 0.3 : 0), g.z); if (au) return;
+  const au = A.sol > 0; m.rotation.x = lerp(m.rotation.x, au ? -1.45 : 0, Math.min(1, dt * 8)); m.position.set(g.x, Math.max(floorY(g.x, g.z), WATER_Y - 1.2) + (au ? 0.3 : 0), g.z); A.vit = animHumain(m.userData, A.an || (A.an = {}), dt, { x: g.x, z: g.z, rot: m.rotation.y, bas: CH.bas && !au }); if (A.vit > 0.3) m.rotation.z = 0; if (au) return;
   if (A.t > 0) return; A.t = 0.4; const proche = units.filter(u => u.b && u.alive && !u.capt && u.b.troupe !== 'visite' && hyp(u, h) < 48);
-  if (g.k === 'guylain') { const u = proche.find(u => !A.vus.has(u.type) && VUE[u.type] && Math.abs(angle(Math.atan2(u.x - h.x, u.z - h.z) - CH.yaw)) < 0.6 && voit(u, h)); if (u && time > CH.parleT) { A.vus.add(u.type); snd('bwarh'); dit('guylain', VUE[u.type], 4.6); bruit(g.x, g.z, 16); CH.parleT = time + 8; } }
+  if (g.k === 'guylain') guideGuylain(A, proche);
   if (g.k === 'damien') CH.marcAmi = Math.hypot(g.x - h.x, g.z - h.z) < 12;
   if (g.k === 'lucas' && time > (A.sif || 0)) { const u = proche.filter(u => u.b.al > 0.4 && u.b.al < 1).sort((a, b) => b.b.al - a.b.al)[0]; if (u) { A.sif = time + 14; const a = angle(Math.atan2(u.x - h.x, u.z - h.z) - CH.yaw); dit('lucas', '... ' + (Math.abs(a) < 0.6 ? 'Devant.' : Math.abs(a) > 2.4 ? 'Derrière.' : a > 0 ? 'À gauche.' : 'À droite.') + ' ' + u.def.label + '.', 2.6); } }
   const L = proche.filter(u => u.b.cible === h && u.b.st === 'attaque' && hyp(u, h) < 13);
   if (g.k === 'jonah' && !A.fait && L.length) { A.fait = true; const x = (g.x + L[0].x) / 2, z = (g.z + L[0].z) / 2; for (const u of L) { u.b.cible = null; u.b.al = 0.3; u.b.gx = x; u.b.gz = z; u.b.mord = 0; etat(u, 'mange', 10); u.b.sensT = 6; } const o = { k: 'appat', x, z, t: 9, vie: 12, m: objetMesh('appat') }; o.m.position.set(x, floorY(x, z), z); scene.add(o.m); campObj.push(o.m); CH.objets.push(o); dit('jonah', 'TIENS ! Mon déjeuner ! Ragoût de la veille, bon courage à vous !', 4); CH.parleT = time + 8; }
   if (g.k === 'paulin' && !A.fait && L.some(u => u.def.radius < 1.2)) { A.fait = true; for (const u of L) if (u.def.radius < 1.2) { u.b.men = h; u.b.cible = null; u.b.gT = 0; u.b.mord = 0; etat(u, 'fuite', 7); } dit('paulin', 'VROUM ! VROUM ! ... Ils partent. ILS PARTENT ! Vous avez vu ça ?', 4); CH.parleT = time + 8; }
+}
+
+// ---- Guylain au travail : il piste, chuchote, porte et couvre ----
+const cibleDe = () => { const C = CH.C.cible, L = CH.rempli ? [] : units.filter(u => u.b && u.alive && !u.capt && !u.juv && u.b.troupe !== 'visite' && (!C || C[u.type] && (CH.fait[u.type] || 0) < C[u.type]) && (!CH.C.trophee || candidat(u))); return L.length ? L.reduce((a, u) => hyp(u, CH.h) < hyp(a, CH.h) ? u : a) : null; };
+const cote4 = (x, z) => { const a = angle(Math.atan2(x - CH.h.x, z - CH.h.z) - CH.yaw); return Math.abs(a) < 0.6 ? 'devant toi' : Math.abs(a) > 2.4 ? 'derrière toi' : a > 0 ? 'à ta gauche' : 'à ta droite'; };
+function conseilGuylain() { // où est la bête, à quelle distance, et d'où vient le vent ; la boussole garde l'endroit trente secondes
+  const u = cibleDe(), h = CH.h; if (!u) { if (!CH.rempli) return ''; return 'On a ce qu\'il faut. Le camp est ' + cote4(CH.camp.x, CH.camp.z) + '.'; }
+  const d = hyp(u, h), w = Math.hypot(wind.x, wind.z) * d || 1, k = (wind.x * (u.x - h.x) + wind.z * (u.z - h.z)) / w; CH.indice = { x: u.x, z: u.z, r: 6 }; CH.indT = 30;
+  return u.def.label + ' ' + cote4(u.x, u.z) + ', ' + (d < 15 ? 'tout près' : 'à ' + Math.round(d / 10) * 10 + ' mètres') + '. ' + (k > 0.5 ? 'Ton odeur part droit sur lui, contourne.' : k < -0.5 ? 'Le vent est pour toi, vas-y.' : 'Vent de côté, reste bas.');
+}
+function guideGuylain(A, proche) {
+  const h = CH.h, g = A.g, pres = Math.hypot(g.x - h.x, g.z - h.z) < 9, L = proche.filter(u => (u.b.st === 'attaque' && u.b.cible === h || u.b.st === 'charge') && hyp(u, h) < 14);
+  if (L.length && pres && time > (A.tir || 0)) { // un coup en l'air : les petits détalent, les gros hésitent
+    A.tir = time + 90; snd('lourd', g.x, g.z, 0.9); for (const u of L) if (u.def.radius < 1.2) { u.b.men = h; u.b.cible = null; u.b.gT = 0; u.b.mord = 0; etat(u, 'fuite', 6); } else { u.stunT = Math.max(u.stunT, 1.8); u.cool = Math.max(u.cool, 1.8); }
+    dit('guylain', pick(['BWARHH ! Dégage, toi ! ... Recule, je te couvre !', 'J\'ai tiré en l\'air ! Bouge, je recharge !', 'Pas lui ! Il me doit une bouteille !']), 3); CH.parleT = time + 6; return;
+  }
+  if (CH.porte && !A.porte && pres) { A.porte = true; CH.porte = false; dit('guylain', 'Donne, je la porte. Garde les mains libres.', 3.4); CH.parleT = time + 5; return; }
+  if (time < CH.parleT || CH.menace >= 2) return;
+  const u = proche.find(u => !A.vus.has(u.type) && VUE[u.type] && Math.abs(angle(Math.atan2(u.x - h.x, u.z - h.z) - CH.yaw)) < 0.6 && voit(u, h));
+  if (u) { const t = u.type; A.vus.add(t); dit('guylain', VUE[t], 4.6); CH.parleT = time + 13; if (POINT_FAIBLE[t]) later(5.2, () => { if (CH && CH.ami === A && h.alive && CH.menace < 2 && !CH.pause) dit('guylain', 'Où viser : ' + POINT_FAIBLE[t][0].toLowerCase() + POINT_FAIBLE[t].slice(1), 4.6); }); return; }
+  if (time > (A.piste ?? (A.piste = time + 6)) && CH.menace < 0.5) { A.piste = time + 80; const c = cibleDe(); if (c && hyp(c, h) > 25) { dit('guylain', conseilGuylain(), 4.2); CH.parleT = time + 8; } }
 }
 
 // ---- Chef d'orchestre ----
@@ -184,7 +211,7 @@ function stepHumour(dt) {
   if (CH.auto && CH.auto.choc > 0) { CH.auto.choc -= dt; CH.auto.m.rotation.z = CH.auto.choc > 0 ? Math.sin(CH.auto.choc * 30) * 0.07 * CH.auto.choc : 0; } if (!h.alive) return; stepAmi(dt); stepVisite(dt);
   const dc = Math.hypot(h.x - CH.camp.x, h.z - CH.camp.z);
   if (!CH.vis && dc < 38 && CH.menace < 1 && MAP > 60 && !CH.visF && (CH.visT -= dt) <= 0) { if (lanceVisite()) CH.visF = true; else { CH.visT = 6; recit().vis++; } }
-  if (dc < 15 && !CH.vis && CH.menace < 1 && time > CH.parleT && (CH.sayT -= dt) <= 0) { CH.sayT = 16; const R = recit(); for (let i = 0; i < SAYNETES.length; i++) { const S = SAYNETES[R.say++ % SAYNETES.length]; if (S.every(([k]) => CH.gens.some(g => g.k === k && Math.hypot(g.x - CH.camp.x, g.z - CH.camp.z) < 20))) { scene2(S); break; } } }
+  if (dc < 15 && !CH.vis && CH.menace < 1 && time > CH.parleT && (CH.sayT -= dt) <= 0) { CH.sayT = 75; const R = recit(); for (let i = 0; i < SAYNETES.length; i++) { const S = SAYNETES[R.say++ % SAYNETES.length]; if (S.every(([k]) => CH.gens.some(g => g.k === k && Math.hypot(g.x - CH.camp.x, g.z - CH.camp.z) < 20))) { scene2(S); break; } } }
   // ce qui vient de se passer
   if (CH.tirs !== CH.tir0) { CH.tir0 = CH.tirs; CH.rates = CH.touches !== CH.tou0 ? 0 : CH.rates + 1; CH.tou0 = CH.touches; CH.imm = 0; if (CH.rates >= 3) { CH.rates = 0; reagis('rate'); } }
   if (CH.journal.length !== CH.j0) { CH.j0 = CH.journal.length; const j = CH.journal[CH.j0 - 1]; if (j) reagis(j.capt ? 'dort' : j.type === 'compy' ? 'compy' : j.tete ? 'tete' : j.dist > 55 ? 'loin' : 'prise', true); }

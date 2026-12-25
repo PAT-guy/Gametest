@@ -84,7 +84,7 @@ const _ecj = new THREE.Color(), _ecn = new THREE.Color(), mele = (a, b, k, out =
 function stepCiel() {
   const h = heure(), n = h < 12 ? 1 - smooth(4.8, 6.8, h) : smooth(19, 21.2, h), or = Math.max(0, 1 - Math.abs(h - (h < 12 ? 6.2 : 19.4)) / 1.7); CH.nuit = n; WX.stealth = lerp(1, 0.6, n); WX.hear = lerp(1, 1.1, n); if (SIM) return;
   const J = CIEL.clair, N = CIEL.nuit, haut = mele(J.haut, N.haut, n), bas = mele(J.bas, N.bas, n).lerp(_ecj.setHex(0xe8743b), or * 0.75), brume = mele(J.brume, N.brume, n).lerp(_ecj.setHex(0xb8814e), or * 0.6);
-  sun.intensity = lerp(2.4, 1.7, n); mele(0xfff0d0, 0x8fb0ff, n, sun.color).lerp(_ecj.setHex(0xe8743b), or * 0.45); hemi.intensity = lerp(1.1, 1.75, n); mele(0xcfe4ff, 0x7f9fe8, n, hemi.color); postMat.uniforms.gain.value = lerp(1.12, 1.9, n);
+  sun.intensity = lerp(2.4, 1.7, n); mele(0xfff0d0, 0x8fb0ff, n, sun.color).lerp(_ecj.setHex(0xe8743b), or * 0.45); hemi.intensity = lerp(1.1, 1.75, n); mele(0xcfe4ff, 0x7f9fe8, n, hemi.color); postMat.uniforms.gain.value = lerp(1.12, 1.9, n); blancNuit(n);
   if (scene.fog) { scene.fog.color.copy(brume); scene.fog.near = lerp(J.n, N.n, n); scene.fog.far = lerp(J.f, N.f, n); } scene.background.copy(brume);
   for (const o of decorLoin) { if (o.userData.dome) { const p = o.geometry.attributes.position, c = o.geometry.attributes.color; for (let i = 0; i < p.count; i++) { _ecj.copy(bas).lerp(haut, smooth(0.02, 0.55, p.getY(i) / 280)); c.setXYZ(i, _ecj.r, _ecj.g, _ecj.b); } c.needsUpdate = true; } if (o.userData.astre === 'nuit') o.visible = n > 0.55; if (o.userData.astre === 'jour') { o.visible = n < 0.8; mele(0xffffff, 0x4a5a78, n, o.material.color).lerp(_ecj.setHex(0xe0a042), or * 0.5); } }
 }

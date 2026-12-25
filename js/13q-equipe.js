@@ -70,7 +70,7 @@ function meshCourrier(k) {
   const g = new THREE.Group(), L = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true }), pose = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, L(c)); m.position.set(x, y, z); g.add(m); return m; };
   for (const z of [-0.75, 0.75]) pose(new THREE.TorusGeometry(0.34, 0.1, 5, 10), 0x23262f, 0, 0.42, z).rotation.y = Math.PI / 2;
   pose(Box(0.3, 0.32, 0.9), 0x8e2c25, 0, 0.78, 0); pose(Box(0.32, 0.12, 0.6), 0x23262f, 0, 0.98, -0.35); pose(Box(0.8, 0.06, 0.06), 0xc8c8cc, 0, 1.25, 0.55); pose(Box(0.18, 0.18, 0.1), 0xffe08a, 0, 1.05, 0.82); pose(Box(0.55, 0.4, 0.45), 0x6b5a3e, 0, 1.15, -0.85);
-  const h = makeMesh('p_' + k); h.scale.multiplyScalar(0.9); h.position.set(0, 0.42, -0.2); h.userData.mat.userData.tag.value = 1; g.add(h); return g;
+  const h = makeMesh('p_' + k); h.scale.multiplyScalar(0.9); h.position.set(0, -0.08, -0.25); h.userData.legs.forEach((l, i) => { l.rotation.x = -1.2; l.rotation.z = i ? 0.22 : -0.22; }); h.userData.knees.forEach(l => { l.rotation.x = 1.25; }); if (h.userData.tronc) h.userData.tronc.rotation.x = 0.16; (h.userData.bras || []).forEach(b => { b.rotation.x = -0.75; }); h.userData.mat.userData.tag.value = 1; g.add(h); return g;
 }
 function envoie(quoi, u) { // quoi : 'bete' (u), 'sac' ou 'ravito'
   if (!CH || CH.equipe.course || !CH.h.alive) return false;
@@ -97,7 +97,7 @@ function charge(K) {
     parle(k, n ? 'C\'est chargé. Je ramène ça au frais.' : 'Sac vide. Je suis venu pour le paysage, donc.', 4);
   } else if (K.quoi === 'ravito') { remplitArmes(); CH.soins = 2; h.hp = Math.min(h.maxHp, h.hp + 6); parle(k, 'Balles, bandages. Adrien a compté chaque cartouche.', 4); snd('recharge'); }
   else {
-    const u = K.u, E = etatCarcasse(u); for (const p of ['viande', 'peau', 'trophee']) if (!E.c.pris[p]) { E.c.pris[p] = 1; K.charge.push({ type: u.type, part: p, q: E[p], com: PART_COURRIER }); }
+    const u = K.u, E = etatCarcasse(u); if (CH.C.trophee && !CH.rempli && !E.c.pris.trophee && candidat(u) && tetePropre(u)) valideTrophee(u); for (const p of ['viande', 'peau', 'trophee']) if (!E.c.pris[p]) { E.c.pris[p] = 1; K.charge.push({ type: u.type, part: p, q: E[p], com: PART_COURRIER }); }
     u.vide = true; if (u.mesh) u.mesh.visible = false; if (CH.depece && CH.depece.u === u) CH.depece = null;
     parle(k, k === 'guylain' ? 'Dépecée. Proprement, moi.' : '... C\'est dans la caisse. Il y en a sur la selle.', 4);
   }

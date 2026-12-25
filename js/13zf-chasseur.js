@@ -40,9 +40,12 @@ compter = function (u, capt) {
 const _preleve8 = preleve;
 preleve = function (u, part) {
   const ok = _preleve8(u, part); if (!ok || part !== 'trophee' || !CH.C.trophee || CH.rempli || !candidat(u) || !tetePropre(u)) return ok;
-  const n = noteTrophee(u, u.b, false), m = medaille(n)[1], p = { diamant: 700, or: 450, argent: 280, bronze: 150 }[m]; CH.bonus += p; CH.fait[u.type] = 1; CH.rempli = true;
-  say('Trophée ' + (m === 'or' || m === 'argent' ? 'd\'' : 'de ') + m + ', ' + metres(u.type, u.taille || 1) + ', cote ' + n + '. Prime de ' + p + ' points. Rentre au camp.', 6.5); snd('renfort'); return ok;
+  valideTrophee(u); return ok;
 };
+function valideTrophee(u) {
+  const n = noteTrophee(u, u.b, false), m = medaille(n)[1], p = { diamant: 700, or: 450, argent: 280, bronze: 150 }[m]; CH.bonus += p; CH.fait[u.type] = 1; CH.rempli = true;
+  say('Trophée ' + (m === 'or' || m === 'argent' ? 'd\'' : 'de ') + m + ', ' + metres(u.type, u.taille || 1) + ', cote ' + n + '. Prime de ' + p + ' points. Rentre au camp.', 6.5); snd('renfort');
+}
 
 // ---- Bêtes blessées abandonnées ----
 const perdues = () => units.filter(u => u.b && u.alive && !u.capt && !u.juv && u.b.coups && u.hp <= u.maxHp * 0.85);

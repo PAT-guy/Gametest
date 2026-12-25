@@ -342,3 +342,6 @@ body.bouge #chDoigt button { outline: 2px dashed #ffd35c; touch-action: none; }
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) { #page > .tete { display: grid; grid-template-columns: 1.5fr 1fr; gap: 8px; margin-bottom: 4px; } .groupes { margin: 0; } .groupes .pxb { min-height: 40px; font-size: 12px; } #page > .tete .onglets { border: 0; padding: 0; } #page > .tete .onglets .pxb { min-height: 40px; font-size: 12px; padding: 4px 2px; } #ecran.salon:not(.apercu) #page { max-width: 100%; } }
 #page #astuceEcran { position: static; margin-top: 12px; background: none; color: #b9bdd2; }
 @media (max-height: 480px) { #page .portes .scene { height: 58px; } #page .portes .scene img { width: 58px; height: 58px; } .porte small { display: none; } .porte b { font-size: 17px; margin-top: 2px; } #page .portes { margin: 6px 0; } }
+
+#page h1.titre { background: none; text-shadow: none; margin: 0 auto 6px; line-height: 0; } h1.titre img { width: min(100%, 750px); height: auto; image-rendering: pixelated; } @media (max-width: 720px) { h1.titre img { width: min(100%, 500px); } } @media (max-height: 480px) { h1.titre img { width: min(56%, 375px); } }
+.pxb.go .dim, .pxb.go .or { color: #1a1c2c; }

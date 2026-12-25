@@ -37,7 +37,7 @@ const REG0 = { contrat: 'repas', arme: 'fusil', poing: 'pistolet', carte: 'valle
 let LOOK = Object.assign({}, LOOK0, SAVE.chasse.look), REG = Object.assign({}, REG0, SAVE.chasse.reg);
 function heroModel() {
   const id = CH && phase === 'chasse' ? CH.reg.arme : ARMES[REG.arme] ? REG.arme : 'fusil', A = armeDe(id, cfgVue(id));
-  return buildHunter({ femme: LOOK.silhouette === 'f', skin: LOOK.skin, hair: LOOK.hair, long: LOOK.coupe === 'long', face: LOOK.face === 'rien' ? 'rase' : LOOK.face, hatK: LOOK.hatK, hat: LOOK.hat, vest: LOOK.vest, shirt: LOOK.shirt, pants: LOOK.pants, knee: LOOK.baskets ? 0 : 0x23262f, baskets: LOOK.baskets, bande: LOOK.bande, plus: LOOK.plus, habit: LOOK.habit, ample: LOOK.ample, ruban: LOOK.ruban, sleeve: !LOOK.long, big: { fine: 0.88, moyenne: 1, large: 1.18 }[LOOK.carrure] || 1, pack: 'sac', packC: LOOK.sac, strap: id === 'pompe' ? 0xf2c14e : 0, gunLen: A.len, gunW: A.w, gun: A.gun, arme: A, bois: A.look.bois, metal: A.look.metal, lunette: A.lunette, sil: A.sil });
+  return buildHunter({ heros: true, femme: LOOK.silhouette === 'f', skin: LOOK.skin, hair: LOOK.hair, long: LOOK.coupe === 'long', face: LOOK.face === 'rien' ? 'rase' : LOOK.face, hatK: LOOK.hatK, hat: LOOK.hat, vest: LOOK.vest, shirt: LOOK.shirt, pants: LOOK.pants, knee: LOOK.baskets ? 0 : 0x23262f, baskets: LOOK.baskets, bande: LOOK.bande, plus: LOOK.plus, habit: LOOK.habit, ample: LOOK.ample, ruban: LOOK.ruban, sleeve: !LOOK.long, big: { fine: 0.88, moyenne: 1, large: 1.18 }[LOOK.carrure] || 1, pack: 'sac', packC: LOOK.sac, strap: id === 'pompe' ? 0xf2c14e : 0, gunLen: A.len, gunW: A.w, gun: A.gun, arme: A, bois: A.look.bois, metal: A.look.metal, lunette: A.lunette, sil: A.sil });
 }
 DEFS.chasseur = { key: 'chasseur', team: 'hunters', label: 'Chasseur', cost: 0, desc: '', build: heroModel, hp: 14, speed: 4, range: 0, damage: 0, cooldown: 99, radius: 0.45, passive: true };
 function heroMesh() { delete protos.chasseur; return makeMesh('chasseur'); }
@@ -88,7 +88,7 @@ function lanceChasse(reg) {
   if (!SIM) poseCamp();
   placeRepere();
   delete protos.chasseur; const s = CH.solides ? lieuCamp(0, 5.2) : placeLibre(i => [c[0] + rnd(-1, 1) * (3 + i * 0.03), c[1] - 4 - rnd(2)], 0.7) || [c[0], c[1] - 4];
-  const h = CH.h = addUnit('chasseur', s[0], s[1], 'player'); if (h.mesh) h.mesh.userData.mat.userData.tag.value = 1; h.rot = CH.yaw = CH.solides ? angleCamp(Math.PI) : Math.atan2(-c[0] * 0.5 - s[0] * 0.5, -s[1]);
+  const h = CH.h = addUnit('chasseur', s[0], s[1], 'player'); if (h.mesh) h.mesh.userData.mat.userData.tag.value = 0.9; h.rot = CH.yaw = CH.solides ? angleCamp(Math.PI) : Math.atan2(-c[0] * 0.5 - s[0] * 0.5, -s[1]);
   for (const [t, n] of Object.entries(C.cible || {})) { const N = n + (C.faune[t] || 0); if (C.seuls) for (let i = 0; i < N; i++) ajouteTroupe(t, 1); else if (N > 5) { ajouteTroupe(t, N >> 1); ajouteTroupe(t, N - (N >> 1)); } else ajouteTroupe(t, N); }
   for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n);
   if (MAP > 60) for (const [t, n] of Object.entries(C.faune)) if (!C.cible || !C.cible[t]) ajouteTroupe(t, n); // territoire plus grand, faune doublée
@@ -105,7 +105,8 @@ function bouge(h, dx, dz) {
   if (pente(h.x, h.z, nx, nz)) { if (Math.abs(dx) > 1e-4 && !pente(h.x, h.z, nx, h.z)) nz = h.z; else if (Math.abs(dz) > 1e-4 && !pente(h.x, h.z, h.x, nz)) nx = h.x; else return; }
   const push = (x, z, r) => { const ex = nx - x, ez = nz - z, d = Math.hypot(ex, ez); if (d < r && d > 0.001) { nx = x + ex / d * r; nz = z + ez / d * r; } };
   for (const t of trees) push(t.x, t.z, 0.85); for (const t of rocks) push(t.x, t.z, t.r * 0.85 + 0.4); if (CH.solides) for (const q of CH.solides) push(q.x, q.z, q.r); else push(CH.camp.x, CH.camp.z, 2.3); if (CH.auto) push(CH.auto.x, CH.auto.z, 2.1); for (const l of CH.lieux) if (l.k === 'cache' || l.k === 'cairn') push(l.x, l.z, 1.15);
-  for (const u of units) if (u !== h && u.alive && !u.capt && !u.def.fly) push(u.x, u.z, u.def.radius * 0.8 + 0.4);
+  if (CH.gens) for (const g of CH.gens) if (!g.absent && !(CH.ami && CH.ami.g === g && CH.ami.parti)) push(g.x, g.z, 0.62); // on ne traverse pas les gens ; ton compagnon, lui, s'écarte
+  for (const u of units) if (u !== h && u.alive && !u.capt && !u.def.fly) { push(u.x, u.z, u.def.radius * 0.8 + 0.4); const a = !u.capt && u.ud && u.ud.anat; if (a && a.bl > 2) { const s = Math.sin(u.rot), c = Math.cos(u.rot), l = a.bl * 0.42, r = a.bw * 0.75 + 0.35; push(u.x + s * l, u.z + c * l, r); push(u.x - s * l, u.z - c * l, r); } } // le corps entier d'une grande bête, pas seulement son centre
   h.x = clamp(nx, -MAP + 3.5, MAP - 3.5); h.z = clamp(nz, -MAP + 3.5, MAP - 3.5);
 }
 function stepHero(dt, I) {
@@ -121,7 +122,7 @@ function stepHero(dt, I) {
   CH.v = Math.hypot(h.x - x0, h.z - z0) / Math.max(dt, 1e-4); h.speedNow = Math.min(CH.v, 6.5); h.rot = CH.yaw;
   if (CH.v > 0.5) { CH.pasD = (CH.pasD || 0) + CH.v * dt; if (CH.pasD > (CH.court ? 2.3 : 1.7)) { CH.pasD = 0; pasHeros(); } }
   h.flash -= 0; h.stunT = 0; const y = h.y; pose(h, dt); h.y = Math.max(floorY(h.x, h.z), WATER_Y - 1.25); if (Math.abs(h.y - y) < 2) h.y = lerp(y, h.y, Math.min(1, dt * 16));
-  if (h.mesh) { h.mesh.position.y = h.y; h.mesh.scale.y = lerp(h.mesh.scale.y, CH.bas ? 0.72 : 1, Math.min(1, dt * 10)); h.mesh.rotation.x = 0; }
+  if (h.mesh) { h.mesh.position.y = h.y; h.mesh.rotation.x = 0; }
   if (fire[nav(h.x, h.z)] > 0) { h.burnT = (h.burnT || 0) - dt; if (h.burnT <= 0) { h.burnT = 0.7; hurt(h, 1, null); } }
 }
 function esquive(I) {
@@ -372,7 +373,7 @@ function stepChasse(dt, I) {
 // Au camp : le plein se fait tout seul si rien ne te poursuit. On rentre quand le contrat est rempli.
 const peutRentrer = () => CH.auCamp && (CH.rempli || (!CH.C.cible && !CH.C.lieux && CH.journal.length > 0));
 const presHabitant = () => CH.voisin && !(CH.ami && CH.ami.g === CH.voisin); // parler passe avant « terminer la chasse »
-const agirCamp = () => CH.carte && motoPrete() ? (appelMoto(), null) : CH.pres ? (agirLieu(CH.pres), null) : CH.carc ? (examine(CH.carc), null) : peutRentrer() && !presHabitant() ? finChasse(true) : CH.voisin ? (parleVoisin(), null) : CH.auMoteur ? (rouler(), null) : null;
+const agirCamp = () => CH.carte && motoPrete() ? (appelMoto(), null) : CH.pres ? (agirLieu(CH.pres), null) : CH.carc ? (examine(CH.carc), null) : peutRentrer() && !presHabitant() ? finChasse(true) : CH.voisin ? (aborde(), null) : CH.auMoteur ? (rouler(), null) : null;
 function pleinCamp() {
   const h = CH.h; if (CH.menace >= 2 || time < (CH.pleinT || 0) || (CH.res + CH.mag >= CH.A.res + CH.A.mag && CH.soins >= 2 && CH.pieges >= nPieges() && CH.appats >= nAppats() && h.hp >= h.maxHp)) return;
   CH.pleinT = time + 6; remplitArmes(); CH.soins = 2; CH.pieges = nPieges(); CH.appats = nAppats(); h.hp = h.maxHp; snd('recharge'); say('Le camp te remet à neuf : munitions, bandages, pièges, appâts et repos.');

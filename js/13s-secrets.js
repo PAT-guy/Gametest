@@ -68,7 +68,7 @@ function initSecrets() {
   if (MAP < 60) return;
   for (let i = 0; i < 8; i++) { const l = placeSecret(i < 4 ? 'foin' : 'pierre', 14); if (l) CH.tas.push(l); }
   for (const k in SECRETS) { if (k !== 'larry' && !(CH.reg.secrets || Math.random() < 0.6)) continue; const l = placeSecret(k, 30); if (!l) continue; const S = { k, l, x0: l.x, z0: l.z, t: 0, cri: 0 }; CH.secrets.push(S);
-    if (k !== 'larry') { const m = makeMesh('p_' + k); m.userData.mat.userData.tag.value = 1; m.position.set(l.x, floorY(l.x, l.z), l.z); scene.add(m); campObj.push(m); S.m = m; } }
+    if (k !== 'larry') { const m = makeMesh('p_' + k); m.userData.mat.userData.tag.value = 0.9; m.position.set(l.x, floorY(l.x, l.z), l.z); scene.add(m); campObj.push(m); S.m = m; } }
 }
 function peurDeLucas(x, z) { // Lucas qui passe, à moto ou à pied : Larry détale
   const K = CH.equipe && CH.equipe.course; if (K && K.k === 'lucas' && Math.hypot(K.x - x, K.z - z) < 22) return K;
