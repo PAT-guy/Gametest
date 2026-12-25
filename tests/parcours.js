@@ -330,7 +330,8 @@ const P = {
     const q = await p.evaluate(() => { const o = []; CH.pause = false; const b = document.querySelector('#chDoigt .d-feu'), ev = (t, x) => (t === 'pointermove' ? window : b).dispatchEvent(new PointerEvent(t, { pointerId: 9, pointerType: 'touch', clientX: x, clientY: 200, bubbles: true }));
       const y = CH.yaw, n = CH.tirs; ev('pointerdown', 500); stepChasse(0.05, { x: 0, y: 0 }); ev('pointermove', 440); if (CH.yaw === y) o.push('le regard ne suit pas le doigt'); ev('pointerup', 440); if (gachette) o.push('gâchette coincée');
       $('chDoigt').querySelector('[data-c=plus]').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, bubbles: true })); if (!$('chPlus').offsetParent && getComputedStyle($('chPlus')).display === 'none') o.push('menu Plus');
-      for (const k of ['bas', 'moyen', 'haut']) { OPT.qual = k; appliqueQualite(); if (sun.castShadow !== (k !== 'bas')) o.push('qualité ' + k); } OPT.qual = 'auto'; appliqueQualite(); return o; });
+      for (const k of ['bas', 'moyen', 'haut']) { OPT.qual = k; appliqueQualite(); if (sun.castShadow !== (k !== 'bas')) o.push('qualité ' + k); } OPT.qual = 'auto'; appliqueQualite();
+      const vu = i => getComputedStyle($(i)).display !== 'none'; for (const n of [1, 2, 0]) { changeEcran(); drawChasse(0.05); if (niveauEcran() !== n || vu('chBut') !== (n === 0) || !vu('chArme') || document.body.classList.contains('minimal') !== (n === 2)) o.push('écran ' + n); } return o; });
     bad.push(...q); if (bad.length) throw new Error('téléphone : ' + bad.join(' | '));
   },
   async geologie(p, shot) { // coupes exactes, questions, carnet, sol, flore
