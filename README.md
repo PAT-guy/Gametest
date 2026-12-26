@@ -43,4 +43,6 @@ Pour jouer, ouvrir `index.html` dans un navigateur récent. Aucune installation.
 
 Version anglaise : `en/` est fabriqué par `node outils/anglais/traduit.js` à partir du français, de `outils/anglais/dico.json` et de `regles.js`. Ne rien corriger dans `en/`.
 
+Version PC : `outils/pc/fabrique.js` emballe le jeu dans une fenêtre Electron, pour Windows et Linux (le mode d'emploi est en tête du fichier). La sauvegarde est un vrai fichier, `sauvegarde.json`, dans `%APPDATA%\BatailleDeDinosaures` sous Windows et `~/.config/BatailleDeDinosaures` sous Linux : c'est le dossier à indiquer à Steam pour la sauvegarde en ligne. Vérification : `xvfb-run -a node tests/pc.js <dossier linux-x64>`. Les exécutables ne se rangent pas dans le dépôt.
+
 Tests (Node et Playwright) : `node tests/parcours.js ordres` (aussi `modes`, `capacites`, `terrain`, `ruses`, `ecrans`, `editeur`, `campagne`, `veterans`, `tutoriel`, `mobile`, `chasse`, `chasse2`, `vaste`, `pistage`, `sens`, `recit`, `port`, `humour`, `confort`, `impacts`, `armurerie`, `groupes`, `geologie`, `chassemob`), `node tests/robustesse.js`, `node tests/equilibrage.js elim 60`, `node tests/valeur.js 600`, `node tests/embuscade.js 80`, `node tests/ruse_bot.js 80`, `node tests/campagne_auto.js hunters normal 5`.
