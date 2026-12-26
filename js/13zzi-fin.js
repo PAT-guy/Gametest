@@ -21,11 +21,3 @@ pauseChasse = (de => function (v) {
   p.innerHTML = peutTerminer() ? '<p><button class="pxb go" id="chTermine">Terminer la mission</button></p>' : missionFinie() ? `<p class="bon">Mission remplie. Rentre au camp, à ${Math.round(distCamp())} m : la flèche en bas de l'écran le montre.</p>` : `<p class="etatM">${$('chBut').innerHTML}</p>`;
   const but = P.querySelector('p'); if (but) but.after(p); on('chTermine', () => { hideScreen(); CH.pause = false; termineMission(); }); return r;
 })(pauseChasse);
-
-// ---- Le gibier demandé ne peut pas venir à manquer : mort sans toi, ou parti, il en arrive d'autre ----
-let garantT = 0;
-stepChasse = (de => function (dt, I) {
-  const r = de(dt, I); if (r || SIM || !CH || !CH.h || !CH.h.alive || CH.rempli || !CH.C.cible || CH.C.trophee || CH.C === CONTRATS.apprendre || (garantT -= dt) > 0) return r; garantT = 6;
-  for (const [t, n] of Object.entries(CH.C.cible)) { const reste = n - (CH.fait[t] || 0), la = units.filter(u => u.b && u.alive && !u.capt && !u.juv && u.type === t).length; if (la >= reste) continue; const avant = units.length; ajouteTroupe(t, reste - la, true); if (units.length > avant) { CH.indice = { r: 14, x: units[units.length - 1].x, z: units[units.length - 1].z }; CH.indT = 60; say('Du gibier manquait à l\'appel. Il en arrive par le bord de la carte. Il ne sait pas, le pauvre.', 5); } }
-  return r;
-})(stepChasse);

@@ -418,3 +418,9 @@ body:has(#chDoigt.ouvert) #msg, body:has(#chDoigt.ouvert) #conseil, body:has(#ch
 @media (pointer: coarse) { #finMission { font-size: 13px; padding: 6px 10px; bottom: calc(46px + env(safe-area-inset-bottom)); } #finMission.go { font-size: 15px; min-height: 44px; } }
 @media (pointer: coarse) and (orientation: portrait) { #finMission { left: calc(8px + env(safe-area-inset-left)); transform: none; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: 200px; white-space: normal; text-align: left; } .gaucher #finMission { left: auto; right: calc(8px + env(safe-area-inset-right)); } }
 .surcarte #finMission, .ajuste #finMission { display: none; }
+
+/* Chasse libre : trois choix */
+.choix { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; margin: 8px 0 0; padding: 6px 12px; text-align: left; font: 14px/1.3 var(--txt); color: var(--creme); background: var(--bleu); border: 2px solid #59608a; cursor: pointer; } .choix:hover, .choix.on { border-color: #ffd35c; }
+.choix .im { flex: 0 0 72px; display: grid; place-items: center; } .choix .im img, .choix .im svg { display: block; max-width: 72px; height: 56px; object-fit: contain; image-rendering: pixelated; } .choix .im svg { width: 56px; } .choix .tx { flex: 1; min-width: 0; } .choix small { display: block; color: #ffd35c; font-size: 13px; } .choix b { display: block; font-size: 17px; } .choix em { font-style: normal; font-size: 13px; opacity: .9; } .choix > i { font-style: normal; font-weight: bold; font-size: 13px; color: #b8c4e8; }
+.choix.petit { min-height: 48px; } .choix.petit .im { display: none; } .choix.petit b { display: inline; font-size: 14px; margin-right: 8px; } .tiroir { border: 2px solid #ffd35c; border-top: 0; padding: 8px 12px 10px; } .tiroir[hidden] { display: none; } .infoContrat { margin: 6px 2px 14px; } .infoContrat p { margin: 4px 0; }
+.carte img { max-width: 100%; }

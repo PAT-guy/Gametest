@@ -91,7 +91,7 @@ const etuis = [], pointe = (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d
 function etui(n = 1, gros) { // le laiton part à droite, tombe et reste un instant
   if (!bras || !bras.visible || etuis.length > 24) return;
   for (let i = 0; i < n; i++) {
-    const m = new THREE.Mesh(Box(0.009, 0.009, gros ? 0.034 : 0.024), new THREE.MeshLambertMaterial({ color: CH.A.gun === 'pompe' ? 0xc4452e : 0xc89a3a, fog: false }));
+    const m = new THREE.Mesh(gros ? Box(0.014, 0.014, 0.042) : Box(0.009, 0.009, 0.024), new THREE.MeshLambertMaterial({ color: CH.A.gun === 'pompe' ? 0xc4452e : 0xc89a3a, emissive: CH.A.gun === 'pompe' ? 0x4a120a : 0x5a3e10, fog: false }));
     m.position.set(0.035, 0.015, -0.3).applyMatrix4(bras.matrixWorld);
     const v = new THREE.Vector3(1.1 + Math.random() * 0.6, 0.9 + Math.random() * 0.5, 0.25 - Math.random() * 0.4).applyQuaternion(CP.quaternion);
     scene.add(m); etuis.push({ m, v, t: 0.9 });
@@ -128,6 +128,7 @@ function animeArme(dt) {
   if (gun === 'arbalete') { const tendue = R < 0 ? CH.mag > 0 && !(T < 1) : R > 0.45; if (M.corde) M.corde.a.visible = tendue; if (M.detendue) M.detendue.a.visible = !tendue; if (M.carreau) M.carreau.a.visible = R < 0 ? CH.mag > 0 && T >= 0.6 : R > 0.7; }
   else if (M.detendue) M.detendue.a.visible = false;
   if (M.balles && !(R >= 0)) M.balles.a.visible = false;
+  if (M.chienD) for (const [k, n] of [['chienD', 2], ['chienG', 1]]) { const but = CH.mag < n && !(R > 0.93) ? 0.75 : 0, v = M[k].v ?? but; M[k].v = but > v ? Math.min(but, v + dt * 26) : Math.max(but, v - dt * 9); M[k].a.rotation.x = M[k].v; } // un coup, un chien qui tombe ; on les arme en refermant
 }
 // Arme basculante : on casse les canons, les étuis sautent, la main droite va chercher deux cartouches, les pousse dans les chambres, puis on referme.
 const BASC = { express: { p: [0, -0.012, 0.245], a: 0.62, z: 0.19, y: 0.012, m: [-0.004, -0.06, 0.02] }, howdah: { p: [0, -0.004, 0.395], a: 0.62, z: 0.355, y: 0.02, m: [-0.004, -0.062, 0.25] } };

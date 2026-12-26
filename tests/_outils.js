@@ -17,5 +17,6 @@ module.exports = async (fn, vp = { width: 1280, height: 720 }, ctx = {}) => {
   await p.goto('file://' + path.join(__dirname, '..', process.env.ENTREE || 'index.html')); await p.waitForTimeout(700);
   // Les parcours testent le jeu entier : tout est ouvert. La découverte progressive a sa propre partie, DECOUVERTE=1.
   if (process.env.DECOUVERTE !== '1' && process.argv[2] !== 'decouverte') await p.evaluate(() => { OPT.tout = true; for (const k in MAPS) mesCartes()[k] = 1; }).catch(() => {});
+  if (process.argv[2] !== 'libre') await p.evaluate(() => { OPT.deplie = true; }).catch(() => {}); // « Chasse libre » repliée a sa propre partie
   try { await fn(p); } catch (e) { errs.push('test: ' + e.message.split('\n')[0]); } if (process.env.TEXTES) require('fs').writeFileSync(process.env.TEXTES, (await p.evaluate(() => [...window.__txt]).catch(() => [])).join('\n§§\n')); console.log(errs.length ? 'ERREURS : ' + [...new Set(errs)].slice(0, 8).join('\n') : 'aucune erreur'); await b.close(); process.exitCode = errs.length ? 1 : process.exitCode || 0;
 };
