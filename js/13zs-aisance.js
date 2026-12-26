@@ -12,7 +12,7 @@ const touche = (a, mot) => auDoigt() ? `le bouton <b>${mot}</b>` : `la touche ${
 const enVue = d => units.some(u => u.b && u.alive && !u.capt && Math.hypot(u.x - CH.h.x, u.z - CH.h.z) < d && voit(u, CH.h));
 const CONSEILS = [
   { k: 'boussole', nom: 'La boussole', si: () => CH.durC > 5 && niveauEcran() < 2, t: () => signesBoussole() },
-  { k: 'soin', nom: 'Tu es blessé', urgent: true, si: () => CH.h.hp < CH.h.maxHp * 0.55 && CH.soins > 0, t: () => `<p>Pose un bandage avec ${dansPlus('soin', 'Bandage')}. Il t'en reste ${CH.soins}.</p>` },
+  { k: 'soin', nom: 'Tu es blessé', urgent: true, si: () => CH.h.hp < CH.h.maxHp * 0.55 && CH.soins > 0, t: () => `<p>Pose un bandage avec ${touche('soin', 'Soigner')}. Il t'en reste ${CH.soins}.</p>` },
   { k: 'odeur', nom: 'Le vent te trahit', si: () => enVue(45) && etatOdeur()[0] === 'mal', t: () => '<p>Ton odeur part vers les bêtes. Contourne-les pour avoir le vent de face.</p>' },
   { k: 'cache', nom: 'Reste discret', si: () => !CH.bas && (CH.menace || 0) < 0.4 && enVue(50), t: () => `<p>Baisse-toi avec ${touche('bas', 'Baissé')}. Dans les fougères ou derrière un tronc, tu disparais presque. Courir s'entend de loin.</p>` },
   { k: 'mire', nom: 'Tenir la mire', si: () => CH.viseC > 0.6, t: () => '<p>La mire se pose au bout d\'une seconde. Tire avant de manquer d\'air, quatre à cinq secondes plus tard. Baissé ou contre un tronc, tu trembles moins.</p><p>Vise derrière l\'épaule : cœur et poumons.</p>' },

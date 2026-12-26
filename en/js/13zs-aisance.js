@@ -12,7 +12,7 @@ const touche = (a, mot) => auDoigt() ? `the button <b>${mot}</b>` : `the ${kb(a)
 const enVue = d => units.some(u => u.b && u.alive && !u.capt && Math.hypot(u.x - CH.h.x, u.z - CH.h.z) < d && voit(u, CH.h));
 const CONSEILS = [
   { k: 'boussole', nom: "The compass", si: () => CH.durC > 5 && niveauEcran() < 2, t: () => signesBoussole() },
-  { k: 'soin', nom: "You're wounded", urgent: true, si: () => CH.h.hp < CH.h.maxHp * 0.55 && CH.soins > 0, t: () => `<p>Apply a bandage with ${dansPlus('soin', 'Bandage')}. You have ${CH.soins} left.</p>` },
+  { k: 'soin', nom: "You're wounded", urgent: true, si: () => CH.h.hp < CH.h.maxHp * 0.55 && CH.soins > 0, t: () => `<p>Apply a bandage with ${touche('soin', "Heal")}. You have ${CH.soins} left.</p>` },
   { k: 'odeur', nom: "The wind is giving you away", si: () => enVue(45) && etatOdeur()[0] === 'mal', t: () => "<p>Your scent is drifting towards the animals. Circle round them until the wind is in your face.</p>" },
   { k: 'cache', nom: "Stay quiet", si: () => !CH.bas && (CH.menace || 0) < 0.4 && enVue(50), t: () => `<p>Crouch with ${touche('bas', "Crouch")}. In ferns or behind a trunk, you almost disappear. Running can be heard from afar.</p>` },
   { k: 'mire', nom: "Holding your aim", si: () => CH.viseC > 0.6, t: () => "<p>Your aim settles after a second. Shoot before you run out of air, four or five seconds later. Crouched or against a trunk, you shake less.</p><p>Aim behind the shoulder: heart and lungs.</p>" },

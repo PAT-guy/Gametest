@@ -388,3 +388,22 @@ body.bouge #chDoigt button { outline: 2px dashed #ffd35c; touch-action: none; }
   #chDoigt > .d-pause, #chDoigt > .d-plus { width: 50px !important; height: 34px !important; font-size: 10px; } #chDoigt > .d-plus { right: calc(68px + env(safe-area-inset-right)); }
   .ajuste #annuleTir { top: 10px; }
 }
+
+/* Première chasse et textes du téléphone */
+#ips { display: none; position: fixed; left: calc(8px + env(safe-area-inset-left)); bottom: calc(6px + env(safe-area-inset-bottom)); font: 12px var(--txt); color: #fbf3d9; background: rgba(26,28,44,.6); padding: 1px 6px; pointer-events: none; }
+#guide p.mal { color: #ffb48a; }
+@media (pointer: coarse) {
+  .achasse #msg, .achasse #chInvite, .achasse #chBut, .achasse #chInvite.info { font-size: 12px; } .achasse #msg { max-width: min(290px, 62vw); }
+  .achasse #chVie, .achasse.epure #chVie { width: 88px; } .achasse #chVie .etat, .achasse.epure #chVie .etat { font-size: 12px; } .achasse #chVie .ic.gros, .achasse.epure #chVie .ic.gros { width: 13px; height: 13px; }
+  .achasse #chArme b { font-size: 17px; } .achasse #chArme small { font-size: 12px; } .lecon #guide { font-size: 13px; padding: 5px 9px; background: rgba(26,28,44,.8); } #conseil, #conseil .pxb { font-size: 12.5px; }
+  .debutant #chDoigt > .pxb em { font-size: 11px; } #annuleTir { font-size: 11px !important; } #chPlus .pxb { font-size: 13px; } #chDoigt > .pxb { font-size: 12px; }
+  .surcarte #msg, .surcarte #chInvite.info { visibility: hidden; }
+  #chDoigt > .d-carte { right: calc(8px + env(safe-area-inset-right)); top: 150px; width: 46px; height: 30px; border-radius: 8px; } #chDoigt > .d-carte.on { background: rgba(255,211,92,.92); color: #1a1c2c; }
+  body[data-lecon] #chDoigt > .d-esquive, body[data-lecon] #chDoigt > .d-arme2, body[data-lecon] #chDoigt > .d-plus, body[data-lecon] #chDoigt > .d-carte, body[data-lecon="0"] #chDoigt > .d-bas, body:is([data-lecon="0"], [data-lecon="1"], [data-lecon="2"], [data-lecon="3"]) #chDoigt > :is(.d-feu, .d-recharge) { display: none; }
+  body[data-lecon="1"] #chDoigt > .d-bas:not(.on), body[data-lecon="4"] #chDoigt > .d-feu, body:is([data-lecon="5"], [data-lecon="6"]) #chDoigt > .d-agir { outline: 3px solid #ffd35c; animation: appelle 1.1s infinite alternate; }
+}
+@media (pointer: coarse) and (orientation: landscape) { #chDoigt > .d-carte { top: 8px; right: calc(126px + env(safe-area-inset-right)); width: 50px !important; height: 34px !important; border-radius: 8px; } }
+@keyframes appelle { to { outline-offset: 7px; outline-color: rgba(255,211,92,.25); } } @media (prefers-reduced-motion: reduce) { #chDoigt > .pxb { animation: none !important; } }
+@media (pointer: coarse) and (orientation: portrait) { .achasse .lecon #chInvite, .achasse .lecon #chInvite.info { top: 178px; } }
+body:has(#chDoigt.ouvert) #msg, body:has(#chDoigt.ouvert) #conseil, body:has(#chDoigt.ouvert) #chInvite { visibility: hidden; } #chPlus .pxb { white-space: nowrap; }
+@media (pointer: coarse) and (orientation: portrait) { .achasse #msg { left: calc(108px + env(safe-area-inset-left)); right: calc(62px + env(safe-area-inset-right)); width: fit-content; max-width: none; transform: none; margin: 0 auto; } .gaucher.achasse #msg { left: calc(62px + env(safe-area-inset-left)); right: calc(108px + env(safe-area-inset-right)); } }
