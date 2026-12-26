@@ -21,7 +21,7 @@ const _frappeSaut = frappeEspece; frappeEspece = function (u, t, a) { if (t === 
 // ---- Les mains sans l'arme : elles s'agrippent à la roche, ou tiennent le couteau ----
 const _mainV = new THREE.Vector3(); let mainsVue = null, mainsCle = '';
 function faitMains() {
-  const cle = LOOK.skin + '_' + LOOK.shirt; if (mainsVue && cle === mainsCle) return; if (mainsVue) scene.remove(mainsVue); mainsCle = cle; mainsVue = new THREE.Group(); const mat = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, fog: false, shininess: 20, specular: 0x2a2a2c });
+  const cle = LOOK.skin + '_' + LOOK.shirt; if (mainsVue && cle === mainsCle) return; if (mainsVue) scene.remove(mainsVue); mainsCle = cle; mainsVue = new THREE.Group(); const mat = matiereDePeau();
   for (const s of [-1, 1]) { const L = [], put = (g, c, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(g, lambert(c)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); L.push(m); return m; }, peau = LOOK.skin;
     put(new THREE.CylinderGeometry(0.026, 0.038, 0.26, 10), peau, 0, 0, 0.15, 1.57); put(new THREE.CylinderGeometry(0.046, 0.056, 0.2, 10), LOOK.shirt, 0, 0, 0.36, 1.57); put(new THREE.CylinderGeometry(0.05, 0.05, 0.035, 10), nuance(LOOK.shirt, 0.8), 0, 0, 0.265, 1.57); put(new THREE.SphereGeometry(0.044, 10, 8), peau, 0, 0, 0).scale.set(1, 0.55, 1.15);
     for (let i = 0; i < 4; i++) { put(new THREE.CylinderGeometry(0.0115, 0.013, 0.056, 7), peau, -0.03 + i * 0.02, 0.006, -0.06, 1.57); put(new THREE.CylinderGeometry(0.0095, 0.0115, 0.05, 7), nuance(peau, 0.94), -0.03 + i * 0.02, -0.018, -0.088, 0.6); } put(new THREE.CylinderGeometry(0.011, 0.013, 0.055, 6), peau, -s * 0.05, -0.006, -0.025, 1.2, 0, s * 0.5);

@@ -130,7 +130,8 @@ const postMat = new THREE.ShaderMaterial({
       vec4 raw = texture2D(tColor, uv); vec3 c = pow(raw.rgb, vec3(1.0 / 2.2));
       // l'alpha porte le camp de l'unité : 0.2 joueur, 0.4 adversaire, 0.6 neutre, 1 décor
       bool isU = raw.a < 0.8; float side = 1.0;
-      if (!isU && raw.a < 0.95) c *= gens; // 0.9 : les gens du camp. L'ombre du jour et la lune sont bleues : sans correction, une peau tombe sur un gris de la palette
+      if (!isU && raw.a > 0.91 && raw.a < 0.95) c *= mix(vec3(1.0), gens, 1.0 - smoothstep(0.16, 0.4, (c.r - c.b) / max(c.r, 0.04))); // 0.92 : tes propres bras, corrigés seulement là où la lumière a perdu sa chaleur
+      else if (!isU && raw.a < 0.95) c *= gens; // 0.9 : les gens du camp. L'ombre du jour et la lune sont bleues : sans correction, une peau tombe sur un gris de la palette
       if (isU) c = c * blanc * gain + 0.02;
       else {
         side = min(min(texture2D(tColor, uv + vec2(px.x, 0.0)).a, texture2D(tColor, uv - vec2(px.x, 0.0)).a), min(texture2D(tColor, uv + vec2(0.0, px.y)).a, texture2D(tColor, uv - vec2(0.0, px.y)).a));

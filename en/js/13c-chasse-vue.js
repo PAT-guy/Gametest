@@ -68,6 +68,9 @@ function armeEnMain() {
   faitBras(CH.reg.arme); const h = CH.h; if (!h.mesh) return; const m = heroMesh(); m.position.copy(h.mesh.position); m.rotation.copy(h.mesh.rotation); m.scale.copy(h.mesh.scale); m.userData.mat.userData.tag.value = h.mesh.userData.mat.userData.tag.value; scene.remove(h.mesh); h.mesh = m; h.ud = m.userData; scene.add(m);
 }
 function faitBras(id) { aFinesse(OPT.qual === 'bas' ? 0 : 2, () => montreBras(id)); }
+function matiereDePeau() { // l'alpha 0,92 demande la correction des peaux : sans elle, l'ombre et la lune les rendent grises
+  const m = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, fog: false, shininess: 20, specular: 0x2a2a2c }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a = 0.92; }'); }; m.customProgramCacheKey = () => 'peau'; return m;
+}
 function montreBras(id) {
   if (bras) scene.remove(bras); const A = armeDe(id), { M, part } = kit(), g = new THREE.Group(), { L, mire, mains, axe, mob } = piecesArme(Object.assign({}, A, { anime: true }), g, part, M); brasMire = -mire - 0.004;
   // Mains : paume, quatre doigts repliés, pouce ; poignet, puis manche retroussée avec son ourlet.
@@ -78,8 +81,8 @@ function montreBras(id) {
   };
   const mainD = newGroup(0, 0, 0, g), mainG = newGroup(0, 0, 0, g), poser = (m, fn) => { const av = g.children.length; fn(); g.children.slice(av).forEach(c => m.add(c)); };
   poser(mainD, () => main(mains[0], -1, -0.16, -0.34, -0.34)); poser(mainG, () => main(mains[1], 1, 0.3, -0.4, 0.02));
-  const mat = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, fog: false, shininess: 38, specular: 0x3a3a40 }), fond = n => { const l = n.children.filter(c => c.isMesh); if (!l.length) return; const f = new THREE.Mesh(mergeMeshes(l), mat); l.forEach(c => n.remove(c)); n.add(f); };
-  const m = new THREE.Group(), mobiles = { mainD: { a: mainD }, mainG: { a: mainG } }; for (const k in mob) { fond(mob[k].b); mobiles[k] = mob[k]; } fond(mainD); fond(mainG); fond(g); m.add(g);
+  const mat = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, fog: false, shininess: 38, specular: 0x3a3a40 }), fond = (n, q = mat) => { const l = n.children.filter(c => c.isMesh); if (!l.length) return; const f = new THREE.Mesh(mergeMeshes(l), q); l.forEach(c => n.remove(c)); n.add(f); };
+  const m = new THREE.Group(), mobiles = { mainD: { a: mainD }, mainG: { a: mainG } }; for (const k in mob) { fond(mob[k].b); mobiles[k] = mob[k]; } fond(mainD, matiereDePeau()); fond(mainG, matiereDePeau()); fond(g); m.add(g);
   bras = new THREE.Group(); m.rotation.y = Math.PI; bras.add(m); for (const k in mobiles) mobiles[k].base = mobiles[k].a.position.clone(); bras.userData = { mobiles, gun: A.gun }; brasBout = new THREE.Vector3(0, axe, -L); bras.rotation.order = 'YXZ'; scene.add(bras);
 }
 
@@ -105,9 +108,8 @@ function animeArme(dt) {
   // le rechargement s'entend : la même horloge fait bouger les mains
   if (R >= 0) { const q = pointe(R, 0.08, 0.25, 0.7, 0.9), tac = Math.abs(Math.sin(R * 22)) * q;
     if (gun === 'ar' || gun === 'ak') { bouge('chargeur', 0, -0.22 * pointe(R, 0.12, 0.3, 0.52, 0.72), 0); if (M.chargeur) M.chargeur.a.visible = R < 0.34 || R > 0.48; bouge('mainG', 0.02 * q, -0.17 * pointe(R, 0.12, 0.3, 0.52, 0.72), -0.16 * q); }
-    else if (gun === 'express') { if (M.canons) M.canons.a.rotation.x = 0.55 * q; bouge('mainG', 0, -0.2 * q, -0.02 * q); if (!CH.vide && R > 0.25) { CH.vide = true; etui(2, true); } }
+    else if (gun === 'express' || gun === 'howdah') basculeCanons(M, R, gun);
     else if (gun === 'pistolet') { bouge('chargeur', 0, -0.2 * pointe(R, 0.1, 0.3, 0.5, 0.7), 0); if (M.chargeur) M.chargeur.a.visible = R < 0.32 || R > 0.46; bouge('mainG', 0.01 * q, -0.15 * pointe(R, 0.1, 0.3, 0.52, 0.72), -0.04 * q); bouge('culasse', 0, 0, -0.05 * pointe(R, 0.74, 0.8, 0.84, 0.9)); }
-    else if (gun === 'howdah') { if (M.canons) M.canons.a.rotation.x = 0.6 * q; bouge('mainG', 0, -0.12 * q, -0.05 * q); if (!CH.vide && R > 0.25) { CH.vide = true; etui(2, true); } }
     else if (gun === 'revolver') { bouge('barillet', 0.045 * q, -0.012 * q, 0); if (M.barillet) M.barillet.a.rotation.z = R * 14; bouge('mainG', 0.02 * q, -0.04 * q, 0.05 * q); if (!CH.vide && R > 0.3) { CH.vide = true; etui(Math.min(6, A.mag)); } }
     else if (gun === 'arbalete') { bouge('mainD', 0, 0.02 * tac, -0.12 * pointe(R, 0.1, 0.45, 0.55, 0.75)); }
     else if (gun === 'pompe') { bouge('mainG', 0.03 * q, -0.07 * tac, -0.22 * q); }
@@ -125,6 +127,18 @@ function animeArme(dt) {
   }
   if (gun === 'arbalete') { const tendue = R < 0 ? CH.mag > 0 && !(T < 1) : R > 0.45; if (M.corde) M.corde.a.visible = tendue; if (M.detendue) M.detendue.a.visible = !tendue; if (M.carreau) M.carreau.a.visible = R < 0 ? CH.mag > 0 && T >= 0.6 : R > 0.7; }
   else if (M.detendue) M.detendue.a.visible = false;
+  if (M.balles && !(R >= 0)) M.balles.a.visible = false;
+}
+// Arme basculante : on casse les canons, les étuis sautent, la main droite va chercher deux cartouches, les pousse dans les chambres, puis on referme.
+const BASC = { express: { p: [0, -0.012, 0.245], a: 0.62, z: 0.19, y: 0.012, m: [-0.004, -0.06, 0.02] }, howdah: { p: [0, -0.004, 0.395], a: 0.62, z: 0.355, y: 0.02, m: [-0.004, -0.062, 0.25] } };
+function basculeCanons(M, R, gun) {
+  const B = BASC[gun], th = B.a * smooth(0.04, 0.17, R) * (1 - smooth(0.82, 0.92, R)), c = Math.cos(th), s = Math.sin(th), P = B.p, tourne = (a, dz = 0) => { a.rotation.x = th; a.position.y = P[1] - s * dz; a.position.z = P[2] + c * dz; };
+  if (M.canons) M.canons.a.rotation.x = th; if (M.mainG) { const g = M.mainG.a; g.rotation.x = th; g.position.y += P[1] - (c * P[1] - s * P[2]); g.position.z += P[2] - (s * P[1] + c * P[2]); } // la main gauche reste sur le fût et descend avec lui
+  if (!CH.vide && R > 0.2) { CH.vide = true; etui(2, true); }
+  const recule = 0.075 * (1 - smooth(0.56, 0.68, R)); if (M.balles) { M.balles.a.visible = R > 0.4 && R < 0.93; tourne(M.balles.a, -recule); }
+  const la = smooth(0.4, 0.54, R) * (1 - smooth(0.68, 0.8, R)), poche = smooth(0.2, 0.32, R) * (1 - smooth(0.4, 0.54, R)), D = M.mainD && M.mainD.a; if (!D) return;
+  const dy = B.y - P[1], dz = B.z - P[2] - 0.05 - recule, cy = P[1] + c * dy - s * dz, cz = P[2] + s * dy + c * dz; // le culot des cartouches, dans le repère de l'arme
+  D.position.x += 0.012 * la + 0.05 * poche; D.position.y += (cy - B.m[1] - 0.03) * la - 0.24 * poche; D.position.z += (cz - B.m[2] - 0.02) * la - 0.06 * poche; if (M.balles && R < 0.54) M.balles.a.position.y -= 0.24 * (1 - smooth(0.4, 0.54, R));
 }
 
 // ---- Caméra ----
@@ -155,7 +169,7 @@ function placeChasse(dt) {
     const G = gaucher() ? -1 : 1; bras.scale.x = G; // arme tenue de l'autre main : la vue entière est en miroir
     _cb.set(G * lerp(ARMES[CH.reg.arme].poing ? 0.1 : 0.19, 0, k) + Math.sin(CH.pasC * 0.5) * 0.012 * (1 - k), lerp(ARMES[CH.reg.arme].poing ? -0.135 : -0.18, brasMire, k) - Math.abs(bob) * 0.4 - r * 0.015 - CH.courK * 0.07, lerp(-0.4, -0.3, k) + kick * 0.09 + (ARMES[CH.reg.arme].poing ? lerp(0.16, 0.08, k) : 0)).applyQuaternion(CP.quaternion);
     animeArme(dt);
-    _cb.addScaledVector(_cr.set(0, -1, 0).applyQuaternion(CP.quaternion), clamp((CH.chg || 0) / 0.5, 0, 1) * 0.22); bras.position.copy(CP.position).add(_cb); bras.quaternion.copy(CP.quaternion); bras.rotateX(kick * 0.09 - r * 0.1 - CH.courK * 0.25); bras.rotateY(G * (lerp(0.05, 0, k) + CH.courK * 0.55)); bras.rotateZ(G * r * 0.5); bras.updateMatrixWorld(true);
+    _cb.addScaledVector(_cr.set(0, -1, 0).applyQuaternion(CP.quaternion), clamp((CH.chg || 0) / 0.5, 0, 1) * 0.22); bras.position.copy(CP.position).add(_cb); bras.quaternion.copy(CP.quaternion); const bs = A.gun === 'express' || A.gun === 'howdah'; bras.rotateX(kick * 0.09 + (bs ? r * 0.2 : -r * 0.1) - CH.courK * 0.25); bras.rotateY(G * (lerp(0.05, 0, k) + CH.courK * 0.55)); bras.rotateZ(G * r * (bs ? 0.12 : 0.5)); bras.updateMatrixWorld(true);
   }
   for (const o of decorLoin) if (o.userData.ciel) { o.position.set(CP.position.x, 0, CP.position.z); }
 }
