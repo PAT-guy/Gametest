@@ -1,0 +1,88 @@
+// ================= Rencontres cachées : Elly, tatie Mireille et Larry =================
+// Aucun repère sur la boussole : on tombe dessus en explorant un territoire vaste, pas à chaque sortie.
+const SECRETS = {
+  elly: { nom: 'Elly', voix: null,
+    mots: ["Twelve years without seeing anyone, and they send me a guy who steps on twigs.", "Nice rifle. Shame the wind is blowing at your back.", "I crossed the crater in a dress. Don't talk to me about your blisters.", "Damien came by. I told him: wipe yourself first.", "The tablecloth is clean, the wine is cool, the triceratops is a hundred metres away. Sit down gently.", "Don't go yet. All right, go. But by the other path, this one bites.", "Missing, me? I was getting some air. Don't tell anyone."] },
+  mireille: { nom: "Auntie Mireille", o: { skin: 0xe0b07a, hair: 0xd8c9a3, hatK: 'aucun', hat: 0x1a1c2c, face: 'lunettes', big: 1.04, femme: true, coiffure: 'chignon', jupe: 0xc4452e, levres: 0xa8324a, vest: 0xc4452e, shirt: 0xf4e8c1, pants: 0x4a3a5a, gun: 'tarte' }, voix: [215, 0.1, 1.1, 'sawtooth'],
+    mots: ["Merry Christmas, sweetie! Come here and let auntie look at you. Turn round a bit.", "You're all skin and bone, sweetie. There's something to work with, but it needs feeding.", "Fifty years old, sweetie, and all my own teeth. Ask Vauquelin, he has the mark.", "Young Lucas came by. Didn't say a word. I like a challenge.", "Sweetie, your shirt is dirty. Give it here, auntie will wash it. What do you mean, no?", "Jonah stole my recipe. And my postman."] },
+  larry: { nom: 'Larry', voix: null,
+    mots: ["Baaa. (Larry limps in circles. He says that with hay and stone, he could help with development. Come back and talk to him.)", "Baa... (He looks behind you. No dark-haired biker in sight. He breathes.)", "BAAAA! (Someone said \"guitar\".)", "Baa. (He scrapes the ground. With hay and stone, he could help with development.)", "Baa. (The same chord forty times, all night long. Larry never asked for an encore.)", "Baaa. (He confides that Lucas didn't even honk.)"] },
+};
+for (const k of ['mireille']) DEFS['p_' + k] = { key: 'p_' + k, team: 'hunters', label: SECRETS[k].nom, cost: 0, desc: '', build: () => buildHunter(Object.assign({ gunLen: 1, gunW: 0.09, sleeve: true, vivant: true }, SECRETS[k].o)), hp: 1, speed: 0, range: 0, damage: 0, cooldown: 99, radius: 0.45, passive: true };
+for (const k in SECRETS) if (SECRETS[k].voix) TIMBRES[k] = SECRETS[k].voix;
+SND.bele = (t, v) => { for (let i = 0; i < 5; i++) tone(t + i * 0.07, 0.09, v * 0.2, 'sawtooth', i % 2 ? 430 : 370, i % 2 ? 390 : 340); };
+
+function parleSecret(k) {
+  if (k === 'larry' && CH.secret.larry) { ouvreChantiers(); return; }
+  const P = SECRETS[k], n = CH.secret[k] = (CH.secret[k] || 0) + 1, txt = n === 1 ? P.mots[0] : pick(P.mots.slice(1));
+  if (k === 'larry') { snd('bele'); say("Larry, the limping sheep: " + txt, 6, 'v'); } else { say(P.nom + ": " + txt, 6, 'v'); parole(k, txt); }
+  if (n > 1 || SIM) return;
+  const R = SAVE.chasse.secrets || (SAVE.chasse.secrets = {}); R[k] = 1;
+  const combien = "Secret encounter, " + Object.keys(R).length + " of 3. ";
+  if (k === 'mireille') { CH.h.hp = CH.h.maxHp; later(6, () => CH && say(combien + "Slice of pie: health to the maximum.", 4)); }
+  if (k === 'elly') { CH.souffle = 100; CH.bonus += 60; later(6, () => CH && say(combien + "A blown kiss: 60 points and your breath back.", 4)); }
+  if (k === 'larry') { CH.bonus += 60; later(6, () => CH && say(combien + "A tuft of wool: 60 points.", 4)); }
+  save();
+}
+const lieuSecret = (nom, k, e, forme) => ({ nom, ic: '♥', c: '#ff8a70', r: 3.2, e, forme, agir(l) { l.fait = false; parleSecret(k); } });
+Object.assign(LIEUX, {
+  elly: lieuSecret('Elly', 'elly', "approach the red-haired stranger", put => { put(Box(2.2, 0.06, 1.6), 0x8e2c25, 0, 0.03, -0.3); put(Box(0.5, 0.35, 0.4), 0xb8814e, 0.8, 0.22, -0.4); put(new THREE.CylinderGeometry(0.08, 0.08, 0.45, 6), 0x23331f, -0.7, 0.28, -0.2); }),
+  mireille: lieuSecret("Auntie Mireille", 'mireille', "greet the lady", put => { put(Box(1.1, 0.08, 0.8), 0xf4e8c1, -1.1, 0.75, 0); [[-1.55, -0.3], [-0.65, -0.3], [-1.55, 0.3], [-0.65, 0.3]].forEach(([x, z]) => put(Box(0.08, 0.75, 0.08), 0x744630, x, 0.37, z)); put(new THREE.CylinderGeometry(0.25, 0.22, 0.14, 8), 0xe0a042, -1.1, 0.87, 0); put(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 8), 0xc4452e, -1.1, 0.96, 0); }),
+  larry: lieuSecret('Larry', 'larry', "approach the sheep", put => { const laine = 0xf4f0e2, peau = 0x3b2a22; put(new THREE.DodecahedronGeometry(0.55, 0), laine, 0, 0.82, 0).scale.set(1, 0.85, 1.35); [[0.22, 1.12, 0.2], [-0.25, 1.08, -0.3], [0, 1.0, -0.68]].forEach(([x, y, z]) => put(new THREE.DodecahedronGeometry(0.26, 0), laine, x, y, z));
+    put(Box(0.34, 0.36, 0.38), peau, 0, 1.08, 0.82); put(Box(0.36, 0.16, 0.26), laine, 0, 1.3, 0.76); [-0.22, 0.22].forEach(x => { put(Box(0.18, 0.07, 0.1), peau, x, 1.14, 0.76); put(Box(0.07, 0.07, 0.03), 0xfbf3d9, x * 0.4, 1.13, 1.02); });
+    [[-0.26, 0.42], [0.26, 0.42], [0.26, -0.42]].forEach(([x, z]) => put(Box(0.13, 0.55, 0.13), peau, x, 0.28, z)); put(Box(0.13, 0.4, 0.13), peau, -0.26, 0.4, -0.42).rotation.x = 0.5; put(Box(0.18, 0.13, 0.18), 0xc4452e, -0.26, 0.42, -0.43); }),
+});
+// ---- Foin, pierre et chantiers de Larry ----
+const CHANTIERS = {
+  grenier: { nom: "Hay barn", foin: 4, pierre: 2, effet: "One more bait on every outing." },
+  forge: { nom: "Stone workbench", foin: 2, pierre: 4, effet: "One more trap on every outing." },
+  dortoir: { nom: "Straw dormitory", foin: 6, pierre: 3, effet: "Three extra health points: we finally sleep." },
+  enclos: { nom: "Lucas-free paddock", foin: 5, pierre: 5, effet: "Larry no longer runs from Lucas. He breathes." },
+};
+const stock = () => SAVE.chasse.stock || (SAVE.chasse.stock = { foin: 0, pierre: 0 });
+function bati(k) { return (SAVE.chasse.chantiers || {})[k] ? 1 : 0; }
+function construit(k) {
+  const C = CHANTIERS[k], S = stock(); if (bati(k) || S.foin < C.foin || S.pierre < C.pierre) return false;
+  S.foin -= C.foin; S.pierre -= C.pierre; (SAVE.chasse.chantiers || (SAVE.chasse.chantiers = {}))[k] = 1; save(); snd('renfort'); return true; // vaut à partir de la prochaine sortie
+}
+function ouvreChantiers() {
+  if (SIM) return; const S = stock(); metsPause(true); snd('bele');
+  show('larry', `<h2>Larry's building sites</h2><p class="solde"><b class="or">${S.foin} hay</b>, <b class="or">${S.pierre} stone</b> in stock.</p><p class="dim">Collect haystacks and piles of stone in the vast regions. A finished building helps from the next outing.</p>
+    <div class="reponses">${Object.entries(CHANTIERS).map(([k, C]) => `<button class="pxb${bati(k) ? ' on' : ''}" id="cha_${k}"${bati(k) || S.foin < C.foin || S.pierre < C.pierre ? ' disabled' : ''}><b>${C.nom}</b> <span class="${bati(k) ? 'bon' : 'or'}">${bati(k) ? "built" : C.foin + ' hay, ' + C.pierre + ' stone'}</span><br><span class="dim">${C.effet}</span></button>`).join('')}</div>
+    <div class="pied"><button class="pxb go" id="chaNon">Leave Larry</button></div>`, true);
+  for (const k in CHANTIERS) on('cha_' + k, () => { construit(k); ouvreChantiers(); }); on('chaNon', () => metsPause(false));
+}
+const tas = (nom, ic, c, e, k, forme) => ({ nom, ic, c, r: 2.4, e, forme, agir(l) {
+  const S = stock(); S[k]++; save(); snd('clic'); if (l.m) scene.remove(l.m); say(nom + ": " + S[k] + " in stock." + (S[k] === 1 ? " Larry would know what to do with it." : ''), 3); } });
+Object.assign(LIEUX, {
+  foin: tas("Hay", '≡', '#ffe08a', "pick up the hay", 'foin', put => { put(new THREE.CylinderGeometry(0.55, 0.75, 0.7, 9), 0xe0a042, 0, 0.35, 0); put(new THREE.ConeGeometry(0.62, 0.55, 9), 0xf2c14e, 0, 0.95, 0); put(new THREE.CylinderGeometry(0.62, 0.66, 0.08, 9), 0x8a5a3a, 0, 0.55, 0); }),
+  pierre: tas("Stone", '▲', '#c8c8cc', "pick up the stone", 'pierre', put => { [[0, 0.3, 0, 0.42], [0.45, 0.2, 0.15, 0.28], [-0.35, 0.22, 0.2, 0.3], [0.08, 0.68, 0.05, 0.24]].forEach(([x, y, z, r], i) => put(new THREE.DodecahedronGeometry(r, 0), i % 2 ? 0x8a8a92 : 0x6e6e78, x, y, z)); }),
+});
+function placeSecret(k, dmin) { // hors de CH.lieux : ni repère, ni effet sur les objectifs
+  const B = MAP - 14, p = placeLibre(() => { const x = rnd(-B, B), z = rnd(-B, B); return Math.hypot(x - CH.camp.x, z - CH.camp.z) > dmin && CH.lieux.concat(CH.tas, CH.secrets.map(s => s.l)).every(l => Math.hypot(l.x - x, l.z - z) > 10) ? [x, z] : [999, 0]; }, 1.1, 400);
+  if (!p) return null; const l = { k, x: p[0], z: p[1], fait: false }; poseLieu(l); return l;
+}
+function initSecrets() {
+  CH.secret = {}; CH.secrets = []; CH.tas = []; if (SIM || CH.reg.contrat === 'apprendre') return;
+  const h = CH.h; if (bati('dortoir')) { h.maxHp += 3; h.hp = h.maxHp; }
+  if (MAP < 60) return;
+  for (let i = 0; i < 8; i++) { const l = placeSecret(i < 4 ? 'foin' : 'pierre', 14); if (l) CH.tas.push(l); }
+  for (const k in SECRETS) { if (k !== 'larry' && !(CH.reg.secrets || Math.random() < 0.6)) continue; const l = placeSecret(k, 30); if (!l) continue; const S = { k, l, x0: l.x, z0: l.z, t: 0, cri: 0 }; CH.secrets.push(S);
+    if (k !== 'larry') { const m = makeMesh('p_' + k); m.userData.mat.userData.tag.value = 0.9; m.position.set(l.x, floorY(l.x, l.z), l.z); scene.add(m); campObj.push(m); S.m = m; } }
+}
+function peurDeLucas(x, z) { // Lucas qui passe, à moto ou à pied : Larry détale
+  const K = CH.equipe && CH.equipe.course; if (K && K.k === 'lucas' && Math.hypot(K.x - x, K.z - z) < 22) return K;
+  const a = CH.ami; return a && a.g.k === 'lucas' && Math.hypot(a.g.x - x, a.g.z - z) < 12 ? a.g : null;
+}
+function stepSecrets(dt) {
+  const moi = CH.h; if (moi.alive && !CH.pres) CH.pres = (CH.tas || []).concat((CH.secrets || []).map(s => s.l)).find(l => !l.fait && Math.hypot(l.x - moi.x, l.z - moi.z) < LIEUX[l.k].r) || null;
+  for (const S of CH.secrets || []) {
+    const h = CH.h, l = S.l;
+    if (S.m) { if (Math.hypot(h.x - l.x, h.z - l.z) < 14) S.m.rotation.y += angle(Math.atan2(h.x - l.x, h.z - l.z) - S.m.rotation.y) * Math.min(1, dt * 3); continue; }
+    const P = !bati('enclos') && peurDeLucas(l.x, l.z); let tx, tz, v = 0.5;
+    if (P) { tx = l.x + (l.x - P.x); tz = l.z + (l.z - P.z); v = 2.6; if (time > S.cri) { S.cri = time + 7; snd('bele'); say("Larry recognised Lucas. BAAAAA!", 3); } }
+    else { S.t += dt * 0.25; tx = S.x0 + Math.sin(S.t) * 3; tz = S.z0 + Math.cos(S.t * 0.7) * 3; if (Math.hypot(h.x - l.x, h.z - l.z) < 3.2) v = 0; }
+    const d = Math.hypot(tx - l.x, tz - l.z); if (d > 0.1 && v) { const pas = Math.min(d, v * dt), nx = l.x + (tx - l.x) / d * pas, nz = l.z + (tz - l.z) / d * pas; if (terrainLibre(nx, nz, 0.5)) { l.x = nx; l.z = nz; if (l.m) l.m.rotation.y = Math.atan2(tx - l.x, tz - l.z); } }
+    if (l.m) { const boite = v && d > 0.1 ? Math.max(0, Math.sin(time * (v > 1 ? 14 : 6))) : 0; l.m.position.set(l.x, floorY(l.x, l.z) - boite * 0.12, l.z); l.m.rotation.z = -boite * 0.16; }
+  }
+}

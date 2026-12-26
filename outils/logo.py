@@ -1,7 +1,7 @@
 # Fabrique le logo : python3 outils/logo.py dossier_de_sortie. Tout est dessiné ici, aucun fichier ni police extérieurs.
 import sys
 from PIL import Image, ImageDraw
-OUT = sys.argv[1] + '/'
+OUT = sys.argv[1] + '/'; EN = 'en' in sys.argv[2:]  # python3 outils/logo.py dossier en : logo anglais
 NOIR, OS, OSC, OSF = (26, 28, 44, 255), (244, 232, 193, 255), (216, 190, 140, 255), (158, 120, 82, 255)
 STRATES = [(242, 193, 78, 255), (232, 134, 59, 255), (196, 69, 46, 255), (150, 54, 60, 255), (112, 62, 92, 255)]
 
@@ -62,7 +62,7 @@ def ombre(im, dy=2):
     c = contour(im, NOIR, 2); o = Image.new('RGBA', (c.width, c.height + dy), (0, 0, 0, 0)); o.paste(NOIR, (0, dy), c.split()[3]); o.alpha_composite(c); return o
 def marge(im, n): o = Image.new('RGBA', (im.width + 2 * n, im.height + 2 * n), (0, 0, 0, 0)); o.paste(im, (n, n)); return o
 
-gros = ombre(marge(mord(mot('DINOSAURES', 2, strate)), 3)); petit = ombre(marge(mot('BATAILLE DE', 1, lambda v, x, y: OS if v < 0.6 else OSC), 3), 1); tete = marge(crane(), 1)
+gros = ombre(marge(mord(mot('BATTLE' if EN else 'DINOSAURES', 2, strate)), 3)); petit = ombre(marge(mot('DINOSAUR' if EN else 'BATAILLE DE', 1, lambda v, x, y: OS if v < 0.6 else OSC), 3), 1); tete = marge(crane(), 1)
 def horizontal():
     im = Image.new('RGBA', (tete.width + gros.width - 1, 54), (0, 0, 0, 0)); im.alpha_composite(tete, (0, 1)); im.alpha_composite(petit, (tete.width + 1, 2)); im.alpha_composite(gros, (tete.width - 1, 19)); return im.crop(im.getbbox())
 def icone(n=64):  # l'os pris dans les couches

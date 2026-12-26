@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dinosaur Battle</title>
+<meta name="description" content="A 3D pixel-art hunting game with black humour, geologists and dinosaurs that were here first.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Dinos">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../icone.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<canvas id="calque"></canvas>
+<div id="hud"></div>
+<div id="msg" role="status" aria-live="polite"></div>
+<div id="help" class="panel"></div>
+<div id="tuto" class="panel"></div>
+
+<div id="ecran"><div class="panel" id="page"></div></div>
+
+<div id="fiche" class="panel"></div>
+<div id="deploy">
+  <div id="cards"></div>
+  <div class="actions">
+    <button class="pxb" id="btnAuto">Fill at random</button>
+    <button class="pxb" id="btnClear">Remove all</button>
+    <div class="ligne"><button class="pxb mini" id="btnSaveArmy">Save the army</button><button class="pxb mini" id="btnLoadArmy">Recall</button></div>
+    <button class="pxb go" id="btnLaunch">START THE BATTLE</button>
+    <button class="pxb mini" id="btnQuit">Back</button>
+  </div>
+</div>
+
+<div id="renforts"></div>
+<div id="selbox" class="panel"></div>
+<div id="ruses"></div>
+<div id="battlebar">
+  <button class="pxb" data-ord="attack" data-k="F">Charge</button>
+  <button class="pxb" data-ord="hold" data-k="H">Hold</button>
+  <button class="pxb" data-ord="sneak" data-k="C">Sneak</button>
+  <button class="pxb" data-ord="retreat" data-k="R">Retreat</button>
+  <span class="sep"></span>
+  <button class="pxb" id="btnForm" title="Movement formation">Free</button>
+  <button class="pxb" id="btnAll" data-k="T">All</button>
+  <button class="pxb touch" id="btnBox">Box</button>
+  <span class="sep"></span>
+  <button class="pxb" id="btnPause" data-k="Space">Pause</button>
+  <button class="pxb" id="btnSpeed">x1</button>
+  <button class="pxb" id="btnHelp">Help</button>
+  <button class="pxb" id="btnGiveUp">Quit</button>
+</div>
+
+<div id="chasse">
+  <div id="chBut" class="panel"></div>
+  <div id="chVie" class="panel"></div>
+  <div id="chArme" class="panel"></div>
+  <div id="chInvite"></div>
+  <div id="guide" class="panel" aria-live="polite"></div>
+  <div id="chDoigt"></div>
+</div>
+
+<div id="editbar"></div>
+<script src="../three.min.js"></script>
+<script src="js/01-rendu.js"></script>
+<script src="js/02b-finesse.js"></script>
+<script src="js/02-terrain.js"></script>
+<script src="js/03-modeles.js"></script>
+<script src="js/03b-dinos.js"></script>
+<script src="js/03d-gens.js"></script>
+<script src="js/04-unites.js"></script>
+<script src="js/05-sons.js"></script>
+<script src="js/06-effets.js"></script>
+<script src="js/07-simulation.js"></script>
+<script src="js/07b-anim.js"></script>
+<script src="js/07c-marche.js"></script>
+<script src="js/08-ia.js"></script>
+<script src="js/09-modes.js"></script>
+<script src="js/09b-ruses.js"></script>
+<script src="js/10-campagne.js"></script>
+<script src="js/10b-veterans.js"></script>
+<script src="js/11-interface.js"></script>
+<script src="js/12-commandes.js"></script>
+<script src="js/13-editeur.js"></script>
+<script src="js/13a-territoire.js"></script>
+<script src="js/13b-chasse.js"></script>
+<script src="js/13c-chasse-vue.js"></script>
+<script src="js/13d-pistage.js"></script>
+<script>const COMPTOIR = { capte: false, ligne: null, k: '', mot: null };</script>
+<script src="js/13e-recit.js"></script>
+<script src="js/13f-port.js"></script>
+<script src="js/13g-humour.js"></script>
+<script src="js/13h-confort.js"></script>
+<script src="js/13i-impacts.js"></script>
+<script src="js/13j-armurerie.js"></script>
+<script src="js/13k-groupes.js"></script>
+<script src="js/13l-geologie.js"></script>
+<script src="js/13m-armes.js"></script>
+<script src="js/13n-mineraux.js"></script>
+<script src="js/13o-son.js"></script>
+<script src="js/13p-carcasses.js"></script>
+<script src="js/13q-equipe.js"></script>
+<script src="js/13r-telephone.js"></script>
+<script src="js/13s-secrets.js"></script>
+<script src="js/13t-reperes.js"></script>
+<script src="js/13u-reliques.js"></script>
+<script src="js/13v-effets.js"></script>
+<script src="js/13w-solidite.js"></script>
+<script src="js/13x-defis.js"></script>
+<script src="js/13y-terrain.js"></script>
+<script src="js/13z-ambiance.js"></script>
+<script src="js/13za-manette.js"></script>
+<script src="js/13zb-saison.js"></script>
+<script src="js/13zc-nature.js"></script>
+<script src="js/13zd-matiere.js"></script>
+<script src="js/13ze-infos.js"></script>
+<script src="js/13zf-chasseur.js"></script>
+<script src="js/13zg-gaspard.js"></script>
+<script src="js/13zh-allures.js"></script>
+<script src="js/13zi-doigt.js"></script>
+<script src="js/13zj-camp.js"></script>
+<script src="js/13zk-finitions.js"></script>
+<script src="js/13zl-ergonomie.js"></script>
+<script src="js/13zm-instruments.js"></script>
+<script src="js/13zn-partitions.js"></script>
+<script src="js/13zo-orchestre.js"></script>
+<script src="js/13zq-comptoirs.js"></script>
+<script src="js/13zr-bruitages.js"></script>
+<script src="js/13zs-aisance.js"></script>
+<script src="js/13zt-progres.js"></script>
+<script src="js/13zu-combats.js"></script>
+<script src="js/13zv-sorties.js"></script>
+<script src="js/13zw-vivant.js"></script>
+<script src="js/13zx-final.js"></script>
+<script src="js/13zy-lieux.js"></script>
+<script src="js/13zza-port-vivant.js"></script>
+<script src="js/13zzb-corps.js"></script>
+<script src="js/13zzc-partage.js"></script>
+<script src="js/13zzd-langue.js"></script>
+<script src="js/14-boucle.js"></script>
+</body>
+</html>
