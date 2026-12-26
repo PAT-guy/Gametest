@@ -127,8 +127,8 @@ function blocDefis() {
 function lieDefis() { on('chJour', demarreJour); for (const k in DEFIS) on('defi_' + k, () => { REG.defi = k; save(); showChasse(); }); }
 function blocRecords() {
   const s = stats(), B = SAVE.chasse.best || {}, L = Object.entries(B).sort((a, b) => b[1].note - a[1].note);
-  return `<h3>Records mesurés</h3>${L.length ? '<table>' + L.map(([t, r]) => `<tr><td>${DEFS[t].label}</td><td>${metres(t, r.taille)}</td><td style="color:${medaille(r.note)[2]}">${r.med}</td><td class="dim">${r.note}</td></tr>`).join('') + '</table><p class="dim">Tes plus belles prises sont exposées au camp.</p>' : '<p class="dim">Rentre au camp avec une prise pour la faire mesurer.</p>'}
-    <h3>Statistiques</h3><p>${Math.round(s.temps / 60)} min de chasse, ${s.prises} prise(s), ${s.morts} mort(s). Précision ${s.tirs ? Math.round(100 * Math.min(1, s.touches / s.tirs)) : 0} %, plus long tir ${s.loin} m.</p>`;
+  return `${L.length ? '<h3>Records mesurés</h3><table>' + L.map(([t, r]) => `<tr><td>${DEFS[t].label}</td><td>${metres(t, r.taille)}</td><td style="color:${medaille(r.note)[2]}">${r.med}</td><td class="dim">${r.note}</td></tr>`).join('') + '</table><p class="dim">Tes plus belles prises sont exposées au camp.</p>' : '<p class="dim"><b>Records mesurés.</b> Rentre au camp avec une prise pour la faire mesurer.</p>'}
+    ${s.temps < 60 ? '' : `<h3>Statistiques</h3><p>${Math.round(s.temps / 60)} min de chasse, ${s.prises} prise(s), ${s.morts} mort(s). Précision ${s.tirs ? Math.round(100 * Math.min(1, s.touches / s.tirs)) : 0} %, plus long tir ${s.loin} m.</p>`}`;
 }
 
 // ---- Salle des trophées en plein air : les quatre plus belles prises sur des socles, au camp ----

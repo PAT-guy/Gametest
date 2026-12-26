@@ -22,15 +22,16 @@ const CONSEILS = [
   { k: 'roche', nom: 'Un affleurement', si: () => (CH.lieux || []).some(l => l.k === 'coupe' && !l.fait && Math.hypot(l.x - CH.h.x, l.z - CH.h.z) < 14), t: () => '<p>Va jusqu\'à la roche à nu et lis-la au marteau : elle rapporte des points et des échantillons à vendre.</p>' },
 ];
 const CONS = { k: '', t: 0, repos: 0, c: 0, el: document.createElement('div') }; CONS.el.id = 'conseil'; CONS.el.setAttribute('role', 'status'); document.body.appendChild(CONS.el);
+function placeConseil() { const b = $('chBut'), r = b && !auDoigt() ? b.getBoundingClientRect() : null, z = parseFloat(getComputedStyle(CONS.el).zoom) || 1; CONS.el.style.top = r && r.height ? (r.bottom + 10) / z + 'px' : ''; } // jamais par-dessus l'objectif
 function montreConseil(q) {
   CONS.k = q.k; CONS.t = q.k === 'boussole' ? 16 : 11; OPT.vus[q.k] = 1; save();
-  CONS.el.innerHTML = `<b class="or">${q.nom}</b>${q.t()}<button class="pxb" id="consOk">Compris${auDoigt() ? '' : ' ' + '<kbd>Entrée</kbd>'}</button>`; document.body.classList.add('conseille'); $('consOk').onclick = e => { e.stopPropagation(); fermeConseil(); };
+  CONS.el.innerHTML = `<b class="or">${q.nom}</b>${q.t()}<button class="pxb" id="consOk">Compris${auDoigt() ? '' : ' ' + '<kbd>Entrée</kbd>'}</button>`; document.body.classList.add('conseille'); placeConseil(); $('consOk').onclick = e => { e.stopPropagation(); fermeConseil(); };
 }
 function fermeConseil() { if (!CONS.k) return; CONS.k = ''; CONS.repos = 14; document.body.classList.remove('conseille'); }
 function stepConseils(dt) {
   const h = CH && CH.h, joue = phase === 'chasse' && h && h.alive && !CH.pause && CH.C !== CONTRATS.apprendre; if (!joue) { if (CONS.k && (phase !== 'chasse' || !h || !h.alive)) fermeConseil(); document.body.classList.toggle('conseille', false); return; }
   document.body.classList.toggle('conseille', !!CONS.k); CH.durC = (CH.durC || 0) + dt; CH.viseC = CH.vise ? (CH.viseC || 0) + dt : 0; const danger = (CH.menace || 0) >= 1;
-  if (CONS.k) { const q = CONSEILS.find(q => q.k === CONS.k); if ((CONS.t -= dt) <= 0 || danger && !q.urgent || CH.carte) fermeConseil(); return; } // un danger, et l'écran se dégage
+  if (CONS.k) { placeConseil(); const q = CONSEILS.find(q => q.k === CONS.k); if ((CONS.t -= dt) <= 0 || danger && !q.urgent || CH.carte) fermeConseil(); return; } // un danger, et l'écran se dégage
   CONS.repos -= dt; if (!OPT.conseils || niveauInfos() === 0 || CH.carte || FACE.g || (CONS.c -= dt) > 0) return; CONS.c = 0.4;
   const q = CONSEILS.find(q => !OPT.vus[q.k] && (q.urgent || !danger && CONS.repos <= 0) && q.si()); if (q) montreConseil(q);
 }
@@ -44,3 +45,5 @@ function garnitPlus() {
 }
 const _cmdAisance = commande; commande = function (c) { if (c === 'plus' && CH && enJeu()) garnitPlus(); return _cmdAisance(c); };
 cvs.addEventListener('pointerdown', () => $('chDoigt').classList.remove('ouvert')); // toucher à côté referme
+const _demarreDebut = demarreChasse; demarreChasse = function (...a) { document.body.classList.toggle('debutant', !(SAVE.chasse.n > 3)); return _demarreDebut(...a); }; // les premières sorties, chaque bouton tactile garde son nom
+for (const c of ['esquive', 'recharge', 'bas', 'arme2']) { const b = $('chDoigt').querySelector('.d-' + c); b.setAttribute('aria-label', b.textContent); b.innerHTML = ic(c) + `<em>${b.textContent}</em>`; }

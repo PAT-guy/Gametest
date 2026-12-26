@@ -87,8 +87,8 @@ function garde(type, pts) {
 }
 function blocAlbum() {
   const A = SAVE.chasse.album || [], R = carnetRoches();
-  return `<h3>Album</h3>${A.length ? '<div class="album">' + A.map(p => `<figure><img src="${p.img}" alt=""><figcaption>${DEFS[p.type].label}, ${p.pts}</figcaption></figure>`).join('') + '</div>' : "<p class=\"dim\">The \"Photo\" button (or the " + esc(nomT('photo')) + "key) pays almost as well as a rifle.</p>"}
-    <h3>Geology notebook (${Object.keys(R).length}/${Object.keys(ROCHES).length})</h3>${Object.keys(R).length ? '<ul>' + Object.keys(R).map(k => `<li><b>${ROCHES[k].nom}.</b> ${ROCHES[k].rep[0]}.</li>`).join('') + '</ul>' : "<p class=\"dim\">Read the outcrops (◆ on the map).</p>"}`;
+  return `${A.length ? '<h3>Album</h3><div class="album">' + A.map(p => `<figure><img src="${p.img}" alt=""><figcaption>${DEFS[p.type].label}, ${p.pts}</figcaption></figure>`).join('') + '</div>' : "<p class=\"dim\"><b>Album.</b> The \"Photo\" button (or the " + esc(nomT('photo')) + "key) pays almost as well as a rifle.</p>"}
+    ${Object.keys(R).length ? "<h3>Geology notebook (" + Object.keys(R).length + '/' + Object.keys(ROCHES).length + ')</h3><ul>' + Object.keys(R).map(k => `<li><b>${ROCHES[k].nom}.</b> ${ROCHES[k].rep[0]}.</li>`).join('') + '</ul>' : "<p class=\"dim\"><b>Geology notebook.</b> Read the outcrops (◆ on the map).</p>"}`;
 }
 DEFIS.pacifiste = { nom: "Without firing a shot", txt: "Photos only.", ok: () => !CH.tirs && CH.photos > 0 };
 

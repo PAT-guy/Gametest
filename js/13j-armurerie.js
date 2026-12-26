@@ -115,13 +115,17 @@ function jauges(id, A) {
 }
 const pastille = c => `<svg class="cairn" viewBox="0 0 16 16" aria-hidden="true"><path fill="#${(c || 0x59608a).toString(16).padStart(6, '0')}" d="${c ? 'M2 2h12v12H2z' : 'M2 7h12v2H2z'}"/></svg>`;
 const etiquette = (cat, k, prix) => possede(cat, k) ? ['', ''] : [prix + ' points', 'or'];
+function trieArmes(id) { // trois tas : les tiennes, celles que tu peux acheter, celles que ton rang interdit
+  const T = Object.keys(ARMES).map(k => [k, armeAMoi(k) ? 0 : verrouArme(k) ? 2 : 1]), c = n => cartes('arme', T.filter(t => t[1] === n).map(([k]) => { const a = ARMES[k]; return [k, a.nom, n === 0 ? a.role : n === 1 ? a.prix + ' points' : 'Rang ' + RANGS[rangArme(k)][0].toLowerCase(), imgArme(k), n ? 'or' : '']; }), id), N = n => T.filter(t => t[1] === n).length;
+  return `<h3>Tes armes</h3>${c(0)}${N(1) ? pli('À acheter : ' + N(1), c(1), true) : ''}${N(2) ? pli('Rang trop bas : ' + N(2), c(2), T.find(t => t[0] === id)[1] === 2) : ''}`;
+}
 function ongletArmes() {
   const id = vitrine(), c = cfgVue(id), A = armeDe(id, c), S = armu(), e = essaiArme && !possede(essaiArme.cat, essaiArme.k) ? essaiArme : null;
   const vis = Object.keys(ARMURERIE).filter(k => optsDe(id, k).length > 1).concat('app'); if (!vis.includes(volet)) volet = 'cal';
   const prix = e && (ARMURERIE[e.cat] ? ARMURERIE[e.cat].L[e.k].prix : APPARENCE[e.cat][1][e.k][2]), nom = e && (ARMURERIE[e.cat] ? ARMURERIE[e.cat].L[e.k].nom : APPARENCE[e.cat][1][e.k][0]);
   const corps = volet === 'app' ? Object.entries(APPARENCE).map(([k, [n, L]]) => `<h3>${n}</h3>` + cartes(k, Object.entries(L).map(([q, o]) => [q, o[0], ...(([a, b]) => [a, pastille(o[1]), b])(etiquette(k, q, o[2]))]), c[k] || Object.keys(L)[0])).join('')
     : cartes(volet, optsDe(id, volet).map(([k, o]) => { const [t, cl] = etiquette(volet, k, o.prix); return [k, o.nom, t, '', cl]; }), choix(id, volet, c)) + `<p>${ARMURERIE[volet].L[choix(id, volet, c)].d}</p>`;
-  return `<p class="solde"><b class="or">${S.pts} points</b> à dépenser chez Damien. Chaque chasse en rapporte.</p>${cartes('arme', Object.entries(ARMES).map(([k, a]) => [k, a.nom, armeAMoi(k) ? a.role : verrouArme(k) ? 'Rang ' + RANGS[rangArme(k)][0].toLowerCase() : a.prix + ' points', imgArme(k), armeAMoi(k) ? '' : 'or']), id)}
+  return `<p class="solde"><b class="or">${S.pts} points</b> à dépenser chez Damien. Chaque chasse en rapporte.</p>${trieArmes(id)}
     <p>${A.desc}</p><p class="dim">${A.meca}. ${A.calNom}. ${A.mag} ${A.dose ? 'fléchette' : A.gun === 'arbalete' ? 'carreau' : 'coup'}${A.mag > 1 ? (A.gun === 'arbalete' ? 'x' : 's') : ''}, ${A.res} en réserve.</p>${armeAMoi(id) ? '' : `<div class="achat">À l'essai seulement. ${verrouArme(id) ? `<span class="mal">Damien la réserve au rang de ${RANGS[rangArme(id)][0].toLowerCase()}. Prix : ${A.prix} points.</span>` : S.pts >= A.prix ? `<button class="pxb go" id="arArme">Acheter l'arme, ${A.prix} points</button>` : `<span class="mal">Il te manque ${A.prix - S.pts} points.</span>`}</div>`}
     <div class="rang onglets2">${vis.map(k => `<button class="pxb${k === volet ? ' on' : ''}" id="arv_${k}">${k === 'app' ? 'Apparence' : ARMURERIE[k].nom}</button>`).join('')}</div>${corps}
     ${e && armeAMoi(id) ? `<div class="achat"><b>${nom}</b> est à l'essai. ${S.pts >= prix ? `<button class="pxb go" id="arAchat">Acheter, ${prix} points</button>` : `<span class="mal">Il te manque ${prix - S.pts} points.</span>`}</div>` : ''}
