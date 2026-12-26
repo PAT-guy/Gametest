@@ -5,7 +5,7 @@ if (SAVE.chasse.n > 0 && !SAVE.chasse.lunetteVue) armu().a.arme_lunette = 1; SAV
 if (!armeAMoi(REG.arme)) REG.arme = 'fusil';
 
 // ---- Contrat rempli : rentrer, ou tenter la suite. Chaque étape paie plus que la précédente, et mourir coûte tout. ----
-const PRIME_SUITE = [0, 350, 800, 1500];
+const PRIME_SUITE = [0, 150, 300, 600];
 const SUITES = {
   odeur: { dit: ['adrien', 'Le contrat est bon. Mais quelque chose de gros a senti ton gibier. Il fait la queue. Sers-le.'], but: 'Abattre le prédateur qui suit ton odeur', L: r => [[r > 1 ? 'spinosaurus' : 'allosaurus', 1]], loin: 62, suit: true },
   meute: { dit: ['vauquelin', 'Une bande s\'est installée entre toi et le camp. Elle a mangé le facteur. On n\'attendait rien, mais c\'est le principe.'], but: 'Éliminer la bande qui coupe la route du camp', L: r => [[r ? 'deinonychus' : 'dilophosaurus', r + 2]], loin: 0 },

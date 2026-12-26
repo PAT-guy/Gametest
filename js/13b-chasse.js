@@ -198,7 +198,7 @@ function capture(u) { u.capt = true; u.target = null; u.awareState = null; u.b.s
 function compter(u, capt) {
   if (u.juv) { CH.petits = (CH.petits || 0) + 1; say(capt ? 'Un petit endormi. Ça ne compte pas, et sa mère arrive.' : 'C\'était un petit. Zéro point, et personne n\'en parlera à la veillée.', 4); return; }
   const b = u.b, base = Math.max(20, u.def.cost * 10), p = Math.round(base * (b.tete ? CH.C.trophee ? 0.4 : 1.4 : 1) * (b.surpris ? 1.25 : 1) * (capt ? 1.6 : 1) * CH.D.p + Math.min(60, b.dist)), C = CH.C.cible;
-  CH.journal.push({ type: u.type, pts: p, tete: b.tete, dist: b.dist, capt, surpris: b.surpris, zone: b.zone, tard: b.tard }); if (!CH.C.trophee && (capt || !(chapitre() && chapitre().vivant && C && C[u.type]))) CH.fait[u.type] = (CH.fait[u.type] || 0) + 1;
+  CH.journal.push({ type: u.type, pts: b.suite ? Math.round(p * 0.5) : p, tete: b.tete, dist: b.dist, capt, surpris: b.surpris, zone: b.zone, tard: b.tard }); if (!CH.C.trophee && (capt || !(chapitre() && chapitre().vivant && C && C[u.type]))) CH.fait[u.type] = (CH.fait[u.type] || 0) + 1;
   say(u.def.label + (capt ? ' endormi' : ' abattu') + (!capt && b.zone ? ', ' + causeMort({ zone: b.zone, tard: b.tard }) : '') + ' : ' + p + ' points.');
   if (C && !CH.rempli && Object.keys(C).every(t => (CH.fait[t] || 0) >= C[t])) { CH.rempli = true; later(1.6, () => { say('Contrat rempli. Rentre au camp, ou reste pour la suite.', 4); snd('renfort'); }); }
 }
@@ -247,6 +247,11 @@ function reagir(u, src, blesse) {
   else if (b.tmp === 'chasse') { if (blesse && u.def.radius < 1.2 && u.hp < u.maxHp * 0.35) { b.men = src; etat(u, 'fuite', 6); b.gT = 0; return; } if (!deja && b.st !== 'bluff' && veutBluffer(u, src, blesse)) { lanceBluff(u); return; } if (b.cible !== src || !deja) { b.cible = src; etat(u, 'attaque', 0); crier(u); } b.vu = time; }
   else if (b.st !== 'charge') { b.cible = src; if (blesse && hyp(u, src) < 34) preparerCharge(u); else if (b.st !== 'menace') { etat(u, 'menace', 4); voix(u, 'menace', 0.9); } }
   for (const o of units) if (o !== u && o.alive && o.b && !o.capt && o.b.troupe === b.troupe && (o.b.al < 1 || src === CH.h && paisible(o.b)) && hyp(o, u) < (b.tmp === 'fuit' ? 38 : 20)) { o.b.al = 1; later(rnd(0.3, 1.1), () => { if (o.alive && !o.capt && CH) reagir(o, src); }); }
+}
+const VCHARGE = { stegosaurus: 5.4, ankylosaurus: 4.6, brachiosaurus: 3.8, iguanodon: 7.5 }; // une masse à pattes courtes ne rattrape pas un homme qui court
+function lacheProie(u, t, d) { // un herbivore défend sa place : tu t'en vas, il a gagné
+  const b = u.b, p = b.dMen || d; b.dMen = d; if (t !== CH.h || b.boite || b.tmp !== 'garde' || !b.chargeN || d < (b.encorne ? 3.5 : u.hp < u.maxHp * 0.9 ? 15 : 9) || d < p - 0.02 || CH.v < 2) return false;
+  b.chargeN = 0; b.encorne = false; b.cible = null; b.al = 0.3; b.renonce = time + 12; etat(u, 'calme', 3); if (time > (CH.lacheT || 0)) { CH.lacheT = time + 20; say(pick([u.def.label + ' s\'arrête. Tu as fui, il a gagné, il le racontera.', u.def.label + ' te laisse partir. L\'herbe l\'intéresse plus que toi. L\'herbe, elle, reste digne.']), 3); } return true;
 }
 function preparerCharge(u) { if (u.b.boite) { u.b.t = 3; if (u.b.st !== 'menace') etat(u, 'menace', 3); if (hyp(u, u.b.cible || CH.h) < u.def.range + 2) { u.b.vu = time - 5; u.b.cible = u.b.cible || CH.h; etat(u, 'attaque', 0); } return; } etat(u, 'elan', 0.75); crier(u, 1); }
 function bruit(x, z, r) {
@@ -312,12 +317,12 @@ function stepBete(u, dt) {
       const fl = def.radius < 1.2 && d > 6 ? Math.min(7, d * 0.45) * b.side : 0, ux = (t.x - u.x) / d, uz = (t.z - u.z) / d; D({ x: clamp(t.x - uz * fl, -MAP + 5, MAP - 5), z: clamp(t.z + ux * fl, -MAP + 5, MAP - 5) }, vCourse(u) * (u.cool > 0 && d < 5 ? 0.6 : 1)); direct = d < 7;
       if (def.pack === undefined && !def.ranged && isBig(u) && d < 14 && time - (b.rugi || -99) > 14) { b.rugi = time; crier(u, 1.2); shake = Math.max(shake, 0.15); }
     }
-  } else if (b.st === 'menace') { const t = b.cible || h, d = hyp(u, t); face = t; const pc = d > 12 && placeCercle(u, t); if (pc && Math.hypot(pc.x - u.x, pc.z - u.z) > 1.5) { D(pc, 2.6); face = null; } if (d < 8 + def.radius || (b.t <= 0 && d < 15)) preparerCharge(u); else if (b.t <= 0) { if (d > 22) { b.al = 0.3; etat(u, 'calme', 2); } else { b.t = 2.5; crier(u, 0.6); } } }
+  } else if (b.st === 'menace') { const t = b.cible || h, d = hyp(u, t); face = t; if (lacheProie(u, t, d)) return; const pc = d > 12 && placeCercle(u, t); if (pc && Math.hypot(pc.x - u.x, pc.z - u.z) > 1.5) { D(pc, 2.6); face = null; } if (d < 8 + def.radius || (b.t <= 0 && d < 15)) preparerCharge(u); else if (b.t <= 0) { if (d > 22) { b.al = 0.3; etat(u, 'calme', 2); } else { b.t = 2.5; crier(u, 0.6); } } }
   else if (b.st === 'elan') { const t = b.cible || h; face = t; if (!SIM && Math.random() < dt * 9) dust(u.x, u.z, 1); if (b.t <= 0) { const d = hyp(u, t) || 1; b.dx = (t.x - u.x) / d; b.dz = (t.z - u.z) / d; etat(u, 'charge', clamp(d / 8.5 + 0.7, 1, 2.6)); b.touche = false; } }
   else if (b.st === 'charge') {
-    const t = b.cible || h; gx = u.x + b.dx * 5; gz = u.z + b.dz * 5; sp = 9; direct = true;
-    if (!b.touche && hyp(u, t) < def.radius + t.def.radius + 1.1) { b.touche = true; frapper(u, t, 1.35); b.t = Math.min(b.t, 0.4); }
-    if (b.t <= 0 || Math.abs(u.x + b.dx) > MAP - 4.5 || Math.abs(u.z + b.dz) > MAP - 4.5) { etat(u, 'menace', 2.2); u.stunT = 0.9; }
+    const t = b.cible || h; gx = u.x + b.dx * 5; gz = u.z + b.dz * 5; sp = VCHARGE[u.type] || 9; direct = true;
+    if (!b.touche && hyp(u, t) < def.radius + t.def.radius + 1.1) { b.touche = true; if (t === h) b.encorne = true; frapper(u, t, 1.35); b.t = Math.min(b.t, 0.4); }
+    if (b.t <= 0 || Math.abs(u.x + b.dx) > MAP - 4.5 || Math.abs(u.z + b.dz) > MAP - 4.5) { etat(u, 'menace', 2.2); u.stunT = 0.9; b.chargeN = (b.chargeN || 0) + 1; b.dMen = 0; }
   }
   if (u.stunT > 0) sp = 0;
   marcher(u, gx, gz, sp, face, direct, dt);
