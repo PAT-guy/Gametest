@@ -9,7 +9,7 @@ const TARIFS = { arme: { p45: 1200, revolver: 1500, levier: 1900, arbalete: 2600
   for (const L of [PLATS, VINS]) for (const o of Object.values(L)) o.prix = a5(o.prix * TARIFS.table); }
 
 // ---- Le risque paie : sans cela, « Trois cornes » rapportait moins que quatre gallimimus ----
-const PRIME_RISQUE = { Facile: 100, Dangereux: 450, Mortel: 1000 };
+const PRIME_RISQUE = { Facile: 100, Tendu: 250, Dangereux: 450, Mortel: 1000 };
 CH_DIFF.difficile.p = 1.6;
 
 // ---- Le marché se lasse d'une espèce trop vendue, puis oublie ----

@@ -77,7 +77,7 @@ function plume(part, M, parent, a, dir, larg, L, c, bout, lat) { // lat : direct
   plate(part, M(c), [at(0, 0.25), at(0.45, 0.5), at(0.74, 0.46), at(0.74, -0.46), at(0.45, -0.5), at(0, -0.25)], parent); plate(part, M(bout), [at(0.74, 0.46), at(1, 0), at(0.74, -0.46)], parent);
 }
 function plumage(X) { // ailes repliées, éventail caudal, duvet du cou et du dos
-  const { part, M, g, tail, o, bw, bh, bl, by, lh, tl, head, hw, hh, hl } = X, tip = o.tip || o.belly, n = nf(9, 5), al = X.al;
+  const { part, M, g, tail, o, bw, bh, bl, by, lh, tl, head, hw, hh, hl } = X, tip = o.tip || o.belly, n = nf(9, 5), al = o.plumeL || X.al;
   for (const s of [-1, 1]) { const { e, h, p } = X.bras[s];
     for (let i = 0; i < n; i++) { const k = i / (n - 1), r = V3(...h).lerp(V3(...e), k), L = al * (1.75 - k * 0.55); plume(part, M, g, [r.x + s * bw * 0.05, r.y, r.z], [s * (0.42 - k * 0.12), -0.5 - k * 0.3, -1], al * 0.36, L * 1.4, i % 2 ? o.acc : o.dark, tip, [0, 1, -0.4]); }
     for (let i = 0; i < n; i++) { const k = i / (n - 1), r = V3(...h).lerp(V3(...p), k), L = al * 0.85; plume(part, M, g, [r.x + s * bw * 0.12, r.y + al * 0.07, r.z], [s * 0.32, -0.5, -1], al * 0.36, L * 1.25, i % 2 ? o.skin : ton(o.skin, 0.86), o.dark, [0, 1, -0.4]); } }

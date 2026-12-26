@@ -33,8 +33,8 @@ function stepCarcasses(dt) { // la plus proche à portée, et le travail en cour
   const h = CH.h; CH.carc = null; if (!h.alive) return; let best = 1e9;
   for (const u of units) if (examinable(u)) { const d = Math.hypot(u.x - h.x, u.z - h.z) - u.def.radius; if (d < 2.4 && d < best) { best = d; CH.carc = u; } }
   const w = CH.depece; if (!w) return; CH.carc = null;
-  if (Math.hypot(h.x - w.x, h.z - w.z) > 1.2 || CH.menace >= 3) { CH.depece = null; say('Tu lâches le couteau. La carcasse attendra.', 3); return; }
-  w.t += dt; if ((w.c -= dt) <= 0) { w.c = 1.1; snd('chair', w.u.x, w.u.z, 0.6); bruit(h.x, h.z, 8 * WX.hear); if (!SIM) puff(w.u.x, floorY(w.u.x, w.u.z) + 0.5, w.u.z, 0x8e2c25, 2); }
+  if (Math.hypot(h.x - w.x, h.z - w.z) > 1.2 || CH.menace >= 3) { CH.depece = null; say(PARTS[w.part].doux ? 'Tu recules. Elle dort encore.' : 'Tu lâches le couteau. La carcasse attendra.', 3); return; }
+  w.t += dt; if ((w.c -= dt) <= 0 && !PARTS[w.part].doux) { w.c = 1.1; snd('chair', w.u.x, w.u.z, 0.6); bruit(h.x, h.z, 8 * WX.hear); if (!SIM) puff(w.u.x, floorY(w.u.x, w.u.z) + 0.5, w.u.z, 0x8e2c25, 2); }
   if (w.t >= w.dur) { CH.depece = null; preleve(w.u, w.part); }
 }
 function preleve(u, part) {
