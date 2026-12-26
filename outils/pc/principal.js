@@ -5,6 +5,7 @@ app.setName('Bataille de dinosaures'); app.setPath('userData', process.env.DINOS
 const SAUVE = P.join(app.getPath('userData'), 'sauvegarde.json'), REGLAGES = P.join(app.getPath('userData'), 'fenetre.json');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('enable-unsafe-swiftshader'); // sans carte graphique utilisable, le jeu rame mais s'ouvre ; la page ne charge que nos fichiers
+app.commandLine.appendSwitch('no-proxy-server'); app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND'); // Electron cherche de lui-même des dictionnaires chez Google : aucune adresse n'aboutit
 app.commandLine.appendSwitch('disable-component-update'); app.commandLine.appendSwitch('disable-background-networking');
 protocol.registerSchemesAsPrivileged([{ scheme: 'jeu', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 const lit = f => { try { const t = fs.readFileSync(f, 'utf8'); JSON.parse(t); return t; } catch (e) { return null; } };
@@ -22,7 +23,7 @@ if (!app.requestSingleInstanceLock()) app.quit(); else {
       const f = P.normalize(P.join(RACINE, decodeURIComponent(new URL(q.url).pathname)));
       return f.startsWith(RACINE + P.sep) ? net.fetch(pathToFileURL(f).href).catch(() => new Response('', { status: 404 })) : new Response('', { status: 403 });
     });
-    const SES = session.defaultSession; SES.setSpellCheckerEnabled(false); SES.webRequest.onBeforeRequest((q, ok) => ok({ cancel: /^(https?|wss?|ftp):/.test(q.url) })); // aucun appel vers l'extérieur
+    const SES = session.defaultSession; SES.setSpellCheckerEnabled(false); SES.setSpellCheckerLanguages([]); SES.webRequest.onBeforeRequest((q, ok) => ok({ cancel: /^(https?|wss?|ftp):/.test(q.url) })); // aucun appel vers l'extérieur
     const permis = ['pointerLock', 'fullscreen', 'keyboardLock', 'clipboard-sanitized-write'];
     SES.setPermissionRequestHandler((w, p, ok) => ok(permis.includes(p))); SES.setPermissionCheckHandler((w, p) => permis.includes(p));
     ipcMain.on('lit', e => { e.returnValue = lit(SAUVE) || lit(SAUVE + '.bak'); });
