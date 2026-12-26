@@ -65,7 +65,7 @@ function examine(u) {
 function rangeGibier(ok) { // le coursier en route livre ce qu'il a déjà chargé
   if (CH.equipe && CH.equipe.course) finCourse(CH.equipe.course); const D = CH.depot || [], L = CH.gibier || []; gibier().push(...D); if (ok) gibier().push(...L); CH.depot = []; CH.livre = D.length; return L; }
 function bilanGibier(r) {
-  const L = r.gibier || [], coursier = CH && CH.livre ? `<p>The courier had already put ${CH.livre} piece${CH.livre > 1 ? 's' : ''} in the cold room.</p>` : ''; if (!L.length) return coursier;
+  const L = r.gibier || [], coursier = CH && CH.livre ? `<p>The courier had already put ${CH.livre} piece${CH.livre !== 1 ? 's' : ''} in the cold room.</p>` : ''; if (!L.length) return coursier;
   return coursier + `<p>${r.ok ? "In the cold room: " : "Lost on the way: "}${L.map(g => nomGibier(g) + ' (' + qualite(g.q) + ')').join(', ')}.${r.ok ? " <span class=\"dim\">For sale in the Game tab.</span>" : ''}</p>`;
 }
 let motGibier = null;

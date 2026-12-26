@@ -33,9 +33,9 @@ const effetSape = S => `+${S.swag * 2}% points, ${S.vue > 1 ? "spotted " + Math.
 function blocGaspard() {
   const S = armu(), mise = SAVE.chasse.sape || '', vu = tenueMise(), T = SAPES[vu], n = Object.keys(mesSapes()).length;
   const achat = essaiSape && T ? `<div class="rang"><button class="pxb go" id="sapePrend"${S.pts < prixSape(vu) ? ' disabled' : ''}>Buy, ${prixSape(vu)} points</button><button class="pxb" id="sapeRend">Take off</button></div>${S.pts < prixSape(vu) ? "<p class=\"mal\">You're missing " + (prixSape(vu) - S.pts) + ' points.</p>' : ''}` : '';
-  return `<p class="solde"><b class="or">${S.pts} points</b> in your pocket. ${n ? n + ' outfit' + (n > 1 ? 's' : '') + " in your trunk." : ''}</p>
+  return `<p class="solde"><b class="or">${S.pts} points</b> in your pocket. ${n ? n + ' outfit' + (n !== 1 ? 's' : '') + " in your trunk." : ''}</p>
     ${dialogue([['gaspard', T ? T.mot : "Try it on, it's free. Looking is free too, but you look like someone who wears hiking socks."]])}
-    <div class="reponses"><button class="pxb${vu ? '' : ' on'}" id="sape_"><b>Your own clothes</b> <span class="dim">no style, no effect</span></button>${Object.entries(SAPES).map(([k, P]) => `<button class="pxb${vu === k ? ' on' : ''}" id="sape_${k}" aria-pressed="${vu === k}"><b>${P.nom}</b> ${etoiles(P.swag)} <span class="${mesSapes()[k] ? 'bon' : 'or'}">${essaiSape === k ? "trying on" : mise === k ? "wearing" : mesSapes()[k] ? "yours" : prixSape(k) + ' points'}</span><br><span class="dim">${P.d}<br>${effetSape(P)}</span></button>${essaiSape === k ? achat : ''}`).join('')}</div>
+    <div class="reponses"><button class="pxb${vu ? '' : ' on'}" id="sape_"><b>Your own clothes</b> <span class="dim">no style, no effect</span></button>${Object.entries(SAPES).map(([k, P]) => `<button class="pxb${vu === k ? ' on' : ''}" id="sape_${k}" aria-pressed="${vu === k}"><b>${P.nom}</b> ${etoiles(P.swag)} <span class="${mesSapes()[k] ? 'bon' : 'or'}">${essaiSape === k ? "trying on" : mise === k ? "equipped" : mesSapes()[k] ? "yours" : prixSape(k) + ' points'}</span><br><span class="dim">${P.d}<br>${effetSape(P)}</span></button>${essaiSape === k ? achat : ''}`).join('')}</div>
     <p class="dim">Style counts when you return from a successful hunt. It doesn't count in the story or the daily hunt.</p>`;
 }
 function lieGaspard() {

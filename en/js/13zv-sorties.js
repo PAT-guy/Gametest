@@ -66,7 +66,7 @@ const _poseTombes = poseCamp; poseCamp = function () {
     const P = atelier(), p = ((T.n * 37) % 11 - 5) * 0.025; P(new THREE.SphereGeometry(0.62, 8, 5), 0x6a4a32, 0, 0, 0.55).scale.set(0.75, 0.32, 1.35); if (T.n % 3) { P(Box(0.12, 1.15, 0.1), BOIS2, 0, 0.55, -0.35, 0, 0, p); P(Box(0.66, 0.12, 0.1), BOIS, 0, 0.82, -0.34, 0, 0, p + 0.05); } else { P(Box(0.72, 0.85, 0.16), 0x84848e, 0, 0.42, -0.35, -0.05, 0, p); P(cyl(0.36, 0.16, 12), 0x84848e, 0, 0.85, -0.35, 1.57); } if (T.n % 4 === 1) P(new THREE.SphereGeometry(0.2, 8, 5), 0xb8814e, 0.05, 1.2, -0.35).scale.y = 0.5; P.fini(x, z, angleCamp(0)); (CH.tombes = CH.tombes || []).push({ x, z, T }); });
   return q;
 };
-const blocTombes = () => { const L = morts(); return L.length ? pli(`Cemetery: ${SAVE.chasse.nMorts} hunter${SAVE.chasse.nMorts > 1 ? 's' : ''} before you`, `<table>${L.slice().reverse().map(T => `<tr><td>N° ${T.n}, ${esc(T.nom)}</td><td class="dim">killed by: ${T.par}</td><td>« ${T.ep} »</td></tr>`).join('')}</table>${dialogue([['adrien', "There's room left. I thought big."]])}`) : ''; };
+const blocTombes = () => { const L = morts(); return L.length ? pli(`Cemetery: ${SAVE.chasse.nMorts} hunter${SAVE.chasse.nMorts !== 1 ? 's' : ''} before you`, `<table>${L.slice().reverse().map(T => `<tr><td>N° ${T.n}, ${esc(T.nom)}</td><td class="dim">killed by: ${T.par}</td><td>« ${T.ep} »</td></tr>`).join('')}</table>${dialogue([['adrien', "There's room left. I thought big."]])}`) : ''; };
 const _campTombes = ongletCamp; ongletCamp = function () { return _campTombes() + blocTombes(); };
 
 // ---- Ordres au compagnon, donnés à la radio ----

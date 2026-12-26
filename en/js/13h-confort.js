@@ -74,7 +74,7 @@ function etatVue() { const m = CH.menace; return m >= 2 ? ['oeil2', 'mal', "Unde
 function etatBruit() { const b = porteeOuie(CH.C.cible ? Object.keys(CH.C.cible)[0] : ''); return b < 0.5 ? ['bon', "Silent", 0] : b < 4 ? ['bon', "Soft steps", 1] : b < 13 ? ['or', "Audible steps", 2] : ['mal', "Noisy", 3]; }
 function etatOdeur() { // d'abord les animaux visibles, sinon la direction du regard
   const h = CH.h; let pres = null; for (const u of units) if (u.b && u.alive && !u.capt) { const dx = u.x - h.x, dz = u.z - h.z, d = Math.hypot(dx, dz); if (d < 45 && (!pres || d < pres.d) && voit(u, h)) pres = { d, k: (dx * wind.x + dz * wind.z) / (d || 1) }; }
-  if (pres) return pres.k > 0.6 ? ['mal', "Your scent is going to them"] : ['bon', "They can't smell you"];
+  if (pres) return pres.k > 0.6 ? ['mal', "Your scent reaches them"] : ['bon', "They can't smell you"];
   const k = Math.sin(CH.yaw) * wind.x + Math.cos(CH.yaw) * wind.z; return k > 0.6 ? ['or', "Your scent goes ahead"] : k < -0.6 ? ['bon', "Headwind, perfect"] : ['', "Crosswind"];
 }
 function hudVie() {

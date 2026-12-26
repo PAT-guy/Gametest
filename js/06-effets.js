@@ -45,7 +45,8 @@ function stepEffects(dt) {
     const p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; }
     p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.size += p.grow * dt;
   }
-  for (const p of parts) { _m4.compose(_p.set(p.x, p.y, p.z), _q, _s.setScalar(p.size * Math.min(1, p.life / p.max * 2))); pMesh.setMatrixAt(n, _m4); pMesh.setColorAt(n, _col.setHex(p.color)); n++; }
+  const oeil = phase === 'chasse' && typeof CP !== 'undefined' ? CP.position : null; // à hauteur d'yeux, une goutte tout près de l'œil cachait un quart de l'écran
+  for (const p of parts) { _m4.compose(_p.set(p.x, p.y, p.z), _q, _s.setScalar(p.size * Math.min(1, p.life / p.max * 2) * (oeil ? clamp((Math.hypot(p.x - oeil.x, p.y - oeil.y, p.z - oeil.z) - 0.5) / 2.5, 0.12, 1) : 1))); pMesh.setMatrixAt(n, _m4); pMesh.setColorAt(n, _col.setHex(p.color)); n++; }
   pMesh.count = n; pMesh.instanceMatrix.needsUpdate = true; if (pMesh.instanceColor) pMesh.instanceColor.needsUpdate = true;
   if (shake > 0) { shake = Math.max(0, shake - dt * 2.2); placeCamera(); }
   if (postMat.uniforms.flash.value > 0) postMat.uniforms.flash.value = Math.max(0, postMat.uniforms.flash.value - dt * 3);

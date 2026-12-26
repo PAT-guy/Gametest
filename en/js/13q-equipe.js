@@ -123,7 +123,7 @@ function stepEquipe(dt) {
     }
     if (roule(K, c.x, c.z, dt) <= (K.quoi === 'bete' ? K.u.def.radius + 1.3 : 2.2)) { K.etat = 'charge'; K.t = K.quoi === 'bete' ? 7 : 2.5; bruit(K.x, K.z, 14); }
   } else if (K.etat === 'charge') { if ((K.t -= dt) <= 0) { if (K.quoi !== 'bete' && Math.hypot(h.x - K.x, h.z - K.z) > 4) K.etat = 'aller'; else charge(K); } }
-  else if (roule(K, CH.camp.x + 3, CH.camp.z + 3, dt) <= 0.3) { if (K.charge.length) say(PERSOS[K.k].nom + " is back: " + K.charge.length + " piece" + (K.charge.length > 1 ? 's' : '') + " in the cold room.", 4); finCourse(K); }
+  else if (roule(K, CH.camp.x + 3, CH.camp.z + 3, dt) <= 0.3) { if (K.charge.length) say(PERSOS[K.k].nom + " is back: " + K.charge.length + " piece" + (K.charge.length !== 1 ? 's' : '') + " in the cold room.", 4); finCourse(K); }
 }
 function ouvreRadio() {
   if (!CH || !CH.h.alive || SIM) return; const K = CH.equipe.course, k = coursier(), nom = PERSOS[k].nom, L = K ? [] : carcassesLibres(), S = armu();

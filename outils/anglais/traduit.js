@@ -13,6 +13,7 @@ const change = (t, f) => { const M = G.mots[f] || {}; if (Object.hasOwn(M, t)) r
 function js(f) {
   let s = fs.readFileSync(R + f, 'utf8'); const E = [];
   for (const [a, b] of (G.avant[f] || [])) { if (!s.includes(a)) throw Error(f + ' : règle sans objet : ' + a); s = s.split(a).join(b); }
+  s = G.pluriel(s);
   w.simple(ac.parse(s, { ecmaVersion: 'latest' }), {
     Literal(n) { if (typeof n.value !== 'string') return; const r = change(n.value, f); if (r !== n.value) E.push([n.start, n.end, JSON.stringify(r)]); },
     TemplateLiteral(n) {
