@@ -119,6 +119,7 @@ function demarreJour() {
 
 // ---- Écrans ----
 function blocDefis() {
+  if (!ouvertAu('defis')) return '';
   const J = SAVE.chasse.jour, dj = reglageDuJour(dateDuJour()).reg, f = fatigue(REG.carte), B = SAVE.chasse.betes || [];
   return `<h3>Daily hunt</h3><p class="dim">Ten minutes, ${MAPS[dj.carte].name}, ${ARMES[dj.arme].nom.toLowerCase()}. The same for everyone.${J && J.date === dj.jour ? " Your best: <b class=\"or\">" + J.best + '</b>.' : ''}</p><button class="pxb" id="chJour">Play the daily hunt</button>
     <h3>Constraint (points +50%)</h3><div class="rang">${Object.entries(DEFIS).map(([k, d]) => `<button class="pxb mini${(REG.defi || 'aucun') === k ? ' on' : ''}" id="defi_${k}">${d.nom}</button>`).join('')}</div>${DEFIS[REG.defi] && DEFIS[REG.defi].txt ? `<p class="dim">${DEFIS[REG.defi].txt}</p>` : ''}

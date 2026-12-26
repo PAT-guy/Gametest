@@ -127,9 +127,9 @@ function ongletArmes() {
     : cartes(volet, optsDe(id, volet).map(([k, o]) => { const [t, cl] = etiquette(volet, k, o.prix); return [k, o.nom, t, '', cl]; }), choix(id, volet, c)) + `<p>${ARMURERIE[volet].L[choix(id, volet, c)].d}</p>`;
   return `<p class="solde"><b class="or">${S.pts} points</b> à dépenser chez Damien. Chaque chasse en rapporte.</p>${trieArmes(id)}
     <p>${A.desc}</p><p class="dim">${A.meca}. ${A.calNom}. ${A.mag} ${A.dose ? 'fléchette' : A.gun === 'arbalete' ? 'carreau' : 'coup'}${A.mag > 1 ? (A.gun === 'arbalete' ? 'x' : 's') : ''}, ${A.res} en réserve.</p>${armeAMoi(id) ? '' : `<div class="achat">À l'essai seulement. ${verrouArme(id) ? `<span class="mal">Damien la réserve au rang de ${RANGS[rangArme(id)][0].toLowerCase()}. Prix : ${A.prix} points.</span>` : S.pts >= A.prix ? `<button class="pxb go" id="arArme">Acheter l'arme, ${A.prix} points</button>` : `<span class="mal">Il te manque ${A.prix - S.pts} points.</span>`}</div>`}
-    <div class="rang onglets2">${vis.map(k => `<button class="pxb${k === volet ? ' on' : ''}" id="arv_${k}">${k === 'app' ? 'Apparence' : ARMURERIE[k].nom}</button>`).join('')}</div>${corps}
+    ${ouvertAu('accessoires') ? `<div class="rang onglets2">${vis.map(k => `<button class="pxb${k === volet ? ' on' : ''}" id="arv_${k}">${k === 'app' ? 'Apparence' : ARMURERIE[k].nom}</button>`).join('')}</div>${corps}` : ''}
     ${e && armeAMoi(id) ? `<div class="achat"><b>${nom}</b> est à l'essai. ${S.pts >= prix ? `<button class="pxb go" id="arAchat">Acheter, ${prix} points</button>` : `<span class="mal">Il te manque ${prix - S.pts} points.</span>`}</div>` : ''}
-    ${volet === 'app' ? '' : jauges(id, A)}${dialogue([['damien', DIT_DAMIEN[volet]]])}`;
+    ${volet === 'app' ? '' : jauges(id, A)}${ouvertAu('accessoires') ? dialogue([['damien', DIT_DAMIEN[volet]]]) : ''}`;
 }
 function lieArmes() {
   document.querySelectorAll('#page [data-g]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {

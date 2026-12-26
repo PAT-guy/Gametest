@@ -407,3 +407,7 @@ body.bouge #chDoigt button { outline: 2px dashed #ffd35c; touch-action: none; }
 @media (pointer: coarse) and (orientation: portrait) { .achasse .lecon #chInvite, .achasse .lecon #chInvite.info { top: 178px; } }
 body:has(#chDoigt.ouvert) #msg, body:has(#chDoigt.ouvert) #conseil, body:has(#chDoigt.ouvert) #chInvite { visibility: hidden; } #chPlus .pxb { white-space: nowrap; }
 @media (pointer: coarse) and (orientation: portrait) { .achasse #msg { left: calc(108px + env(safe-area-inset-left)); right: calc(62px + env(safe-area-inset-right)); width: fit-content; max-width: none; transform: none; margin: 0 auto; } .gaucher.achasse #msg { left: calc(62px + env(safe-area-inset-left)); right: calc(108px + env(safe-area-inset-right)); } }
+
+/* Découverte et territoires */
+.carte img.terrain { width: 96px; height: 56px; } .carte.payante:not(.on) img.terrain { filter: grayscale(.85) brightness(.75); } .ouvre { border: 2px solid #ffd35c; padding: 8px 12px; margin: 12px 0; } .ouvre p { margin: 4px 0; } #prochain { border-top: 1px solid #3a3f5c; padding-top: 8px; }
+.groupes .neuf::after, .onglets .neuf::after { content: 'neuf'; margin-left: 6px; font-size: 11px; padding: 0 4px; background: #ffd35c; color: #1a1c2c; }

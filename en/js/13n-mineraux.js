@@ -21,7 +21,9 @@ const MINERAUX = {
 const QUALITES = [["Chip", 0.5], ["Fine sample", 1], ["Collector's piece", 1.7]], SAC_MAX = 6;
 const qNom = q => QUALITES[q][0], coteMin = c => Math.round(MINERAUX[c.m].prix * QUALITES[c.q][1]);
 const mineraux = () => Object.entries(MINERAUX), ceuxDe = carte => mineraux().filter(([, m]) => m.c === carte);
-const geode = () => { const S = SAVE.chasse, G = S.geode || (S.geode = {}); G.sac = G.sac || []; G.coll = G.coll || {}; G.vendu = G.vendu || 0; G.humeur = G.humeur || {}; if (!MINERAUX[G.cmd]) G.cmd = pick(Object.keys(MINERAUX).filter(k => MINERAUX[k].rar > 1)); return G; };
+const geode = () => { const S = SAVE.chasse, G = S.geode || (S.geode = {}); G.sac = G.sac || []; G.coll = G.coll || {}; G.vendu = G.vendu || 0; G.humeur = G.humeur || {}; if (!MINERAUX[G.cmd] || !cmdPossible(G.cmd)) G.cmd = choisitCmd(); return G; };
+function cmdPossible(k) { return typeof carteAMoi !== 'function' || carteAMoi(MINERAUX[k].c); }
+function choisitCmd(av) { const T = Object.keys(MINERAUX).filter(k => MINERAUX[k].rar > 1 && k !== av), L = T.filter(cmdPossible); return pick(L.length ? L : T); }
 function tireMineral(carte) { const L = ceuxDe(carte); let r = Math.random() * L.reduce((a, [, m]) => a + m.rar, 0); for (const [k, m] of L) if ((r -= m.rar) < 0) return k; return L[0][0]; }
 const tireQualite = soin => { const r = Math.random(); return soin ? r < 0.12 ? 0 : r < 0.7 ? 1 : 2 : r < 0.62 ? 0 : r < 0.95 ? 1 : 2; };
 
@@ -100,7 +102,7 @@ let acheteur = 'paulin', dernierMot = null;
 function prixLot(v, L) { const G = geode(), h = G.humeur[v] || 1; return Math.round(L.reduce((a, c) => a + VENDEURS[v].cote(c, L.length) * (c.m === G.cmd ? 2 : 1), 0) * h); }
 function vendsLot(v, i) { // i : un seul kayou, ou tout le sac
   const G = geode(), L = i === undefined ? G.sac : [G.sac[i]]; if (!L.length || !L[0]) return 0; const p = prixLot(v, L), cmd = L.some(c => c.m === G.cmd); armu().pts += p; G.vendu += p; dernierMot = [[v, pick(VENDEURS[v].oui)]]; if (i === undefined) G.sac = []; else G.sac.splice(i, 1);
-  if (cmd) { const av = G.cmd; do G.cmd = pick(Object.keys(MINERAUX).filter(k => MINERAUX[k].rar > 1)); while (G.cmd === av); } checkAch({}); save(); if (!SIM) snd('renfort'); return p;
+  if (cmd) { G.cmd = choisitCmd(G.cmd); } checkAch({}); save(); if (!SIM) snd('renfort'); return p;
 }
 function marchande(v) { const G = geode(); if (G.humeur[v]) return false; const ok = Math.random() < 0.55; G.humeur[v] = ok ? 1.25 : 0.85; dernierMot = [['toi', "Come on, make an effort."], [v, ok ? "Fine. A quarter more, and you tell no one." : pick(VENDEURS[v].non)]]; save(); return ok; }
 function ongletGeode() {

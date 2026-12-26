@@ -41,7 +41,7 @@ addEventListener('keydown', e => { if (e.code === 'Enter' && CONS.k && enJeu()) 
 // ---- Menu Plus : seulement ce qui peut servir, avec les quantités ----
 function garnitPlus() {
   const n = { soin: CH.soins, piege: CH.pieges, appat: CH.appats };
-  $('chPlus').querySelectorAll('button').forEach(b => { const c = b.dataset.c; b.dataset.nom = b.dataset.nom || b.textContent; b.hidden = c in n ? !(n[c] > 0) : c === 'lampe' ? !(CH.torche && (CH.nuit > 0.25 || CH.lampe)) : false; b.innerHTML = b.dataset.nom + (c in n ? ` <i>${n[c]}</i>` : ''); });
+  $('chPlus').querySelectorAll('button').forEach(b => { const c = b.dataset.c; b.dataset.nom = b.dataset.nom || b.textContent; b.hidden = c in n ? !(n[c] > 0) : c === 'lampe' ? !(CH.torche && (CH.nuit > 0.25 || CH.lampe)) : false; if (!ouvertAu(c)) b.hidden = true; b.innerHTML = b.dataset.nom + (c in n ? ` <i>${n[c]}</i>` : ''); });
 }
 const _cmdAisance = commande; commande = function (c) { if (c === 'plus' && CH && enJeu()) garnitPlus(); return _cmdAisance(c); };
 cvs.addEventListener('pointerdown', () => $('chDoigt').classList.remove('ouvert')); // toucher à côté referme
