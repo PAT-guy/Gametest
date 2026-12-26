@@ -117,6 +117,7 @@ function visage(X, h, o) {
   if (!fin) { X.bloc(0.034, 0.006, 0.006, mel(sk, 0x8e2c25, 0.5), 0, 0.05, S.z(0, 0.05) + 0.001, h); X.bloc(0.018, 0.03, 0.02, sk, 0, 0.09, S.z(0.02, 0.09) + 0.01, h); return; }
   const lv = F ? o.levres || 0xb8483e : mel(sk, 0x9a3a30, 0.36), lw = (F ? 0.0225 : 0.0245) * (v.bouche || 1), ym = 0.0505, sr = v.sourire === undefined ? 0.0012 : v.sourire, B = (x, dy, dz, e, f) => [x, ym + dy + sr * Math.pow(x / lw, 2), S.z(Math.abs(x), ym) + dz, e, f], gr = F ? 1.25 : 1;
   tube([B(-lw, 0, -0.0006, 0.0006, 0.0006), B(-lw * 0.4, 0.0034 * gr, 0.0002, 0.0024, 0.0026 * gr), B(0, 0.0028 * gr, 0.0004, 0.0024, 0.0023 * gr), B(lw * 0.4, 0.0034 * gr, 0.0002, 0.0024, 0.0026 * gr), B(lw, 0, -0.0006, 0.0006, 0.0006)], lv, { p: h, N: 8, sub: 3 }); tube([B(-lw * 0.9, -0.0006, -0.0006, 0.0006, 0.0006), B(0, -0.0042 * gr, 0.0006, 0.003, 0.0031 * gr), B(lw * 0.9, -0.0006, -0.0006, 0.0006, 0.0006)], ton(lv, 1.08), { p: h, N: 8, sub: 4 });
+  h.userData.face = { y: ym, z: S.z(0, ym) + 0.0012, w: lw, xe, ye, ze: S.z(xe, ye) - 0.0012, peau: F ? mel(sk, 0x6b3f3a, 0.2) : ton(sk, 0.94) }; // la bouche qui parle et les paupières s'y accrochent
   tube([B(-lw * 1.04, 0.0002, 0.0002, 0.0006, 0.0006), B(-lw * 0.4, 0.0002, 0.0026, 0.0008, 0.0009), B(lw * 0.4, 0.0002, 0.0026, 0.0008, 0.0009), B(lw * 1.04, 0.0002, 0.0002, 0.0006, 0.0006)], ton(lv, 0.42), { p: h, N: 5, sub: 3 });
 }
 // ---- Cheveux et barbe : des nappes tendues sur le crâne, striées dans le sens du poil ----

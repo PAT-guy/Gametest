@@ -105,12 +105,12 @@ function fiche(t) { const f = $('fiche'); if (!t || phase !== 'deploy') { f.styl
 $('btnAuto').onclick = () => {
   if (B.camp) { for (const v of SAVE.camp.army.filter(v => !v.out && !units.some(u => u.vet === v)).sort((a, b) => b.lvl - a.lvl || DEFS[b.type].cost - DEFS[a.type].cost)) if (DEFS[v.type].cost <= budget && cardTypes().includes(v.type)) { autoArmy(playerTeam, 'player', 0, { forced: [v] }); if (autoArmy.last.length) budget -= DEFS[v.type].cost; } }
   else if (B.allow) { for (let i = 0; i < 40; i++) { const L = B.allow.filter(t => DEFS[t].cost <= budget); if (!L.length) break; const t = pick(L); autoArmy(playerTeam, 'player', 0, { forced: [t] }); if (autoArmy.last.length) budget -= DEFS[t].cost; } }
-  else { const n = units.length, b = budget; autoArmy(playerTeam, 'player', budget); budget = b - units.slice(n).reduce((s, u) => s + u.def.cost, 0); }
+  else { const n = units.length, b = budget; autoArmy(playerTeam, 'player', budget); budget = b - units.slice(n).reduce((s, u) => s + (u.enclos ? 0 : u.def.cost), 0); }
   buildCards();
 };
 function clearPlayer() { units.filter(u => u.owner === 'player' && !u.def.convoy && !u.def.building).forEach(removeUnit); budget = B.budget || BUDGET; }
 $('btnClear').onclick = () => { clearPlayer(); buildCards(); };
-$('btnSaveArmy').onclick = () => { SAVE.armies[playerTeam] = units.filter(u => u.owner === 'player' && !u.def.passive || u.owner === 'player' && u.def.wall).map(u => [u.type, +u.x.toFixed(1), +u.z.toFixed(1)]); save(); say(saveOk ? 'Armée gardée : ' + SAVE.armies[playerTeam].length + ' unités.' : 'Sauvegarde refusée par le navigateur.'); };
+$('btnSaveArmy').onclick = () => { SAVE.armies[playerTeam] = units.filter(u => !u.enclos).filter(u => u.owner === 'player' && !u.def.passive || u.owner === 'player' && u.def.wall).map(u => [u.type, +u.x.toFixed(1), +u.z.toFixed(1)]); save(); say(saveOk ? 'Armée gardée : ' + SAVE.armies[playerTeam].length + ' unités.' : 'Sauvegarde refusée par le navigateur.'); };
 $('btnLoadArmy').onclick = () => {
   const A = SAVE.armies[playerTeam]; if (!A || !A.length) { say('Aucune armée gardée pour ce camp.'); return; } if (B.camp) { say('En campagne, l\'armée vient de tes effectifs.'); return; }
   clearPlayer(); let miss = 0; for (const [t, x, z] of A) { if (!cardTypes().includes(t) || DEFS[t].cost > budget) { miss++; continue; } if (!canPlace(t, x, z, playerZone())) addUnit(t, x, z, 'player'); else { autoArmy(playerTeam, 'player', 0, { forced: [t] }); if (!autoArmy.last.length) { miss++; continue; } } budget -= DEFS[t].cost; }
@@ -125,7 +125,7 @@ function placeAt(p) {
   const err = canPlace(selectedType, p.x, p.z, playerZone()); if (err) { say(err); return; }
   const u = addUnit(selectedType, p.x, p.z, 'player', vet); budget -= d.cost; dust(p.x, p.z, 3); snd('clic'); buildCards();
 }
-function removeAt(p) { const u = p && unitNear(p, o => o.owner === 'player' && !o.def.convoy && !o.def.building, 1); if (!u) return; budget += u.def.cost; removeUnit(u); buildCards(); }
+function removeAt(p) { const u = p && unitNear(p, o => o.owner === 'player' && !o.def.convoy && !o.def.building, 1); if (!u) return; if (!u.enclos) budget += u.def.cost; removeUnit(u); buildCards(); }
 function launch() {
   if (!units.some(u => u.owner === 'player' && fighter(u))) return;
   zoneLines.forEach(l => scene.remove(l)); zoneLines = [];
