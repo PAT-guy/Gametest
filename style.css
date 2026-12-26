@@ -368,5 +368,23 @@ body.bouge #chDoigt button { outline: 2px dashed #ffd35c; touch-action: none; }
 /* Clarté : un réglage par bloc, boutons tactiles dessinés, marchands sur deux colonnes au téléphone */
 .opt2 { gap: 14px 30px; align-items: start; } .opt2 > section { display: contents; } .regl h3 { margin: 0 0 6px; } .regl p.dim { margin: 5px 0 0; }
 #chDoigt > .pxb .ic { width: 24px; height: 24px; margin: 0; display: block; } #chDoigt > .pxb:has(.ic) { display: grid; place-items: center; overflow: visible; } #chDoigt em { display: none; font-style: normal; }
-.debutant #chDoigt > .pxb em { display: block; position: absolute; left: 50%; top: 100%; translate: -50% -9px; padding: 0 3px; font-size: 10px; line-height: 13px; white-space: nowrap; background: rgba(26,28,44,.75); border-radius: 3px; }
+.debutant #chDoigt > .pxb em { display: block; position: absolute; left: 50%; top: 100%; translate: -50% -9px; padding: 0 3px; font-size: 10px; line-height: 13px; white-space: nowrap; background: rgba(26,28,44,.75); color: #fbf3d9; border-radius: 3px; }
 @media (pointer: coarse) and (orientation: landscape) { #page:has(#cpNon) { max-width: min(96vw, 820px); width: 96vw; } #page:has(#cpNon) .reponses { grid-template-columns: 1fr 1fr; } #page:has(#cpNon) .dialogue p, #page:has(#cpNon) p { margin-top: 2px; margin-bottom: 4px; } }
+
+/* La chasse au pouce */
+#joy.court { border-color: #ffd35c; } #joy.court i { background: #ffd35c; } #joy::after { content: ''; position: absolute; inset: -25px; border: 2px dashed rgba(251,243,217,.16); border-radius: 50%; } #joy.court::after { border-color: rgba(255,211,92,.6); }
+#annuleTir { display: none; } #chDoigt .absent { display: none !important; } .bouge #chDoigt .absent { display: grid !important; }
+@media (pointer: coarse) {
+  #chDoigt > .pxb::before { content: ''; position: absolute; inset: -7px; border-radius: inherit; }
+  #chDoigt > .d-agir { right: calc(100px + env(safe-area-inset-right)); bottom: calc(172px + env(safe-area-inset-bottom)); background: rgba(168,220,98,.88); color: #16240c; }
+  #chDoigt > .d-bande { right: calc(100px + env(safe-area-inset-right)); bottom: calc(246px + env(safe-area-inset-bottom)); background: rgba(251,243,217,.9); color: #b93a2a; }
+  #chDoigt > .d-recharge.creux { opacity: .38; } #chDoigt > .d-recharge.presse { background: rgba(224,160,66,.92); color: #1a1c2c; } #chDoigt > .d-bas.on { background: rgba(255,211,92,.92); color: #1a1c2c; }
+  .ajuste #chDoigt > .pxb:not(.d-feu) { visibility: hidden; }
+  .ajuste #annuleTir { display: grid; place-items: center; align-content: center; position: fixed; right: calc(10px + env(safe-area-inset-right)); top: 60px; width: 84px; height: 56px; border-radius: 28px; background: rgba(26,28,44,.72); border: 2px solid rgba(251,243,217,.5); color: #fbf3d9; font: 10px/1.1 var(--txt); pointer-events: none; }
+  #annuleTir b { font-size: 20px; line-height: 18px; } .ajuste #annuleTir.on { background: #c4452e; border-color: #fff; scale: 1.15; } .gaucher #annuleTir { transform: scaleX(-1); }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  #chDoigt > .d-agir { right: calc(152px + env(safe-area-inset-right)); bottom: calc(76px + env(safe-area-inset-bottom)); } #chDoigt > .d-bande { right: calc(18px + env(safe-area-inset-right)); bottom: calc(160px + env(safe-area-inset-bottom)); }
+  #chDoigt > .d-pause, #chDoigt > .d-plus { width: 50px !important; height: 34px !important; font-size: 10px; } #chDoigt > .d-plus { right: calc(68px + env(safe-area-inset-right)); }
+  .ajuste #annuleTir { top: 10px; }
+}
