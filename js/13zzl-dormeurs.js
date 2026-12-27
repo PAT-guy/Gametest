@@ -66,13 +66,22 @@ examine = (de => function (u) {
 })(examine);
 
 // ---- Le collier : on le voit sur la bête, et on la retrouve aux sorties suivantes ----
+function dosA(m, z) { // hauteur du dos à cet endroit, dans le repère de la bête
+  const inv = new THREE.Matrix4().copy(m.matrixWorld).invert(), M4 = new THREE.Matrix4(), v = new THREE.Vector3(); let y = 0;
+  m.traverse(o => { if (!o.isMesh) return; const A = o.geometry.attributes.position; M4.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < A.count; i++) { v.fromBufferAttribute(A, i).applyMatrix4(M4); if (Math.abs(v.x) < 0.25 && Math.abs(v.z - z) < 0.2 && v.y > y) y = v.y; } }); return y - 0.03;
+}
+function poseBalise(u, sur, q, y, z) {
+  const H = u.balise = new THREE.Group(), or = new THREE.MeshLambertMaterial({ color: 0xff7a1f, emissive: 0x7a2c00 }), noir = new THREE.MeshLambertMaterial({ color: 0x23262f }), pz = (geo, m, h) => { const o = new THREE.Mesh(geo, m); o.position.y = h; H.add(o); };
+  pz(new THREE.BoxGeometry(q * 1.3, q * 0.6, q * 1.3), or, q * 0.2); pz(new THREE.CylinderGeometry(q * 0.07, q * 0.1, q * 2.4, 5), noir, q * 1.6); pz(new THREE.SphereGeometry(q * 0.3, 8, 6), or, q * 2.9); H.position.set(0, y, z); sur.add(H);
+}
 function poseCollier(u) { // serré sur l'épaisseur réelle du cou, mesurée sur ses sommets
-  u.collier = true; CH.colliers = (CH.colliers || []).concat(u); const C = u.ud.cou, T = u.ud.head; if (!u.mesh || !C || !T) return; u.mesh.updateMatrixWorld(true);
+  u.collier = true; CH.colliers = (CH.colliers || []).concat(u); const C = u.ud.cou, T = u.ud.head; if (!u.mesh) return; u.mesh.updateMatrixWorld(true); if (!C || !T) { poseBalise(u, u.mesh, 0.12, dosA(u.mesh, -0.5), -0.5); return; }
   const inv = new THREE.Matrix4().copy(C.matrixWorld).invert(), d = T.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv); d.x = 0; const L = d.length() || 1, k = 0.42, v = new THREE.Vector3(), m4 = new THREE.Matrix4(), P = []; d.normalize();
   const lit = o => { if (o === T) return; if (o.isMesh) { const A = o.geometry.attributes.position; m4.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < A.count; i++) { v.fromBufferAttribute(A, i).applyMatrix4(m4); const t = v.dot(d); P.push([Math.abs(t - L * k), v.x, v.y - d.y * t, v.z - d.z * t]); } } o.children.forEach(lit); }; lit(C); if (!P.length) return;
   P.sort((a, b) => a[0] - b[0]); const Q = P.slice(0, Math.max(24, P.length * 0.06 | 0)), rx = Math.max(...Q.map(q => Math.abs(q[1]))), g = new THREE.Group(), r = rx * 1.14, haut = Math.min(1.25, Math.max(...Q.map(q => Math.hypot(q[2], q[3]))) / rx);
   const a = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.12, 6, 18), new THREE.MeshLambertMaterial({ color: 0xff7a1f })), c = new THREE.Mesh(new THREE.BoxGeometry(r * 0.5, r * 0.36, r * 0.36), new THREE.MeshLambertMaterial({ color: 0x23262f })); a.scale.y = haut; c.position.y = r * haut * 1.05; g.add(a, c);
   const Z = d, X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3().crossVectors(Z, X); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); g.position.copy(d).multiplyScalar(L * k); C.add(g); u.colG = g;
+  const B = u.ud.anat; if (L < r * 1.7 && B) { const z = B.bl * (B.garde === 'voile' ? 0.98 : 0.3); poseBalise(u, u.mesh, Math.max(0.12, B.bw * 0.3), dosA(u.mesh, z), z); } else poseBalise(u, g, r * 0.5, r * haut, 0); // cou caché par une collerette : la balise va sur le garrot
 }
 demarreChasse = (de => function (...a) {
   const r = de(...a), C = SAVE.chasse.colliers; if (SIM || !C || !CH || CH.reg.contrat === 'apprendre') return r; const vus = [];
