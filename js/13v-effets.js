@@ -1,7 +1,7 @@
 // ================= Effets de la chasse : eau, vent dans la végétation, yeux dans la nuit =================
 // Rien ici ne touche aux règles. En bataille vue de haut, tout reste immobile (FX.on = 0).
 const FX = { on: { value: 0 }, t: { value: 0 }, vent: { value: new THREE.Vector2(1, 0) }, force: { value: 1 }, pluie: { value: 0 }, lave: { value: 0 },
-  moi: { value: new THREE.Vector3(0, 0, 0) }, pas: { value: 0 }, fond: { value: null }, taille: { value: 93 } };
+  moi: { value: new THREE.Vector3(0, 0, 0) }, net: { value: 0 }, soleil: { value: new THREE.Vector3(0, 1, 0) }, ciel: { value: new THREE.Color(0x8cc5d6) }, pas: { value: 0 }, fond: { value: null }, taille: { value: 93 } };
 
 // ---- L'eau : vaguelettes, écume au bord, ronds sous les pas et sous la pluie ----
 function peintFond() { // hauteur du sol sur une texture, pour savoir où finit l'eau
@@ -12,9 +12,9 @@ function peintFond() { // hauteur du sol sur une texture, pour savoir où finit 
   FX.fond.value = t; FX.taille.value = GN;
 }
 waterMesh.material.onBeforeCompile = s => {
-  Object.assign(s.uniforms, { fxOn: FX.on, fxT: FX.t, fxPluie: FX.pluie, fxMoi: FX.moi, fxPas: FX.pas, fxFond: FX.fond, fxTaille: FX.taille, fxLave: FX.lave, fxNet: FX.net });
+  Object.assign(s.uniforms, { fxOn: FX.on, fxT: FX.t, fxPluie: FX.pluie, fxMoi: FX.moi, fxPas: FX.pas, fxFond: FX.fond, fxTaille: FX.taille, fxLave: FX.lave, fxNet: FX.net, fxSoleil: FX.soleil, fxCiel: FX.ciel });
   s.vertexShader = 'varying vec3 vMonde;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMonde = (modelMatrix * vec4(position, 1.0)).xyz;');
-  s.fragmentShader = `varying vec3 vMonde; uniform float fxOn, fxT, fxPluie, fxPas, fxTaille, fxLave, fxNet; uniform vec3 fxMoi; uniform sampler2D fxFond;
+  s.fragmentShader = `varying vec3 vMonde; uniform float fxOn, fxT, fxPluie, fxPas, fxTaille, fxLave, fxNet; uniform vec3 fxMoi, fxSoleil, fxCiel; uniform sampler2D fxFond;
     float fxAlea(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.55); }
   ` + s.fragmentShader.replace('#include <fog_fragment>', `
     if (fxLave > 0.5) { // lave : croûte sombre fendue d'orange
@@ -32,6 +32,11 @@ waterMesh.material.onBeforeCompile = s => {
       float bord = -fond - 0.07 * sin(fxT * 2.2 + w.x * 2.7 + w.y * 1.9);
       if (fxNet > 0.5) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.5, 0.66, 0.72), (1.0 - smoothstep(-0.02, 0.13, bord)) * 0.55);
       else if (bord < 0.07 && fond < 0.02) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.6, 0.74, 0.78), 0.75);
+      if (fxNet > 0.5) { // l'eau renvoie le ciel quand on la regarde de loin, et le soleil par éclats
+        vec3 N = normalize(vec3(0.07 * sin(w.x * 2.3 + fxT * 1.4 + sin(w.y * 1.1)) + 0.04 * sin(w.x * 6.1 - w.y * 3.7 + fxT * 2.6), 1.0, 0.07 * sin(w.y * 2.9 - fxT * 1.2 + sin(w.x * 1.3)) + 0.04 * sin(w.y * 7.3 + w.x * 2.1 + fxT * 2.2)));
+        vec3 V = normalize(cameraPosition - vMonde); float F = 0.06 + 0.8 * pow(1.0 - max(0.0, dot(N, V)), 3.0);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, fxCiel, F) + fxSoleil.y * vec3(1.0, 0.85, 0.6) * pow(max(0.0, dot(reflect(-V, N), normalize(fxSoleil))), 160.0) * 0.022;
+      }
       float r = distance(w, fxMoi.xz);
       if (fxPas > 0.0 && r < 3.2 && sin(r * 6.0 - fxT * 9.0) > 0.86) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.7, 0.82, 0.86), fxPas * (1.0 - r / 3.2));
       if (fxPluie > 0.0) { // un rond par case, chacun à son heure
@@ -47,8 +52,8 @@ waterMesh.material.needsUpdate = true;
 function matiereSouple(herbe) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { fxOn: FX.on, fxT: FX.t, fxVent: FX.vent, fxForce: FX.force, fxMoi: FX.moi });
-    s.vertexShader = 'uniform float fxOn, fxT, fxForce; uniform vec2 fxVent; uniform vec3 fxMoi;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    Object.assign(s.uniforms, { fxOn: FX.on, fxT: FX.t, fxVent: FX.vent, fxForce: FX.force, fxMoi: FX.moi, fxNet: FX.net });
+    s.vertexShader = 'uniform float fxOn, fxT, fxForce, fxNet; uniform vec2 fxVent; uniform vec3 fxMoi;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
       if (fxOn > 0.5) {
         mat4 M = modelMatrix * instanceMatrix; vec3 pied = M[3].xyz; mat3 R = mat3(M);
@@ -62,6 +67,8 @@ function matiereSouple(herbe) {
       }
       #endif`);
   };
+  const _s = m.onBeforeCompile; m.onBeforeCompile = (s, R) => { _s(s, R); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+      vColor.rgb *= mix(1.0, ${herbe ? 'mix(0.68, 1.22, clamp(position.y / 1.1, 0.0, 1.0))' : 'position.y < 2.6 ? 1.0 : mix(0.7, 1.2, smoothstep(3.0, 9.5, position.y + length(position.xz) * 0.5))'}, fxNet); // le bas des feuillages est à l'ombre du haut`); };
   m.customProgramCacheKey = () => 'souple' + herbe;
   return m;
 }

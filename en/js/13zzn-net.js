@@ -1,6 +1,5 @@
 // ================= Image nette : la même scène sans gros pixels ni palette. Le pixel art reste au choix dans les options =================
 // La finesse suit l'écran, puis descend d'un cran quand l'appareil peine : c'est elle qui coûte, bien plus que les bêtes ou les arbres.
-FX.net = { value: 0 };
 const FINESSE = [1, 0.8, 0.64, 0.5]; // part de la finesse choisie, cran par cran
 const finesseNet = () => { const d = Math.min(2, window.devicePixelRatio || 1), q = qualite3d(); return Math.max(0.5, q === 'bas' ? Math.min(1, d) * 0.75 : (OPT.qual === 'haut' ? Math.max(1.5, d) : d) * FINESSE[clamp(+OPT.cran || 0, 0, 3)]); };
 agrandit.uniforms.pas = { value: new THREE.Vector2() };

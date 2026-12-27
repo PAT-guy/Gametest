@@ -104,13 +104,13 @@ const postMat = new THREE.ShaderMaterial({
     tColor: { value: null }, tDepth: { value: null },
     res: { value: new THREE.Vector2() }, palette: { value: palette }, teintes: { value: tableTeintes },
     fog: { value: 0 }, flash: { value: 0 }, gain: { value: 1.12 }, blanc: { value: new THREE.Vector3(1, 1, 1) }, gens: { value: new THREE.Vector3(1, 1, 1) }, persp: { value: new THREE.Vector3(0, 0, 0) },
-    detache: { value: 1 }, ep: { value: 1 }, halo: { value: new THREE.Vector3(0.75, 0.86, 0.9) },
+    detache: { value: 1 }, ep: { value: 1 }, ao: { value: 0 }, astre: { value: new THREE.Vector4(0, 0, 0, 0) }, lueur: { value: new THREE.Vector3(1, 0.85, 0.6) }, halo: { value: new THREE.Vector3(0.75, 0.86, 0.9) },
   },
   defines: { PN: palette.length, DEB: '14.0', FORCE: '0.62', FINH: '34.0' },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
     uniform sampler2D tColor; uniform sampler2D tDepth;
-    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash; uniform float gain; uniform vec3 blanc, gens; uniform vec3 persp; uniform sampler2D teintes; uniform float detache, ep; uniform vec3 halo;
+    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash; uniform float gain; uniform vec3 blanc, gens; uniform vec3 persp; uniform sampler2D teintes; uniform float detache, ep, ao; uniform vec3 halo, lueur; uniform vec4 astre;
     varying vec2 vUv;
     float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
     float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -139,6 +139,12 @@ const postMat = new THREE.ShaderMaterial({
       else if (!isU && raw.a < 0.95) c *= GENS; // 0.9 : les gens du camp. L'ombre du jour et la lune sont bleues : sans correction, une peau tombe sur un gris de la palette
       #ifdef NET
         edge = false; // image nette : les volumes suffisent
+        if (ao > 0.0 && persp.x > 0.0 && loin < 45.0) { // creux assombris : la profondeur est affine sur un plan, donc un sol plat ne s'ombre pas lui-même
+          float zk = (persp.y - persp.x) / (persp.x * persp.y), t = 0.3, somme = 0.0, h = min(ao / loin, 0.09);
+          for (int i = 0; i < 4; i++) { float a = t + float(i) * 0.785; vec2 v = vec2(cos(a) * res.y / res.x, sin(a)) * h * (0.35 + 0.21 * float(i));
+            float m = (2.0 * d - texture2D(tDepth, uv + v).r - texture2D(tDepth, uv - v).r) * loin * loin * zk; somme += clamp(m * 1.6, 0.0, 1.0) * (1.0 - smoothstep(0.9, 2.4, m)); }
+          c *= 1.0 - 0.62 * somme * 0.25 * (1.0 - smoothstep(28.0, 45.0, loin)) * (raw.a > 0.82 && raw.a < 0.88 ? 0.6 : 1.0);
+        }
       #endif
       if (isU) c = c * blanc * gain + 0.02;
       else {
@@ -162,6 +168,12 @@ const postMat = new THREE.ShaderMaterial({
         c = mix(c, vec3(0.62, 0.64, 0.66), step(bayer4(p), k * 1.05) * 0.75 + k * 0.2);
       #endif
       }
+      #ifdef NET
+        if (astre.w > 0.0) { // le soleil : un disque dans le ciel, et l'air qui s'éclaire autour, davantage au loin
+          float q = length((vUv - astre.xy) * vec2(res.x / res.y, 1.0)), ciel = step(0.99999, d);
+          c += lueur * astre.w * (ciel * (smoothstep(astre.z, astre.z * 0.82, q) * 0.8 + 0.2 * exp(-q * 5.0)) + mix(smoothstep(10.0, 130.0, loin), 1.0, ciel) * 0.18 * exp(-q * 1.9));
+        }
+      #endif
       c = mix(c, vec3(1.0), flash);
     #ifdef NET
       c = clamp(c, 0.0, 1.0); c.b -= 0.6 * max(0.0, c.b - max(c.r, c.g) * 1.3); // la lune ne peint pas tout en bleu vif
