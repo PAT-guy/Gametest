@@ -68,7 +68,12 @@ function matiereSouple(herbe) {
       #endif`);
   };
   const _s = m.onBeforeCompile; m.onBeforeCompile = (s, R) => { _s(s, R); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
-      vColor.rgb *= mix(1.0, ${herbe ? 'mix(0.68, 1.22, clamp(position.y / 1.1, 0.0, 1.0))' : 'position.y < 2.6 ? 1.0 : mix(0.7, 1.2, smoothstep(3.0, 9.5, position.y + length(position.xz) * 0.5))'}, fxNet); // le bas des feuillages est à l'ombre du haut`); };
+      vColor.rgb *= mix(1.0, ${herbe ? 'mix(0.68, 1.22, clamp(position.y / 1.1, 0.0, 1.0))' : 'position.y < 2.6 ? 1.0 : mix(0.7, 1.2, smoothstep(3.0, 9.5, position.y + length(position.xz) * 0.5))'}, fxNet); // le bas des feuillages est à l'ombre du haut
+      vFeuille = position;`); s.vertexShader = 'varying vec3 vFeuille;\n' + s.vertexShader; if (!herbe)
+    s.fragmentShader = 'varying vec3 vFeuille; uniform float fxNet;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      if (fxNet > 0.5 && vColor.g > vColor.r * 0.75 && vColor.g > vColor.b * 1.6) { // moucheté de feuilles : une tache par tiers de mètre, effacée au loin
+        vec3 q = vFeuille * 5.5; float net = 1.0 - smoothstep(0.5, 1.3, length(fwidth(q))); vec3 i = floor(q + sin(q.yzx * 1.7) * 0.6);
+        diffuseColor.rgb *= 1.0 + (fract(sin(dot(i, vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5) * 0.55 * net; }`); };
   m.customProgramCacheKey = () => 'souple' + herbe;
   return m;
 }

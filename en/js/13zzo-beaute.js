@@ -81,6 +81,34 @@ function majTapis() {
   if (cx !== TAPIS.cx || cz !== TAPIS.cz || TAPIS.sale && performance.now() - TAPIS.t > 400) { TAPIS.sale = false; TAPIS.t = performance.now(); TAPIS.cx = cx; TAPIS.cz = cz; semeTapis(cx, cz); }
 }
 
+// ---- Des feuilles au bord des couronnes : les boules à facettes deviennent des feuillages ----
+// Ajoutées à la fin de la forme : on les cache d'un trait (pixel art, appareil qui peine) sans rien reconstruire.
+const TOUFFUS = new Set();
+function touffu(src) {
+  if (src.userData.touffu) return src.userData.touffu; if (src.userData.base !== undefined) return src;
+  const P = src.attributes.position.array, C = src.attributes.color.array, alea = makeRng(src.attributes.position.count), T = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3(); let aire = 0;
+  for (let i = 0; i + 8 < P.length; i += 9) {
+    const R = C[i], V = C[i + 1], B = C[i + 2]; if (!(V > R * 0.75 && V > B * 1.6) || (P[i + 1] + P[i + 4] + P[i + 7]) / 3 < 1.7) continue;
+    a.fromArray(P, i); b.fromArray(P, i + 3); c.fromArray(P, i + 6); const s = n.subVectors(b, a).cross(e.subVectors(c, a)).length() / 2; if (s < 0.004) continue; T.push([i, s]); aire += s;
+  }
+  const N = Math.min(420, Math.round(aire * 9)), Q = [], K = [], p = new THREE.Vector3(), m = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3();
+  for (const [i, s] of T) for (let k = Math.floor(N * s / aire + alea()); k > 0; k--) {
+    a.fromArray(P, i); b.fromArray(P, i + 3); c.fromArray(P, i + 6); n.subVectors(b, a).cross(e.subVectors(c, a)).normalize(); let x = alea(), y = alea(); if (x + y > 1) { x = 1 - x; y = 1 - y; }
+    p.copy(a).addScaledVector(e.subVectors(b, a), x).addScaledVector(e.subVectors(c, a), y).addScaledVector(n, 0.04 + alea() * 0.2);
+    m.set(alea() - 0.5, alea() - 0.5, alea() - 0.5).multiplyScalar(1.3).add(n).normalize(); u.set(alea() - 0.5, alea() - 0.5, alea() - 0.5).cross(m).normalize(); v.crossVectors(m, u);
+    const l = 0.09 + alea() * 0.1, t = 0.85 + alea() * 0.5;
+    for (const [du, dv] of [[-1, 0], [1, 0], [0, 2.1]]) { Q.push(p.x + u.x * l * du * 0.62 + v.x * l * dv, p.y + u.y * l * du * 0.62 + v.y * l * dv, p.z + u.z * l * du * 0.62 + v.z * l * dv); K.push(C[i] * t, C[i + 1] * t * 1.04, C[i + 2] * t); }
+  }
+  const g = new THREE.BufferGeometry(), joint = (x, y) => { const o = new Float32Array(x.length + y.length); o.set(x); o.set(y, x.length); return new THREE.BufferAttribute(o, 3); };
+  g.setAttribute('position', joint(P, Q)); g.setAttribute('color', joint(C, K)); g.computeVertexNormals(); g.userData.base = P.length / 3; src.userData.touffu = g; TOUFFUS.add(g); return g;
+}
+habilleVent = (de => function () { de(); for (const t of trees) if (t.m && !t.inst) t.m.geometry = touffu(t.m.geometry); })(habilleVent);
+let feuillesVues = null;
+function majFeuilles() {
+  const v = NET && qualite3d() !== 'bas' && !(+OPT.cran > 0), clef = v + ':' + TOUFFUS.size; if (clef === feuillesVues) return; feuillesVues = clef;
+  for (const g of TOUFFUS) g.setDrawRange(0, v ? Infinity : g.userData.base);
+}
+
 // ---- Le soleil à l'écran, le ciel dans l'eau, les creux ----
 const _ds = new THREE.Vector3(), _ps = new THREE.Vector3();
 function majLumiere() {
@@ -91,4 +119,4 @@ function majLumiere() {
   _ps.copy(CP.position).addScaledVector(_ds, 200).project(CP); if (_ps.z > 1) return; // derrière soi
   U.astre.value.set(_ps.x / 2 + 0.5, _ps.y / 2 + 0.5, 0.034 * Math.tan(31 * Math.PI / 180) / Math.tan(CP.fov * Math.PI / 360), force); U.lueur.value.set(1, 0.86 - 0.25 * AMB.or, 0.6 - 0.3 * AMB.or);
 }
-renderScene = (de => function () { majTapis(); majLumiere(); return de(); })(renderScene);
+renderScene = (de => function () { majTapis(); majLumiere(); majFeuilles(); REFLET.net.value = NET && phase === 'chasse' && CH ? 1 - 0.7 * (CH.nuit || 0) : 0; if (REFLET.net.value) REFLET.ciel.value.copy(FX.ciel.value); return de(); })(renderScene);
