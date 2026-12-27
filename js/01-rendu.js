@@ -142,7 +142,7 @@ const postMat = new THREE.ShaderMaterial({
         if (ao > 0.0 && persp.x > 0.0 && loin < 45.0) { // creux assombris : la profondeur est affine sur un plan, donc un sol plat ne s'ombre pas lui-même
           float zk = (persp.y - persp.x) / (persp.x * persp.y), t = 0.3, somme = 0.0, h = min(ao / loin, 0.09);
           for (int i = 0; i < 4; i++) { float a = t + float(i) * 0.785; vec2 v = vec2(cos(a) * res.y / res.x, sin(a)) * h * (0.35 + 0.21 * float(i));
-            float m = (2.0 * d - texture2D(tDepth, uv + v).r - texture2D(tDepth, uv - v).r) * loin * loin * zk; somme += clamp(m * 1.6, 0.0, 1.0) * (1.0 - smoothstep(0.9, 2.4, m)); }
+            float m = (2.0 * d - texture2D(tDepth, uv + v).r - texture2D(tDepth, uv - v).r) * loin * loin * zk; somme += clamp(m * 3.2, 0.0, 1.0) * (1.0 - smoothstep(0.3, 0.6, m)); } // un poteau devant soi n'ombre pas ce qui est loin derrière lui
           c *= 1.0 - 0.62 * somme * 0.25 * (1.0 - smoothstep(28.0, 45.0, loin)) * (raw.a > 0.82 && raw.a < 0.88 ? 0.6 : 1.0);
         }
       #endif
