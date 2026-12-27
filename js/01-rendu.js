@@ -28,12 +28,12 @@ renderer.shadowMap.type = THREE.BasicShadowMap;
 renderer.domElement.id = 'vue';
 document.body.prepend(renderer.domElement);
 
-let lowW, lowH, rt, rtSortie;
+let lowW, lowH, rt, rtSortie, NET = false; // NET : image nette, sans palette ni gros pixels (js/13zzn-net.js)
 function makeTarget() {
   lowW = Math.max(16, Math.floor(innerWidth / PIXEL));
   lowH = Math.max(16, Math.floor(innerHeight / PIXEL));
   if (rt) { rt.dispose(); rtSortie.dispose(); }
-  rtSortie = new THREE.WebGLRenderTarget(lowW, lowH, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  const f = NET ? THREE.LinearFilter : THREE.NearestFilter; rtSortie = new THREE.WebGLRenderTarget(lowW, lowH, { minFilter: f, magFilter: f, depthBuffer: false });
   rt = new THREE.WebGLRenderTarget(lowW, lowH, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   rt.depthTexture = new THREE.DepthTexture(lowW, lowH);
 }
@@ -104,18 +104,23 @@ const postMat = new THREE.ShaderMaterial({
     tColor: { value: null }, tDepth: { value: null },
     res: { value: new THREE.Vector2() }, palette: { value: palette }, teintes: { value: tableTeintes },
     fog: { value: 0 }, flash: { value: 0 }, gain: { value: 1.12 }, blanc: { value: new THREE.Vector3(1, 1, 1) }, gens: { value: new THREE.Vector3(1, 1, 1) }, persp: { value: new THREE.Vector3(0, 0, 0) },
-    detache: { value: 1 }, halo: { value: new THREE.Vector3(0.75, 0.86, 0.9) },
+    detache: { value: 1 }, ep: { value: 1 }, halo: { value: new THREE.Vector3(0.75, 0.86, 0.9) },
   },
-  defines: { PN: palette.length },
+  defines: { PN: palette.length, DEB: '14.0', FORCE: '0.62', FINH: '34.0' },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
     uniform sampler2D tColor; uniform sampler2D tDepth;
-    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash; uniform float gain; uniform vec3 blanc, gens; uniform vec3 persp; uniform sampler2D teintes; uniform float detache; uniform vec3 halo;
+    uniform vec2 res; uniform vec3 palette[PN]; uniform float fog; uniform float flash; uniform float gain; uniform vec3 blanc, gens; uniform vec3 persp; uniform sampler2D teintes; uniform float detache, ep; uniform vec3 halo;
     varying vec2 vUv;
     float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
     float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
+    #ifdef NET
+      #define GENS mix(vec3(1.0), gens, 0.4) // sans palette, une peau n'a plus à éviter le gris : la correction pleine la rendrait orange
+    #else
+      #define GENS gens
+    #endif
     void main() {
-      vec2 p = floor(vUv * res); vec2 uv = (p + 0.5) / res; vec2 px = 1.0 / res;
+      vec2 p = floor(vUv * res); vec2 uv = (p + 0.5) / res; vec2 px = ep / res;
       float d = texture2D(tDepth, uv).r;
       float dl = texture2D(tDepth, uv - vec2(px.x, 0.0)).r;
       float dr = texture2D(tDepth, uv + vec2(px.x, 0.0)).r;
@@ -130,32 +135,44 @@ const postMat = new THREE.ShaderMaterial({
       vec4 raw = texture2D(tColor, uv); vec3 c = pow(raw.rgb, vec3(1.0 / 2.2));
       // l'alpha porte le camp de l'unité : 0.2 joueur, 0.4 adversaire, 0.6 neutre, 1 décor
       bool isU = raw.a < 0.8; float side = 1.0;
-      if (!isU && raw.a > 0.91 && raw.a < 0.95) c *= mix(vec3(1.0), gens, 1.0 - smoothstep(0.16, 0.4, (c.r - c.b) / max(c.r, 0.04))); // 0.92 : tes propres bras, corrigés seulement là où la lumière a perdu sa chaleur
-      else if (!isU && raw.a < 0.95) c *= gens; // 0.9 : les gens du camp. L'ombre du jour et la lune sont bleues : sans correction, une peau tombe sur un gris de la palette
+      if (!isU && raw.a > 0.91 && raw.a < 0.95) c *= mix(vec3(1.0), GENS, 1.0 - smoothstep(0.16, 0.4, (c.r - c.b) / max(c.r, 0.04))); // 0.92 : tes propres bras, corrigés seulement là où la lumière a perdu sa chaleur
+      else if (!isU && raw.a < 0.95) c *= GENS; // 0.9 : les gens du camp. L'ombre du jour et la lune sont bleues : sans correction, une peau tombe sur un gris de la palette
+      #ifdef NET
+        edge = false; // image nette : les volumes suffisent
+      #endif
       if (isU) c = c * blanc * gain + 0.02;
       else {
         side = min(min(texture2D(tColor, uv + vec2(px.x, 0.0)).a, texture2D(tColor, uv - vec2(px.x, 0.0)).a), min(texture2D(tColor, uv + vec2(0.0, px.y)).a, texture2D(tColor, uv - vec2(0.0, px.y)).a));
         side = min(side, min(min(texture2D(tColor, uv + px).a, texture2D(tColor, uv - px).a), min(texture2D(tColor, uv + vec2(px.x, -px.y)).a, texture2D(tColor, uv + vec2(-px.x, px.y)).a)));
         // 0.85 : les bêtes de la chasse. De loin, elles s'éclaircissent un peu et le décor pâlit juste autour d'elles : la silhouette se lit sans désigner la bête de près
         bool bete = raw.a > 0.82 && raw.a < 0.88;
-        if (bete) { float f = detache * smoothstep(14.0, 40.0, loin); float g = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, clamp((g + (c - g) * 1.35) * 1.22 + 0.03, 0.0, 1.0), f); trait = mix(trait, 0.75, f); }
+        if (bete) { float f = detache * smoothstep(DEB, 40.0, loin); float g = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, clamp((g + (c - g) * 1.35) * 1.22 + 0.03, 0.0, 1.0), f); trait = mix(trait, 0.75, f); }
         else if (side > 0.82 && side < 0.88 && d > min(min(dl, dr), min(du, dd)) + 1e-6) {
           float k = persp.x * persp.y / (persp.y - persp.x), q = k / max(1e-6, persp.y / (persp.y - persp.x) - min(min(dl, dr), min(du, dd)));
-          c = mix(c, halo, detache * 0.62 * smoothstep(12.0, 34.0, q)); if (detache > 0.0) edge = edge && q < 14.0;
+          c = mix(c, halo, detache * FORCE * smoothstep(DEB - 2.0, FINH, q)); if (detache > 0.0) edge = edge && q < 14.0;
         }
         if (side < 0.8) { gl_FragColor = vec4(side < 0.3 ? vec3(0.36, 0.86, 1.0) : side < 0.5 ? vec3(1.0, 0.27, 0.2) : vec3(1.0, 0.85, 0.35), 1.0); return; }
       }
       if (edge) c *= isU ? 0.5 : trait;
       if (fog > 0.0) {
         float k = fog * clamp(length(vUv - 0.5) * 1.5 + (d - 0.35) * 0.8, 0.0, 1.0);
+      #ifdef NET
+        c = mix(c, vec3(0.62, 0.64, 0.66), clamp(k, 0.0, 1.0) * 0.85);
+      #else
         c = mix(c, vec3(0.62, 0.64, 0.66), step(bayer4(p), k * 1.05) * 0.75 + k * 0.2);
+      #endif
       }
       c = mix(c, vec3(1.0), flash);
+    #ifdef NET
+      c = clamp(c, 0.0, 1.0); c.b -= 0.6 * max(0.0, c.b - max(c.r, c.g) * 1.3); // la lune ne peint pas tout en bleu vif
+      c = mix(c, c * c * (3.0 - 2.0 * c), 0.25) + (bayer4(p) - 0.5) / 255.0; gl_FragColor = vec4(c, 1.0);
+    #else
       c += (bayer4(p) - 0.5) * 0.012;
       vec3 best = palette[0]; float bd = 1e9;
       vec3 q = min(floor(clamp(c, 0.0, 1.0) * 32.0), 31.0); vec4 L = floor(texture2D(teintes, vec2((q.b * 32.0 + q.r + 0.5) / 1024.0, (q.g + 0.5) / 32.0)) * 255.0 + 0.5);
       for (int i = 0; i < 4; i++) { vec3 t = palette[int(L[i])]; q = c - t; float dist = dot(q, q); if (dist < bd) { bd = dist; best = t; } }
       gl_FragColor = vec4(best, 1.0);
+    #endif
     }`,
 });
 const postScene = new THREE.Scene();

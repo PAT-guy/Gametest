@@ -12,9 +12,9 @@ function peintFond() { // hauteur du sol sur une texture, pour savoir où finit 
   FX.fond.value = t; FX.taille.value = GN;
 }
 waterMesh.material.onBeforeCompile = s => {
-  Object.assign(s.uniforms, { fxOn: FX.on, fxT: FX.t, fxPluie: FX.pluie, fxMoi: FX.moi, fxPas: FX.pas, fxFond: FX.fond, fxTaille: FX.taille, fxLave: FX.lave });
+  Object.assign(s.uniforms, { fxOn: FX.on, fxT: FX.t, fxPluie: FX.pluie, fxMoi: FX.moi, fxPas: FX.pas, fxFond: FX.fond, fxTaille: FX.taille, fxLave: FX.lave, fxNet: FX.net });
   s.vertexShader = 'varying vec3 vMonde;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMonde = (modelMatrix * vec4(position, 1.0)).xyz;');
-  s.fragmentShader = `varying vec3 vMonde; uniform float fxOn, fxT, fxPluie, fxPas, fxTaille, fxLave; uniform vec3 fxMoi; uniform sampler2D fxFond;
+  s.fragmentShader = `varying vec3 vMonde; uniform float fxOn, fxT, fxPluie, fxPas, fxTaille, fxLave, fxNet; uniform vec3 fxMoi; uniform sampler2D fxFond;
     float fxAlea(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.55); }
   ` + s.fragmentShader.replace('#include <fog_fragment>', `
     if (fxLave > 0.5) { // lave : croûte sombre fendue d'orange
@@ -28,9 +28,10 @@ waterMesh.material.onBeforeCompile = s => {
       float creux = clamp(-fond / 1.6, 0.0, 1.0);
       gl_FragColor.rgb *= mix(1.35, 0.72, creux);
       float v = sin(w.x * 1.7 + fxT * 1.3 + sin(w.y * 0.9)) * sin(w.y * 2.3 - fxT * 1.1 + sin(w.x * 0.7));
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.26, 0.48, 0.62), step(0.82, v) * 0.55);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.26, 0.48, 0.62), fxNet > 0.5 ? smoothstep(0.35, 1.0, v) * 0.4 : step(0.82, v) * 0.55);
       float bord = -fond - 0.07 * sin(fxT * 2.2 + w.x * 2.7 + w.y * 1.9);
-      if (bord < 0.07 && fond < 0.02) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.6, 0.74, 0.78), 0.75);
+      if (fxNet > 0.5) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.5, 0.66, 0.72), (1.0 - smoothstep(-0.02, 0.13, bord)) * 0.55);
+      else if (bord < 0.07 && fond < 0.02) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.6, 0.74, 0.78), 0.75);
       float r = distance(w, fxMoi.xz);
       if (fxPas > 0.0 && r < 3.2 && sin(r * 6.0 - fxT * 9.0) > 0.86) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.7, 0.82, 0.86), fxPas * (1.0 - r / 3.2));
       if (fxPluie > 0.0) { // un rond par case, chacun à son heure
