@@ -591,6 +591,7 @@ CH.yaw = Math.atan2(g.x - h.x, g.z - h.z); for (let i = 0; i < 40; i++) stepAmi(
     await p.click('#oPlein'); await p.waitForTimeout(400); r = await etat(); ok(r.e && r.o === true && r.t === 'Quitter le plein écran', 'ouvre : ' + r.t);
     await p.click('#oPlein'); await p.waitForTimeout(400); r = await etat(); ok(!r.e && r.o === false && r.t === 'Plein écran', 'puis referme, et le choix est retenu');
     await p.evaluate(() => { Object.assign(REG, { contrat: 'safari', carte: 'vallee', ami: 'aucun' }); demarreChasse(); pauseChasse(true); }); ok(await p.$('#chPlein'), 'et dans la pause');
+    ok(await p.evaluate(() => { const d = document.documentElement; d.requestFullscreen = d.webkitRequestFullscreen = undefined; try { ouvrePlein(); pauseChasse(false); demarreChasse(); } catch (e) { return false; } return true; }), 'comme sur iPhone, sans plein écran : la chasse démarre');
   },
   async especes(p) { // les six nouvelles : modèle, fiche, voix, attaque, chasse
     const r = await p.evaluate(() => { OPT.conseils = false; const o = {}; Object.assign(REG, { contrat: 'safari', carte: 'vallee', taille: 'vaste', ami: 'aucun' }); demarreChasse(); window.chasseFrame = chasseFrame = () => {};

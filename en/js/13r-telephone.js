@@ -12,7 +12,8 @@ function montreJoy() {
 const enPlein = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 const pleinPossible = () => !!(window.PC || document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
 function ouvrePlein() {
-  const d = document.documentElement, f = d.requestFullscreen === undefined ? d.webkitRequestFullscreen : d.requestFullscreen; // le préfixe : anciens iPad if (!f || enPlein()) return;
+  const d = document.documentElement, f = d.requestFullscreen === undefined ? d.webkitRequestFullscreen : d.requestFullscreen; // le préfixe : anciens iPad
+  if (!f || enPlein()) return;
   const p = f.call(d); if (p && p.then) p.then(() => auDoigt() && screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : null).catch(() => { });
 }
 function pleinEcran() { if (auDoigt() && OPT.plein !== false) ouvrePlein(); } // au départ d'une chasse, sauf si on l'a coupé
