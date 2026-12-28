@@ -594,12 +594,16 @@ CH.yaw = Math.atan2(g.x - h.x, g.z - h.z); for (let i = 0; i < 40; i++) stepAmi(
     await p.evaluate(() => { Object.assign(REG, { contrat: 'safari', carte: 'vallee', ami: 'aucun' }); demarreChasse(); pauseChasse(true); }); ok(await p.$('#chPlein'), 'et dans la pause');
     ok(await p.evaluate(() => { const d = document.documentElement; d.requestFullscreen = d.webkitRequestFullscreen = undefined; try { ouvrePlein(); pauseChasse(false); demarreChasse(); } catch (e) { return false; } return true; }), 'comme sur iPhone, sans plein écran : la chasse démarre');
   },
-  async especes(p) { // les six nouvelles : modèle, fiche, voix, attaque, chasse
+  async zero(p) { // repartir de zéro : deux appuis, la progression disparaît, les réglages restent
+    await p.evaluate(() => { SAVE.chasse.n = 7; SAVE.ach.premiere = 1; OPT.mus = 0; save(); showSave(); }); await p.click('#sZero'); ok(await p.evaluate(() => SAVE.chasse.n === 7), 'un seul appui n\'efface rien');
+    await Promise.all([p.waitForNavigation(), p.click('#sZero')]); await p.waitForTimeout(1500); const r = await p.evaluate(() => [SAVE.chasse.n, Object.keys(SAVE.ach).length, OPT.mus]); ok(r[0] === 0 && r[1] === 0 && r[2] === 0, 'tout est effacé, sauf les réglages : ' + r);
+  },
+  async especes(p) { // les douze ajoutées : modèle, fiche, voix, attaque, chasse
     const r = await p.evaluate(() => { OPT.conseils = false; const o = {}; Object.assign(REG, { contrat: 'safari', carte: 'vallee', taille: 'vaste', ami: 'aucun' }); demarreChasse(); window.chasseFrame = chasseFrame = () => {};
       for (const t of LISTE_NEUVES) { const m = []; for (const [n, T] of Object.entries({ TEMPER, SENS, ECH, LONGUEUR, DIMO, POINT_FAIBLE, VUE, BESTIAIRE, EPITAPHES, ATTAQUES, FORCE_DB, VOIX, ECAILLES, ESP, DEFS })) if (!T[t]) m.push(n); if (!ROSTER.dinos.includes(t)) m.push('ROSTER');
         for (const s of ['m', 'f']) for (const f of [0, 1, 2]) { const u = ajouteBete(t, 5, 5, 'e'); if (s === 'f') feminise(u.mesh, t); finesse(u.mesh, t, f); u.mesh.traverse(g => { if (g.isMesh && [...g.geometry.attributes.position.array].some(v => !isFinite(v))) m.push('sommet invalide ' + s + f); }); for (let i = 0; i < 20; i++) stepBete(u, 0.05); const l = new THREE.Box3().setFromObject(u.mesh); if (!isFinite(l.max.y) || l.max.y - l.min.y < 0.5) m.push('taille'); capture(u); for (let i = 0; i < 60; i++) stepBete(u, 0.05); u.alive = false; u.mesh.visible = false; }
         if (!Object.values(EXTRA).some(L => L[t])) m.push('aucun territoire'); o[t] = m; } return o; });
-    const c = await p.evaluate(() => ROSTER.dinos.filter(t => { const u = ajouteBete(t, 5, 5, 'c'); poseCollier(u); u.mesh.updateMatrixWorld(true); const b = u.balise && new THREE.Box3().setFromObject(u.balise), k = u.collier && b && isFinite(b.max.y); u.alive = false; u.mesh.visible = false; return !k; })); ok(!c.length, 'une balise sur les vingt-six espèces ' + c);
+    const c = await p.evaluate(() => ROSTER.dinos.filter(t => { const u = ajouteBete(t, 5, 5, 'c'); poseCollier(u); u.mesh.updateMatrixWorld(true); const b = u.balise && new THREE.Box3().setFromObject(u.balise), k = u.collier && b && isFinite(b.max.y); u.alive = false; u.mesh.visible = false; return !k; })); ok(!c.length, 'une balise sur les trente-deux espèces ' + c);
     for (const t in r) ok(!r[t].length, t + (r[t].length ? ' : ' + [...new Set(r[t])].join(', ') : ''));
   },
   async missions(p) { // chaque chapitre et chaque contrat, joués par les vrais gestes : tuer, endormir, prélever, visiter, tenir le siège, puis rentrer
