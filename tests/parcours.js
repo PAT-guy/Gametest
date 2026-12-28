@@ -585,6 +585,13 @@ CH.yaw = Math.atan2(g.x - h.x, g.z - h.z); for (let i = 0; i < 40; i++) stepAmi(
       const nu = () => decorLoin.find(o => o.userData.astre === 'jour'); ok(nu() && !nu().visible && NUAGE.k.value > 0, 'nuages peints'); const g = [...TOUFFUS], pousse = () => { majFeuilles(); return g.filter(q => q.drawRange.count > q.userData.base).length; }; ok(g.length >= 3 && trees.every(t => !t.m || t.m.geometry.userData.base !== undefined || t.inst), 'des feuilles au bord des couronnes'); ok(g.every(q => (q.attributes.position.count - q.userData.base) / 3 <= 450), 'sans excès'); OPT.cran = 0; pousse(); g.forEach(q => q.setDrawRange(0, Infinity)); OPT.cran = 1; feuillesVues = null; majFeuilles(); ok(g.every(q => q.drawRange.count === q.userData.base), 'retirées quand l\'appareil peine'); OPT.cran = 0; feuillesVues = null; majFeuilles(); ok(g.every(q => q.drawRange.count === Infinity), 'puis de retour'); OPT.net = false; appliqueQualite(); rend(); ok(!m.parent && nu().visible && postMat.uniforms.ao.value === 0, 'pixel art : tout redevient comme avant'); OPT.net = true; appliqueQualite(); quitteChasse(); showMenu(); rend(); ok(!m.parent, 'rien ne reste dans le menu'); return o; });
     r.forEach(([c, t]) => ok(c, t));
   },
+  async plein(p) { // le bouton plein écran : options et pause
+    await p.evaluate(() => showMenu()); const etat = () => p.evaluate(() => ({ e: !!document.fullscreenElement, t: [...document.querySelectorAll('.bPlein')].map(b => b.textContent).join('|'), o: OPT.plein }));
+    await p.click('#mOpt'); let r = await etat(); ok(r.t === 'Plein écran', 'présent dans les options : ' + r.t);
+    await p.click('#oPlein'); await p.waitForTimeout(400); r = await etat(); ok(r.e && r.o === true && r.t === 'Quitter le plein écran', 'ouvre : ' + r.t);
+    await p.click('#oPlein'); await p.waitForTimeout(400); r = await etat(); ok(!r.e && r.o === false && r.t === 'Plein écran', 'puis referme, et le choix est retenu');
+    await p.evaluate(() => { Object.assign(REG, { contrat: 'safari', carte: 'vallee', ami: 'aucun' }); demarreChasse(); pauseChasse(true); }); ok(await p.$('#chPlein'), 'et dans la pause');
+  },
   async especes(p) { // les six nouvelles : modèle, fiche, voix, attaque, chasse
     const r = await p.evaluate(() => { OPT.conseils = false; const o = {}; Object.assign(REG, { contrat: 'safari', carte: 'vallee', taille: 'vaste', ami: 'aucun' }); demarreChasse(); window.chasseFrame = chasseFrame = () => {};
       for (const t of LISTE_NEUVES) { const m = []; for (const [n, T] of Object.entries({ TEMPER, SENS, ECH, LONGUEUR, DIMO, POINT_FAIBLE, VUE, BESTIAIRE, EPITAPHES, ATTAQUES, FORCE_DB, VOIX, ECAILLES, ESP, DEFS })) if (!T[t]) m.push(n); if (!ROSTER.dinos.includes(t)) m.push('ROSTER');

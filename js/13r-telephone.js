@@ -9,10 +9,22 @@ function montreJoy() {
 }
 
 // ---- Plein écran et paysage : demandés au départ d'une chasse, refusés sans dommage par certains navigateurs ----
-function pleinEcran() {
-  if (!auDoigt()) return; const d = document.documentElement; if (document.fullscreenElement || !d.requestFullscreen) return;
-  d.requestFullscreen().then(() => screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : null).catch(() => { });
+const enPlein = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const pleinPossible = () => !!(window.PC || document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+function ouvrePlein() {
+  const d = document.documentElement, f = d.requestFullscreen === undefined ? d.webkitRequestFullscreen : d.requestFullscreen; // le préfixe : anciens iPad if (!f || enPlein()) return;
+  const p = f.call(d); if (p && p.then) p.then(() => auDoigt() && screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : null).catch(() => { });
 }
+function pleinEcran() { if (auDoigt() && OPT.plein !== false) ouvrePlein(); } // au départ d'une chasse, sauf si on l'a coupé
+// Le bouton des options et de la pause : le choix est retenu
+const nomPlein = () => window.PC ? 'Plein écran (F11)' : enPlein() ? 'Quitter le plein écran' : 'Plein écran';
+function basculePlein() {
+  if (window.PC) return PC.plein();
+  OPT.plein = !enPlein(); save();
+  if (OPT.plein) ouvrePlein(); else { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(() => { }); }
+}
+for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, () => { for (const b of document.querySelectorAll('.bPlein')) b.textContent = nomPlein(); });
+const boutonPlein = id => pleinPossible() && !(typeof installe === 'function' && installe() && !window.PC) ? `<button class="pxb bPlein" id="${id}">${nomPlein()}</button>` : '';
 
 // ---- Qualité graphique ----
 const NIVEAUX = { bas: { pix: 3, ombre: 0, loin: 16, pres: 0 }, moyen: { pix: 1.5, ombre: 1024, loin: 24, pres: 10 }, haut: { pix: 1.5, ombre: 2048, loin: 42, pres: 16 } };
