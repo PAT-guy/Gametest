@@ -380,13 +380,12 @@ body.bouge #chDoigt button { outline: 2px dashed #ffd35c; touch-action: none; }
   #chDoigt > .d-bande { right: calc(100px + env(safe-area-inset-right)); bottom: calc(246px + env(safe-area-inset-bottom)); background: rgba(251,243,217,.9); color: #b93a2a; }
   #chDoigt > .d-recharge.creux { opacity: .38; } #chDoigt > .d-recharge.presse { background: rgba(224,160,66,.92); color: #1a1c2c; } #chDoigt > .d-bas.on { background: rgba(255,211,92,.92); color: #1a1c2c; }
   .ajuste #chDoigt > .pxb:not(.d-feu) { visibility: hidden; }
-  .ajuste #annuleTir { display: grid; place-items: center; align-content: center; position: fixed; right: calc(10px + env(safe-area-inset-right)); top: 60px; width: 84px; height: 56px; border-radius: 28px; background: rgba(26,28,44,.72); border: 2px solid rgba(251,243,217,.5); color: #fbf3d9; font: 10px/1.1 var(--txt); pointer-events: none; }
-  #annuleTir b { font-size: 20px; line-height: 18px; } .ajuste #annuleTir.on { background: #c4452e; border-color: #fff; scale: 1.15; } .gaucher #annuleTir { transform: scaleX(-1); }
+  .ajuste #annuleTir { display: grid; place-items: center; align-content: center; position: fixed; left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 104px; height: 104px; border-radius: 50%; background: rgba(26,28,44,.82); border: 3px solid #fbf3d9; color: #fbf3d9; font: 13px/1.15 var(--txt); text-align: center; pointer-events: auto; touch-action: none; z-index: 6; } /* sous l'autre pouce : le toucher suffit */
+  #annuleTir b { font-size: 34px; line-height: 30px; } .ajuste #annuleTir.on { background: #c4452e; border-color: #fff; scale: 1.15; } .gaucher #annuleTir { transform: scaleX(-1); }
 }
 @media (pointer: coarse) and (orientation: landscape) {
   #chDoigt > .d-agir { right: calc(152px + env(safe-area-inset-right)); bottom: calc(76px + env(safe-area-inset-bottom)); } #chDoigt > .d-bande { right: calc(18px + env(safe-area-inset-right)); bottom: calc(160px + env(safe-area-inset-bottom)); }
   #chDoigt > .d-pause, #chDoigt > .d-plus { width: 50px !important; height: 34px !important; font-size: 10px; } #chDoigt > .d-plus { right: calc(68px + env(safe-area-inset-right)); }
-  .ajuste #annuleTir { top: 10px; }
 }
 
 /* Première chasse et textes du téléphone */
