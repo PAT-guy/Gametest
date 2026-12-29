@@ -598,6 +598,13 @@ CH.yaw = Math.atan2(g.x - h.x, g.z - h.z); for (let i = 0; i < 40; i++) stepAmi(
     await p.evaluate(() => { SAVE.chasse.n = 7; SAVE.ach.premiere = 1; OPT.mus = 0; save(); showSave(); }); await p.click('#sZero'); ok(await p.evaluate(() => SAVE.chasse.n === 7), 'un seul appui n\'efface rien');
     await Promise.all([p.waitForNavigation(), p.click('#sZero')]); await p.waitForTimeout(1500); const r = await p.evaluate(() => [SAVE.chasse.n, Object.keys(SAVE.ach).length, OPT.mus]); ok(r[0] === 0 && r[1] === 0 && r[2] === 0, 'tout est effacé, sauf les réglages : ' + r);
   },
+  async equilibre(p) { // plombs contre gros cuir, très grosse balle qui stoppe
+    const r = await p.evaluate(() => { const o = [], ok = (c, t) => o.push([!!c, t]); OPT.conseils = false;
+      const essai = (arme, type) => { Object.assign(REG, { contrat: 'safari', arme, carte: 'vallee', ami: 'aucun' }); delete REG.recit; demarreChasse(); units.slice().forEach(u => { if (u !== CH.h) removeUnit(u); }); const u = ajouteBete(type, CH.h.x, CH.h.z + 9, 'v'); u.b.mord = 0.5; const pv = u.hp; toucher(u, { u, dmg: CH.A.plombs ? 8 : CH.A.dmg, zone: 'corps', tete: 0, e: 1, dose: 0, t: 9 }); return { u, perte: pv - u.hp }; };
+      const g = essai('pompe', 'trex'), pe = essai('pompe', 'raptor'); ok(g.perte <= 8 * 0.45 * 1.5 + 0.1 && pe.perte > g.perte + 2 && g.u.b.mord > 0, 'les plombs perdent contre un gros : ' + g.perte.toFixed(1) + ' contre ' + pe.perte.toFixed(1));
+      const x = essai('express', 'trex'); ok(x.u.stunT > 0.5 && x.u.b.mord === 0 && x.perte >= 10, 'le double express stoppe net'); const f = essai('fusil', 'trex'); ok(!(f.u.stunT > 0) && f.u.b.mord > 0, 'le fusil de base ne stoppe pas'); return o; });
+    r.forEach(([c, t]) => ok(c, t));
+  },
   async frisson(p) { // le prédateur se présente, la morsure ouvre une fenêtre d'esquive
     await p.evaluate(() => { OPT.conseils = false; Object.assign(REG, { contrat: 'safari', carte: 'vallee', ami: 'aucun' }); delete REG.recit; demarreChasse(); units.slice().forEach(u => { if (u !== CH.h) removeUnit(u); }); const h = CH.h; h.hp = h.maxHp = 9999; CH.yaw = 0; const u = ajouteBete('allosaurus', h.x + 2, h.z + 15, 'v'); u.b.cible = h; etat(u, 'attaque', 0); u.b.al = 1.3; u.b.vu = time + 90; window.U = u; });
     await p.waitForTimeout(700); ok(await p.evaluate(() => U.b.vuVenir && FRISSON.u === U && CH.coeurT <= 0.95), 'il se présente, et le cœur suit');
