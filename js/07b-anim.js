@@ -92,11 +92,11 @@ function animDino(u, dt, m, sol = u.y) {
   // la douleur : sursaut du côté touché
   if (u.tressaut && u.tressaut.t > 0) {
     const T = u.tressaut; T.t -= dt; const q = Math.sin(clamp(T.t / 0.55, 0, 1) * Math.PI);
-    rz += 0.13 * q * T.cote; ny += 0.6 * q * T.cote; nx -= 0.22 * q; gueule = Math.max(gueule, 0.6 * q); if (T.zone === 'patte') { dy -= lh * 0.18 * q; rx += 0.06 * q; }
+    rz += 0.09 * q * T.cote; ny += 0.16 * q * T.cote; nx -= 0.07 * q; gueule = Math.max(gueule, 0.6 * q); if (T.zone === 'patte') { dy -= lh * 0.18 * q; rx += 0.06 * q; }
   }
   const vif = u.anim > 0 ? 2.2 : u.tressaut && u.tressaut.t > 0 ? 2 : 1; // un coup de gueule part plus sec qu'un regard
   a.nx = ressort(a, 'nx', nx, F(8) * vif, 0.7, dt); a.ny = ressort(a, 'ny', ny - clamp(virage * -0.12, -0.3, 0.3), F(6) * vif, 0.65, dt); a.hx = ressort(a, 'hx', hx, F(11) * vif, 0.6, dt); const hyy = ressort(a, 'hy', hy, F(10) * vif, 0.6, dt);
-  ud.cou.rotation.set(a.nx + Math.sin(a.c * 12.566) * 0.035 * elan - elanCorps * 0.6, a.ny, 0);
+  ud.cou.rotation.set(a.nx + Math.sin(a.c * 12.566) * 0.035 * elan - elanCorps * 0.6, clamp(a.ny, -0.28, 0.28), 0); // au-delà, la base du cou sort du corps comme une collerette
   if (ud.head) ud.head.rotation.set(a.hx - a.p * 0.4 - Math.sin(a.c * 12.566 - 0.9) * 0.03 * elan, hyy, 0);
   if (ud.jaw) ud.jaw.rotation.x = Math.max(0, ressort(a, 'm', gueule, 28, 0.7, dt));
   // ---- La queue : trois tronçons qui suivent avec retard, contrepoids dans les virages ----
