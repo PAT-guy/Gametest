@@ -598,6 +598,13 @@ CH.yaw = Math.atan2(g.x - h.x, g.z - h.z); for (let i = 0; i < 40; i++) stepAmi(
     await p.evaluate(() => { SAVE.chasse.n = 7; SAVE.ach.premiere = 1; OPT.mus = 0; save(); showSave(); }); await p.click('#sZero'); ok(await p.evaluate(() => SAVE.chasse.n === 7), 'un seul appui n\'efface rien');
     await Promise.all([p.waitForNavigation(), p.click('#sZero')]); await p.waitForTimeout(1500); const r = await p.evaluate(() => [SAVE.chasse.n, Object.keys(SAVE.ach).length, OPT.mus]); ok(r[0] === 0 && r[1] === 0 && r[2] === 0, 'tout est effacé, sauf les réglages : ' + r);
   },
+  async peau(p) { // peau lissée en image nette, inchangée en pixel art
+    const r = await p.evaluate(() => { const o = [], ok = (c, t) => o.push([!!c, t]), lis = () => { const m = makeMesh('allosaurus'); let ar = 0, plat = 0, sain = true; m.traverse(q => { if (!q.isMesh) return; const N = q.geometry.attributes.normal.array; for (let i = 0; i + 8 < N.length; i += 9) { ar++; if (Math.hypot(N[i] - N[i + 3], N[i + 1] - N[i + 4], N[i + 2] - N[i + 5]) < 1e-4) plat++; } sain = sain && [...N, ...q.geometry.attributes.color.array].every(isFinite); }); return { m, part: plat / ar, sain }; };
+      const a = lis(); ok(a.m.userData.mat.flatShading === false && a.part < 0.5 && a.sain, 'lumière lissée en image nette, facettes plates : ' + a.part.toFixed(2)); ok(makeMesh('p_guylain').userData.mat.flatShading !== false || !makeMesh('p_guylain').userData.mat.userData.lisse.value, 'les gens ne sont pas touchés');
+      const t = performance.now(); aFinesse(2, () => { delete protos.triceratops; makeMesh('triceratops'); }); ok(performance.now() - t < 1500, 'une espèce se prépare vite : ' + Math.round(performance.now() - t) + ' ms');
+      OPT.net = false; changeStyle(false); const b = lis(); ok(b.m.userData.mat.flatShading === true && b.part > 0.9, 'pixel art : facettes d\'origine ' + b.part.toFixed(2)); OPT.net = true; changeStyle(true); ok(lis().part < 0.5, 'et le lissage revient'); return o; });
+    r.forEach(([c, t]) => ok(c, t));
+  },
   async especes(p) { // les douze ajoutées : modèle, fiche, voix, attaque, chasse
     const r = await p.evaluate(() => { OPT.conseils = false; const o = {}; Object.assign(REG, { contrat: 'safari', carte: 'vallee', taille: 'vaste', ami: 'aucun' }); demarreChasse(); window.chasseFrame = chasseFrame = () => {};
       for (const t of LISTE_NEUVES) { const m = []; for (const [n, T] of Object.entries({ TEMPER, SENS, ECH, LONGUEUR, DIMO, POINT_FAIBLE, VUE, BESTIAIRE, EPITAPHES, ATTAQUES, FORCE_DB, VOIX, ECAILLES, ESP, DEFS })) if (!T[t]) m.push(n); if (!ROSTER.dinos.includes(t)) m.push('ROSTER');

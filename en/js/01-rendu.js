@@ -221,12 +221,12 @@ const TAG = { player: 0.2, ai: 0.4, wild: 0.6, neutral: 0.6 };
 const DETAIL = { value: 1 };
 const REFLET = { net: { value: 0 }, ciel: { value: new THREE.Color(0x8cc5d6) } }; // le ciel qui accroche le bord des corps, en image nette
 function unitMaterial() {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), U = m.userData; U.tag = { value: 1 }; U.ecaille = { value: 0 }; U.trame = { value: 0 }; U.souffle = { value: new THREE.Vector4(0, 0, 1, 1) };
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), U = m.userData; U.tag = { value: 1 }; U.ecaille = { value: 0 }; U.trame = { value: 0 }; U.souffle = { value: new THREE.Vector4(0, 0, 1, 1) }; U.lisse = { value: 0 };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { unitTag: U.tag, ecaille: U.ecaille, trame: U.trame, souffle: U.souffle, detail: DETAIL, refletN: REFLET.net, refletC: REFLET.ciel });
+    Object.assign(s.uniforms, { unitTag: U.tag, ecaille: U.ecaille, trame: U.trame, souffle: U.souffle, detail: DETAIL, refletN: REFLET.net, refletC: REFLET.ciel, lisse: U.lisse });
     s.vertexShader = 'attribute float ec; varying float vEc; varying vec3 vLoc; uniform vec4 souffle;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vLoc = position; vEc = ec; float flanc = souffle.x * exp(-pow((position.z - souffle.y) / souffle.z, 2.0)); transformed.x *= 1.0 + flanc; transformed.y += flanc * 0.35 * min(0.0, position.y - souffle.w);`);
-    s.fragmentShader = `uniform float refletN; uniform vec3 refletC; uniform float unitTag, ecaille, trame, detail; varying vec3 vLoc; varying float vEc;
+    s.fragmentShader = `uniform float lisse; uniform float refletN; uniform vec3 refletC; uniform float unitTag, ecaille, trame, detail; varying vec3 vLoc; varying float vEc;
       vec3 alea3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
       vec2 cellules(vec3 p) { vec3 i = floor(p - 0.5); float a = 9.0, b = 9.0; for (int k = 0; k < 8; k++) { vec3 c = i + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)); vec3 r = c + 0.5 + (alea3(c) - 0.5) * 0.55 - p; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return vec2(sqrt(a), sqrt(b)); }
       ` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -237,7 +237,7 @@ function unitMaterial() {
       else if (trame > 0.0 && detail > 0.0) { vec3 q = vLoc * trame; float net = 1.0 - smoothstep(0.3, 0.9, max(length(dFdx(q)), length(dFdy(q)))); diffuseColor.rgb *= 1.0 + net * 0.06 * (sin(q.x * 6.283 + q.z * 6.283) * sin(q.y * 6.283)); }`)
       .replace('#include <opaque_fragment>', `if (refletN > 0.0) { // liseré de ciel sur les bords rasants, plus marqué vers le haut
         float rasant = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0), haut = 0.55 + 0.45 * dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
-        outgoingLight += refletC * rasant * haut * 0.28 * refletN; }
+        outgoingLight += refletC * rasant * haut * (0.28 + 0.2 * lisse) * refletN; }
         #include <opaque_fragment>`)
       .replace('#include <fog_fragment>', 'vec3 net = gl_FragColor.rgb;\n#include <fog_fragment>\n if (unitTag > 0.82 && unitTag < 0.88) gl_FragColor.rgb = mix(gl_FragColor.rgb, net, 0.6);') // la brume mange moins les bêtes que le décor
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = unitTag;');
