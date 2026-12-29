@@ -3,7 +3,7 @@
 // Tout est cuit une fois dans la forme : rien à calculer en jouant. Le pixel art garde ses facettes.
 const estDino = t => !!DEFS[t] && DEFS[t].team === 'dinos';
 // tableaux plats réutilisés d'une forme à l'autre : des dizaines de milliers de sommets, sans un objet par sommet
-function peauNette(g) {
+function peauNette(g, membres) {
   g.updateMatrixWorld(true);
   const L = []; let total = 0; g.traverse(o => { if (o.isMesh && o.geometry.attributes.color) { if (o.geometry.index) o.geometry = o.geometry.toNonIndexed(); else o.geometry = o.geometry.clone(); L.push(o); total += o.geometry.attributes.position.count; } }); if (!L.length) return;
   const id = new Int32Array(total), W = new Float32Array(total * 3), N = new Float32Array(total), pts = new Map(), v = new THREE.Vector3(), N3 = new THREE.Matrix3(); let n = 0, m = 0, bas = 1e9, haut = -1e9;
@@ -32,7 +32,18 @@ function peauNette(g) {
     for (let j = 0; j < m; j++) { const r = A[j * 3], gr = A[j * 3 + 1], bl = A[j * 3 + 2]; let x = r, y = gr, z = bl, w = 1; for (let q = debV[j]; q < debV[j + 1]; q++) { const k = V[q] * 3, dr = A[k] - r, dg = A[k + 1] - gr, db = A[k + 2] - bl; if (dr * dr + dg * dg + db * db < 0.0256) { x += A[k]; y += A[k + 1]; z += A[k + 2]; w++; } } B[j * 3] = x / w; B[j * 3 + 1] = y / w; B[j * 3 + 2] = z / w; }
     const T = A; A = B; B = T;
   }
-  const teinte = new THREE.Color(), hsl = {}, H = haut - bas || 1;
+  const H = haut - bas || 1;
+  // le haut des pattes et des bras se fond dans le tronc : sans cela, chaque articulation fait une boule posée dessus
+  const Nv = new Float32Array(m * 3), R = 0.11 * H, cases = new Map(), membre = new Uint8Array(m), tronc = new Uint8Array(m), cle = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + z + 512;
+  n = 0; for (const o of L) { const k = o.geometry.attributes.position.count, est = membres && membres.has(o); for (let i = 0; i < k; i++, n++) (est ? membre : tronc)[id[n]] = 1; }
+  for (let j = 0; j < m; j++) { for (let q = debF[j]; q < debF[j + 1]; q++) { const k = F[q] * 3; Nv[j * 3] += N[k]; Nv[j * 3 + 1] += N[k + 1]; Nv[j * 3 + 2] += N[k + 2]; } if (tronc[j]) { const k = cle(Math.floor(P[j * 3] / R), Math.floor(P[j * 3 + 1] / R), Math.floor(P[j * 3 + 2] / R)); let c = cases.get(k); if (!c) cases.set(k, c = []); c.push(j); } }
+  const poids = new Float32Array(m), vers = new Int32Array(m);
+  for (let j = 0; j < m; j++) {
+    if (!membre[j] || tronc[j]) continue; const x = P[j * 3], y = P[j * 3 + 1], z = P[j * 3 + 2], a = Math.floor(x / R), b = Math.floor(y / R), c = Math.floor(z / R); let d = R * R, q = -1;
+    for (let u = -1; u < 2; u++) for (let w = -1; w < 2; w++) for (let t = -1; t < 2; t++) { const l = cases.get(cle(a + u, b + w, c + t)); if (l) for (const k of l) { const e = (P[k * 3] - x) ** 2 + (P[k * 3 + 1] - y) ** 2 + (P[k * 3 + 2] - z) ** 2; if (e < d) { d = e; q = k; } } }
+    if (q >= 0) { poids[j] = 0.85 * (1 - smooth(0.2, 1, Math.sqrt(d) / R)); vers[j] = q; for (let k = 0; k < 3; k++) A[j * 3 + k] = lerp(A[j * 3 + k], A[q * 3 + k], poids[j]); }
+  }
+  const teinte = new THREE.Color(), hsl = {};
   for (let j = 0; j < m; j++) {
     const x = P[j * 3], y = P[j * 3 + 1], z = P[j * 3 + 2], h = (y - bas) / H, ombre = 1 + 0.16 * (1 - smooth(0.34, 0.5, h)) - 0.18 * smooth(0.62, 0.82, h), tache = 1 + 0.09 * Math.sin(x * 2.1 + Math.sin(z * 1.7) * 2) * Math.sin(z * 2.6 + y * 1.9);
     teinte.setRGB(A[j * 3], A[j * 3 + 1], A[j * 3 + 2]).getHSL(hsl); teinte.setHSL(hsl.h, Math.min(1, hsl.s * 1.18), Math.min(0.93, hsl.l * ombre * tache * 1.08)); teinte.toArray(A, j * 3);
@@ -43,12 +54,18 @@ function peauNette(g) {
     for (let i = 0; i < c.count; i++, n++) {
       const f = (n - n % 3), fx = N[f], fy = N[f + 1], fz = N[f + 2], j = id[n]; let x = 0, y = 0, z = 0; // f : la face du sommet
       for (let q = debF[j]; q < debF[j + 1]; q++) { const k = F[q] * 3, u = N[k], w = N[k + 1], t = N[k + 2]; if (u * fx + w * fy + t * fz > 0.25) { x += u; y += w; z += t; } } // les arêtes vives restent vives
-      v.set(x, y, z); if (!v.lengthSq()) v.set(fx, fy, fz); v.normalize().applyMatrix3(N3).normalize(); v.toArray(nn, i * 3); c.array[i * 3] = A[j * 3]; c.array[i * 3 + 1] = A[j * 3 + 1]; c.array[i * 3 + 2] = A[j * 3 + 2];
+      v.set(x, y, z); if (!v.lengthSq()) v.set(fx, fy, fz); v.normalize(); const p = poids[j]; if (p) { const k = vers[j] * 3, l = Math.hypot(Nv[k], Nv[k + 1], Nv[k + 2]) || 1; v.set(lerp(v.x, Nv[k] / l, p), lerp(v.y, Nv[k + 1] / l, p), lerp(v.z, Nv[k + 2] / l, p)); } v.normalize().applyMatrix3(N3).normalize(); v.toArray(nn, i * 3); c.array[i * 3] = A[j * 3]; c.array[i * 3 + 1] = A[j * 3 + 1]; c.array[i * 3 + 2] = A[j * 3 + 2];
     }
     c.needsUpdate = true; geo.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
   }
 }
-assemble = (de => function (type) { const r = de(type); if (NET && estDino(type)) peauNette(r.g); return r; })(assemble);
+assemble = (de => function (type) {
+  const r = de(type); if (!NET || !estDino(type)) return r;
+  const membres = new Set(); for (const p of (r.ud.legs || []).concat(r.ud.bras || [])) if (p && p.traverse) p.traverse(o => membres.add(o));
+  peauNette(r.g, membres); return r;
+})(assemble);
+// en image nette, l'œil est un quart plus gros : c'est lui qu'on croise en premier
+oeil = (de => function (part, M, head, x, y, z, r, ...suite) { return de(part, M, head, x, y, z, NET && estDino(enCours) ? r * 1.25 : r, ...suite); })(oeil);
 makeMesh = (de => function (type) { const g = de(type); if (NET && estDino(type)) { g.userData.mat.flatShading = false; g.userData.mat.userData.lisse.value = 1; } return g; })(makeMesh);
 // changer de style refait les formes à la prochaine construction
 function oubliePeaux() { for (const t in protos) if (estDino(t)) delete protos[t]; for (const k in fines) delete fines[k]; }

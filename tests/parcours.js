@@ -598,6 +598,14 @@ CH.yaw = Math.atan2(g.x - h.x, g.z - h.z); for (let i = 0; i < 40; i++) stepAmi(
     await p.evaluate(() => { SAVE.chasse.n = 7; SAVE.ach.premiere = 1; OPT.mus = 0; save(); showSave(); }); await p.click('#sZero'); ok(await p.evaluate(() => SAVE.chasse.n === 7), 'un seul appui n\'efface rien');
     await Promise.all([p.waitForNavigation(), p.click('#sZero')]); await p.waitForTimeout(1500); const r = await p.evaluate(() => [SAVE.chasse.n, Object.keys(SAVE.ach).length, OPT.mus]); ok(r[0] === 0 && r[1] === 0 && r[2] === 0, 'tout est effacé, sauf les réglages : ' + r);
   },
+  async frisson(p) { // le prédateur se présente, la morsure ouvre une fenêtre d'esquive
+    await p.evaluate(() => { OPT.conseils = false; Object.assign(REG, { contrat: 'safari', carte: 'vallee', ami: 'aucun' }); delete REG.recit; demarreChasse(); units.slice().forEach(u => { if (u !== CH.h) removeUnit(u); }); const h = CH.h; h.hp = h.maxHp = 9999; CH.yaw = 0; const u = ajouteBete('allosaurus', h.x + 2, h.z + 15, 'v'); u.b.cible = h; etat(u, 'attaque', 0); u.b.al = 1.3; u.b.vu = time + 90; window.U = u; });
+    await p.waitForTimeout(700); ok(await p.evaluate(() => U.b.vuVenir && FRISSON.u === U && CH.coeurT <= 0.95), 'il se présente, et le cœur suit');
+    let v = false; for (let i = 0; i < 200 && !v; i++) { await p.waitForTimeout(100); v = await p.evaluate(() => !!(FRISSON.coup && U.b.mord > 0)); } ok(v, 'la gueule qui s\'arme ouvre une fenêtre');
+    const r = await p.evaluate(() => { CH.esq = -1; CH.souffle = 100; const fait = esquive({ x: 1, y: 0 }); return { fait, fin: !FRISSON.coup, dit: ESQUIVES_DITES.includes($('msg').textContent), lent: FRISSON.ralenti > 0 }; });
+    ok(r.fait && r.fin && r.dit && r.lent, 'esquive réussie : un mot et un ralenti ' + JSON.stringify(r));
+    ok(await p.evaluate(() => { U.alive = false; return new Promise(f => setTimeout(() => f(!FRISSON.u), 400)); }), 'bête morte, plus de frisson');
+  },
   async peau(p) { // peau lissée en image nette, inchangée en pixel art
     const r = await p.evaluate(() => { const o = [], ok = (c, t) => o.push([!!c, t]), lis = () => { const m = makeMesh('allosaurus'); let ar = 0, plat = 0, sain = true; m.traverse(q => { if (!q.isMesh) return; const N = q.geometry.attributes.normal.array; for (let i = 0; i + 8 < N.length; i += 9) { ar++; if (Math.hypot(N[i] - N[i + 3], N[i + 1] - N[i + 4], N[i + 2] - N[i + 5]) < 1e-4) plat++; } sain = sain && [...N, ...q.geometry.attributes.color.array].every(isFinite); }); return { m, part: plat / ar, sain }; };
       const a = lis(); ok(a.m.userData.mat.flatShading === false && a.part < 0.5 && a.sain, 'lumière lissée en image nette, facettes plates : ' + a.part.toFixed(2)); ok(makeMesh('p_guylain').userData.mat.flatShading !== false || !makeMesh('p_guylain').userData.mat.userData.lisse.value, 'les gens ne sont pas touchés');
