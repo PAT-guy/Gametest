@@ -261,7 +261,8 @@ function drawChasse(dt) {
   if (!h.alive) return;
   if (CH.carte) { drawCarte(); return; } if (N < 2) dessineBulles();
   if (CH.A.lunette && CH.visK > 0.6) {
-    const r = T * 0.44; ox.fillStyle = '#10111a'; ox.beginPath(); ox.rect(0, 0, W, T); ox.arc(cx, cy, r, 0, 6.29, true); ox.fill(); ox.strokeStyle = '#1a1c2c'; ox.lineWidth = 3; ox.beginPath(); ox.arc(cx, cy, r, 0, 6.29); ox.stroke(); ox.lineWidth = 1;
+    const r = T * 0.44; ox.fillStyle = '#10111a'; ox.beginPath(); ox.rect(0, 0, W, T); ox.moveTo(cx + r, cy); ox.arc(cx, cy, r, 0, Math.PI * 2, true); ox.fill(); // sans le moveTo, une fente noire va du coin de l'écran au cercle
+    ox.strokeStyle = '#1a1c2c'; ox.lineWidth = 3; ox.beginPath(); ox.arc(cx, cy, r, 0, 6.29); ox.stroke(); ox.lineWidth = 1;
     ox.beginPath(); ox.moveTo(cx - r, cy); ox.lineTo(cx - 5, cy); ox.moveTo(cx + 5, cy); ox.lineTo(cx + r, cy); ox.moveTo(cx, cy - r); ox.lineTo(cx, cy - 5); ox.moveTo(cx, cy + 5); ox.lineTo(cx, cy + r); ox.stroke(); ox.fillStyle = '#c4452e'; ox.fillRect(cx - 1, cy - 1, 2, 2);
   } else if (CH.A.look && CH.A.look.point && CH.visK > 0.8 && vueActive() === 1) { ox.fillStyle = 'rgba(255,60,40,.35)'; ox.fillRect(cx - 3, cy - 3, 6, 6); ox.fillStyle = '#ff3b28'; ox.fillRect(cx - 1.5, cy - 1.5, 3, 3); // là où part la balle, de jour comme de nuit
   } else if (CH.esq <= 0 && !(CH.visK > 0.8 && vueActive() === 1)) {

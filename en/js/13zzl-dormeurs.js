@@ -12,7 +12,7 @@ const MOTS_DORT = {
   acheve: [['adrien', "In its sleep. I'll write “peacefully”. Same as for the care homes."], ['jonah', "It felt nothing. Neither did you, apparently. That's what worries me."], ['damien', "One clean blow to a sleeping animal. There are medals for that. They hand them out at night."]],
   reveille: [['guylain', "You kicked WHAT?"], ['jonah', "I'm putting water on to boil. For it or for you, we'll see."], ['adrien', "I'm getting a form out. I'll leave the cause blank, I have an idea."]],
 };
-const baseDe = u => Math.max(20, u.def.cost * 10), vivantExige = () => !!(chapitre() && chapitre().vivant);
+const baseDe = u => Math.max(20, u.def.cost * 10), vivantExige = () => !!(chapitre() && chapitre().vivant || CH.C.vivant);
 const dormeuse = u => u.alive && u.b && u.capt && !u.juv && !!u.mesh && !u.def.waterOnly;
 const gestesDe = u => u.gestes || (u.gestes = {}), sommeil = u => u.sommeil === undefined ? 100 : u.sommeil;
 const primeGeste = { sang: u => Math.round(baseDe(u) * 0.25), collier: u => Math.round(baseDe(u) * 0.35) };

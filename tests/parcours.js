@@ -609,6 +609,16 @@ CH.yaw = Math.atan2(g.x - h.x, g.z - h.z); for (let i = 0; i < 40; i++) stepAmi(
     const v = await p.evaluate(() => { const E = enclos(); E.length = 0; E.push('raptor'); quitteChasse(); const h = ongletGibier(), n = armu().pts, p = vendsVivant(0); return [h.includes('viv_0') && h.includes('Vivants'), p, armu().pts - n, E.length]; });
     ok(v[0], 'la bête vivante est listée'); ok(v[1] > 0 && v[2] === v[1] && v[3] === 0, 'vendue : ' + v[1] + ' points, elle quitte l\'enclos');
   },
+  async contrats(p) { // chaque contrat ajouté se lance et se remplit
+    const r = await p.evaluate(() => ['enterrement', 'omelette', 'concession', 'menagerie', 'sourds', 'visite', 'notaire', 'parking', 'voisin', 'syndic'].map(k => {
+      if (CH) quitteChasse(); Object.assign(REG, { contrat: k, carte: 'vallee', taille: 'vaste', arme: 'fusil', meteo: 'clair' }); delete REG.recit; demarreChasse(); CH.pause = true;
+      const C = CONTRATS[k], n = Object.entries(C.cible).every(([t, q]) => units.filter(u => u.type === t && !u.juv).length >= q), a = CH.armes.some(x => x.id === 'aiguille' || x.A.dose), garde = REG.arme === 'fusil';
+      let mort = true; if (C.vivant) { const t = Object.keys(C.cible)[0], u = units.find(u => u.type === t && !u.juv); hurt(u, 1e6, CH.h); compter(u, false); mort = !CH.fait[t] && vivantExige(); }
+      for (const [t, q] of Object.entries(C.cible)) for (let i = 0; i < q; i++) { const u = ajouteBete(t, CH.h.x + 8, CH.h.z, 'm'); u.juv = false; u.jeune = false; if (C.trophee) { hurt(u, 1e6, CH.h); compter(u, false); valideTrophee(u); } else if (C.vivant) capture(u); else { hurt(u, 1e6, CH.h); compter(u, false); } }
+      return [k, n, !C.vivant || a, garde, mort, !!CH.rempli];
+    }));
+    for (const [k, n, a, garde, mort, fini] of r) ok(n && a && garde && mort && fini, k + ' ' + [n, a, garde, mort, fini]);
+  },
   async equilibre(p) { // plombs contre gros cuir, très grosse balle qui stoppe
     const r = await p.evaluate(() => { const o = [], ok = (c, t) => o.push([!!c, t]); OPT.conseils = false;
       const essai = (arme, type) => { Object.assign(REG, { contrat: 'safari', arme, carte: 'vallee', ami: 'aucun' }); delete REG.recit; demarreChasse(); units.slice().forEach(u => { if (u !== CH.h) removeUnit(u); }); const u = ajouteBete(type, CH.h.x, CH.h.z + 9, 'v'); u.b.mord = 0.5; const pv = u.hp; toucher(u, { u, dmg: CH.A.plombs ? 8 : CH.A.dmg, zone: 'corps', tete: 0, e: 1, dose: 0, t: 9 }); return { u, perte: pv - u.hp }; };
@@ -642,7 +652,7 @@ CH.yaw = Math.atan2(g.x - h.x, g.z - h.z); for (let i = 0; i < 40; i++) stepAmi(
   async missions(p) { // chaque chapitre et chaque contrat, joués par les vrais gestes : tuer, endormir, prélever, visiter, tenir le siège, puis rentrer
     const noms = await p.evaluate(() => [...CHAPITRES.map((c, i) => i), ...Object.keys(CONTRATS).filter(k => !CONTRATS[k].recit)]);
     await p.evaluate(() => { OPT.conseils = false; window.chasseFrame = chasseFrame = () => {}; window.va1 = (x, z) => { const h = CH.h; h.x = x; h.z = z; h.y = floorY(x, z); }; window.tic = n => { for (let i = 0; i < n; i++) { CH.h.hp = CH.h.maxHp; stepChasse(0.05, { x: 0, y: 0 }); } };
-      window.joue = k => { const chap = typeof k === 'number', n0 = SAVE.chasse.n; if (chap) { recit().chap = k; lanceChapitre(k); } else { rendReglages(); delete REG.recit; Object.assign(REG, { contrat: k, carte: 'vallee', taille: 'vaste', ami: 'aucun', meteo: 'clair' }); demarreChasse(); } CH.pause = false; tic(3); const h = CH.h, C = CH.C, vif = chap && CHAPITRES[k].vivant, cible = t => units.find(u => u.b && u.alive && !u.capt && u.type === t && !u.juv && (!C.trophee || candidat(u)));
+      window.joue = k => { const chap = typeof k === 'number', n0 = SAVE.chasse.n; if (chap) { recit().chap = k; lanceChapitre(k); } else { rendReglages(); delete REG.recit; Object.assign(REG, { contrat: k, carte: 'vallee', taille: 'vaste', ami: 'aucun', meteo: 'clair' }); demarreChasse(); } CH.pause = false; tic(3); const h = CH.h, C = CH.C, vif = chap ? CHAPITRES[k].vivant : CONTRATS[k].vivant, cible = t => units.find(u => u.b && u.alive && !u.capt && u.type === t && !u.juv && (!C.trophee || candidat(u)));
         if (missionFinie()) return 'finie avant de commencer';
         if (C.cible) for (const t in C.cible) for (let e = 0; e < 30 && (CH.fait[t] || 0) < C.cible[t]; e++) { const u = cible(t); if (!u) { CH.indT = 0; tic(3); continue; } va1(clamp(u.x + 14, -MAP + 4, MAP - 4), u.z);
           if (vif) capture(u); else { u.b.zone = 'corps'; u.b.tete = false; u.b.dist = 14; hurt(u, 1e6, h); compter(u, false); tic(2); if (C.trophee) { va1(u.x + 0.5, u.z); CH.depece = null; units.forEach(v => { if (v !== u && v.b && v.alive) { v.x = -MAP + 6; v.z = -MAP + 6; etat(v, 'repos', 99); } }); commenceDepecage(u, 'trophee'); tic(150); } } tic(2); }
