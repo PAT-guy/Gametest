@@ -140,9 +140,9 @@ function animMort(u, k, sol) {
     ud.legs[i].rotation.x = de(7 + nQ + i * 2, th); if (ud.knees[i]) ud.knees[i].rotation.x = de(8 + nQ + i * 2, gen); if (ud.chev && ud.chev[i]) ud.chev[i].rotation.x = -(th + gen) * (1 - tombe) + 0.4 * tombe;
   }
   const tard = smooth(0.45, 1, k), rebond = k >= 1 ? 0 : Math.sin(clamp((k - 0.7) / 0.3, 0, 1) * Math.PI * 2) * 0.12; // la tête et la queue rebondissent après le corps
-  ud.cou.rotation.set(de(3, lerp(-0.22 * Math.sin(plie * Math.PI), 0.3, tard) + rebond), de(4, cote * 0.34 * tard), cote * 0.18 * tard);
-  if (ud.head) ud.head.rotation.set(de(5, 0.3 * tard - rebond * 1.6), cote * 0.2 * tard, 0);
-  if (ud.jaw) ud.jaw.rotation.x = de(6, 0.42 * tard);
+  ud.cou.rotation.set(de(3, lerp(-0.22 * Math.sin(plie * Math.PI), 0.1, tard) + rebond * 0.4), de(4, cote * 0.1 * tard), 0); // cou presque dans l'axe : tordu, sa base ressort en bosse
+  if (ud.head) ud.head.rotation.set(de(5, 0.42 * tard - rebond * 1.6), cote * 0.3 * tard, cote * 0.12 * tard);
+  if (ud.jaw) ud.jaw.rotation.x = de(6, (u.capt ? 0.1 : 0.42) * tard); // endormie, elle ne bâille pas
   ud.qs.forEach((q, i) => q.rotation.set(de(7 + i * 2, -0.12 * tard + rebond * (i + 1) * 0.5), de(8 + i * 2, cote * -(0.1 + i * 0.07) * tard), 0));
   if (ud.paup) ud.paup.visible = k > 0.7;
   m.rotation.z = de(1, tombe * 1.46 * cote); m.rotation.x = de(0, 0.1 * Math.sin(plie * Math.PI));

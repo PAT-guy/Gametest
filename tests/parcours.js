@@ -598,6 +598,17 @@ CH.yaw = Math.atan2(g.x - h.x, g.z - h.z); for (let i = 0; i < 40; i++) stepAmi(
     await p.evaluate(() => { SAVE.chasse.n = 7; SAVE.ach.premiere = 1; OPT.mus = 0; save(); showSave(); }); await p.click('#sZero'); ok(await p.evaluate(() => SAVE.chasse.n === 7), 'un seul appui n\'efface rien');
     await Promise.all([p.waitForNavigation(), p.click('#sZero')]); await p.waitForTimeout(1500); const r = await p.evaluate(() => [SAVE.chasse.n, Object.keys(SAVE.ach).length, OPT.mus]); ok(r[0] === 0 && r[1] === 0 && r[2] === 0, 'tout est effacé, sauf les réglages : ' + r);
   },
+  async sedatif(p) { // dose selon la masse, délai avant la chute, jauge
+    await p.evaluate(() => { Object.assign(REG, { contrat: 'safari', carte: 'vallee', taille: 'vaste', arme: 'aiguille', meteo: 'clair' }); demarreChasse(); CH.pause = true; });
+    const r = await p.evaluate(() => { const u = ajouteBete('triceratops', CH.h.x + 12, CH.h.z, 's'), o = [doseVoulue(u), doseVoulue({ type: 'stegosaurus' })];
+      const pic = () => toucher(u, { dmg: 0.2, tete: 0, t: 0, e: 1, perte: 0, taux: 0, patte: 0, dose: 1, top: 1, zone: 'corps', pt: null, pts: [] });
+      for (let i = 0; i < 5; i++) pic(); o.push(!u.b.sed && !u.capt); pic(); o.push(!!u.b.sed && !u.capt); const hp = u.hp; pic(); o.push(u.hp === hp);
+      drawChasse(0.016); for (let i = 0; i < 100; i++) stepBete(u, 0.05); o.push(!u.capt); for (let i = 0; i < 200; i++) stepBete(u, 0.05); o.push(u.capt && u.alive && !u.b.sed); return o; });
+    ok(r[0] > r[1], 'le tricératops demande plus que le stégosaure : ' + r[0] + ' contre ' + r[1]); ok(r[2], 'pas assez de doses : debout'); ok(r[3], 'dose atteinte : elle titube encore');
+    ok(r[4], 'les fléchettes en trop ne blessent plus'); ok(r[5], 'debout après 5 s'); ok(r[6], 'endormie et vivante ensuite');
+    const v = await p.evaluate(() => { const E = enclos(); E.length = 0; E.push('raptor'); quitteChasse(); const h = ongletGibier(), n = armu().pts, p = vendsVivant(0); return [h.includes('viv_0') && h.includes('Vivants'), p, armu().pts - n, E.length]; });
+    ok(v[0], 'la bête vivante est listée'); ok(v[1] > 0 && v[2] === v[1] && v[3] === 0, 'vendue : ' + v[1] + ' points, elle quitte l\'enclos');
+  },
   async equilibre(p) { // plombs contre gros cuir, très grosse balle qui stoppe
     const r = await p.evaluate(() => { const o = [], ok = (c, t) => o.push([!!c, t]); OPT.conseils = false;
       const essai = (arme, type) => { Object.assign(REG, { contrat: 'safari', arme, carte: 'vallee', ami: 'aucun' }); delete REG.recit; demarreChasse(); units.slice().forEach(u => { if (u !== CH.h) removeUnit(u); }); const u = ajouteBete(type, CH.h.x, CH.h.z + 9, 'v'); u.b.mord = 0.5; const pv = u.hp; toucher(u, { u, dmg: CH.A.plombs ? 8 : CH.A.dmg, zone: 'corps', tete: 0, e: 1, dose: 0, t: 9 }); return { u, perte: pv - u.hp }; };

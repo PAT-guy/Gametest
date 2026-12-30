@@ -880,7 +880,6 @@
 "Endort": "Sedates",
 "Gaz comprimé, un coup à la fois": "Compressed gas, single shot",
 "Fusil hypodermique": "Dart rifle",
-"Silencieux. Endort au lieu de tuer : une capture rapporte 60 % de points en plus, mais il faut plusieurs fléchettes.": "Silent. Puts to sleep instead of killing: a capture is worth 60% more points, but takes several darts.",
 "Levier de sous-garde, magasin tubulaire": "Lever action, tubular magazine",
 "Carabine à levier": "Lever-action rifle",
 "Sept coups presque sans quitter la mire. Moins de punch et de portée que le fusil : bonne en sous-bois, juste contre un gros.": "Seven shots almost without leaving the sights. Less punch and reach than the hunting rifle: good in the woods, a bit light for big ones.",
@@ -3889,5 +3888,18 @@
 "ESQUIVE !": "DODGE!",
 "Huit plombs. Roi des petites bêtes à dix pas. Les gros cuirs en arrêtent la moitié.": "Eight pellets. King of small game at ten paces. Thick hides stop half of them.",
 "CUIR ÉPAIS": "THICK HIDE",
-"STOPPÉ": "STOPPED"
+"STOPPÉ": "STOPPED",
+"Silencieux. Endort au lieu de tuer : une capture rapporte 60 % de points en plus, mais il faut plusieurs fléchettes, et quelques secondes avant qu'elle tombe.": "Silent. Puts to sleep instead of killing: a capture is worth 60% more points, but takes several darts, and a few seconds before it drops.",
+"ELLE TITUBE": "STAGGERING",
+"Assez de produit. Elle va tomber, suis-la.": "That's enough juice. It's going down, follow it.",
+"TOMBE": "FALLING",
+"SÉDATIF": "SEDATIVE",
+"Vivant ? Parfait. La fraîcheur, ça ne s'improvise pas.": "Alive? Perfect. You can't fake freshness.",
+"Il me regarde avec confiance. C'est très gênant, je vais devoir mettre un torchon.": "It looks at me so trustingly. Very awkward. I'll need a tea towel.",
+"Je l'appellerai Dimanche. Pour le jour où on le mange.": "I'll call it Sunday. For the day we eat it.",
+"Vendre § vivant": "Sell § alive",
+"Endormis en chasse et ramenés. Vends-les, ou garde-les pour les batailles de « Commander ».": "Put to sleep on a hunt and brought back. Sell them, or keep them for \"Command\" battles.",
+"Personne. Endors une bête au fusil hypodermique et rentre au camp : elle arrivera ici.": "Nobody. Put a beast to sleep with the tranquiliser rifle and head back to camp: it will turn up here.",
+"Vivants à l'enclos (§ / §)": "Alive in the pen (§ / §)",
+"vivant": "alive"
 }
