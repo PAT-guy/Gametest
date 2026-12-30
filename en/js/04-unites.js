@@ -85,7 +85,7 @@ Object.assign(DEFS, {
   },
   stegosaurus: {
     team: 'dinos', label: "Stegosaurus", tag: "Sweep", cost: 24, desc: "Its spiked tail hits every enemy around the target.",
-    build: () => buildQuad({ skin: 0x7fae48, dark: 0x3e6b2f, belly: 0xf4e8c1, acc: 0xe8743b, pat: 'taches', legH: 1.1, bw: 0.95, bh: 0.95, bl: 1.8, nl: 0.75, nr: 0.3, neckAng: 1.45, neckY: -0.25, hw: 0.4, hh: 0.4, hl: 0.75, tl: 2.4, lw: 1.05, drop: 0.12, hump: 0.35, plates: true, chest: 1.9 }),
+    build: () => buildQuad({ skin: 0x76804e, dark: 0x454c33, belly: 0xc2b48e, acc: 0xe8743b, pat: 'taches', legH: 1.22, bw: 0.8, bh: 0.95, bl: 1.8, nl: 0.8, nr: 0.23, neckAng: 1.7, neckY: -0.34, hw: 0.32, hh: 0.33, hl: 0.66, tl: 2.6, lw: 0.92, drop: 0.1, hump: 0, plates: true, chest: 1.9 }),
     hp: 24, speed: 3, range: 3.2, damage: 3, cooldown: 1.6, radius: 1.9, cleave: 3.2,
   },
   ankylosaurus: {
