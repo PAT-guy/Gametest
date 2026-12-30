@@ -142,7 +142,7 @@ const pli = (t, h, ouvert) => `<details data-p="${t.split(' :')[0]}"${(plis[t.sp
 function ongletRecit() {
   const R = recit(), n = CHAPITRES.length, fini = R.chap >= n, c = CHAPITRES[Math.min(R.chap, n - 1)], F = R.fin && FINS[R.fin];
   return `${R.chap === 0 ? '<p>Port-Refuge, sur une île que les cartes ignorent. Six cents habitants, une palissade, et des bêtes qui se rapprochent. On vient de t\'engager pour la chasse.</p>' : ''}
-    ${R.chap === 6 ? '<p class="or">Livre deux. Le roi n\'est plus sur la route du port, et les ennuis ont changé de forme.</p>' : ''}
+    ${R.chap === 6 ? '<p class="or">Livre deux. Le roi n\'est plus sur la route du port, et les ennuis ont changé de forme.</p>' : ''}${R.chap === 11 ? '<p class="or">Livre trois. Mémé n\'est plus un problème. L\'administration, si.</p>' : ''}
     ${fini ? `<h3>Récit terminé</h3><p>${F ? F.titre + '. ' + F.p : ''}</p><p class="dim">Fins du roi vues : ${Object.keys(R.fins).length} sur 2.${R.maire ? ' Maire de Port-Refuge : ' + PERSOS[R.maire].nom + '.' : ''}</p>`
     : `<h3>Chapitre ${R.chap + 1} sur ${n} : ${c.titre}</h3><p class="but2"><b class="or">But.</b> ${c.but}</p>${dialogue(c.avant)}<p class="dim">Terrain : ${MAPS[c.carte].name}. ${c.vivant ? '' : 'Arme : ' + ARMES[REG.arme].nom + ' (à changer dans Équipement). '}Difficulté : ${CH_DIFF[REG.diff].nom}.</p>${pli('Compagnon : ' + AMIS[REG.ami].nom, blocAmi())}`}
     ${pli(`Quêtes du port : ${Object.values(R.q).filter(v => v === 2).length} sur 5`, blocQuetes(), R.chap > 0 || Object.keys(R.q).length > 0)}

@@ -198,7 +198,7 @@ function capture(u) { u.capt = true; u.target = null; u.awareState = null; u.b.s
 function compter(u, capt) {
   if (u.juv) { CH.petits = (CH.petits || 0) + 1; say(capt ? "A sleeping baby. It doesn't count, and its mother is coming." : "That was a baby. Zero points, and nobody will mention it at the campfire.", 4); return; }
   const b = u.b, base = Math.max(20, u.def.cost * 10), p = Math.round(base * (b.tete ? CH.C.trophee ? 0.4 : 1.4 : 1) * (b.surpris ? 1.25 : 1) * (capt ? 1.6 : 1) * CH.D.p + Math.min(60, b.dist)), C = CH.C.cible;
-  CH.journal.push({ type: u.type, pts: b.suite ? Math.round(p * 0.5) : p, tete: b.tete, dist: b.dist, capt, surpris: b.surpris, zone: b.zone, tard: b.tard }); if (!CH.C.trophee && (capt || !(((chapitre() && chapitre().vivant) || CH.C.vivant) && C && C[u.type]))) CH.fait[u.type] = (CH.fait[u.type] || 0) + 1;
+  CH.journal.push({ type: u.type, pts: b.suite ? Math.round(p * 0.5) : p, tete: b.tete, dist: b.dist, capt, surpris: b.surpris, zone: b.zone, tard: b.tard }); if (!CH.C.trophee && (capt || !(((chapitre() && chapitre().vivant) || CH.C.vivant) && C && C[u.type])) && !(CH.C.sansTete && !capt && b.tete)) CH.fait[u.type] = (CH.fait[u.type] || 0) + 1;
   say(u.def.label + (capt ? ' put to sleep' : ' killed') + (!capt && b.zone ? ', ' + causeMort({ zone: b.zone, tard: b.tard }) : '') + ": " + p + ' points.');
   if (C && !CH.rempli && Object.keys(C).every(t => (CH.fait[t] || 0) >= C[t])) { CH.rempli = true; later(1.6, () => { say("Contract done. Go back to camp, or stay for what's next.", 4); snd('renfort'); }); }
 }
@@ -407,7 +407,7 @@ function stepChasse(dt, I) {
   return null;
 }
 // Au camp : le plein se fait tout seul si rien ne te poursuit. On rentre quand le contrat est rempli.
-const peutRentrer = () => CH.auCamp && (CH.rempli || (!CH.C.cible && !CH.C.lieux && CH.journal.length > 0));
+const peutRentrer = () => CH.auCamp && (CH.rempli || (!CH.C.cible && !CH.C.lieux && !CH.C.escorte && CH.journal.length > 0));
 const presHabitant = () => CH.voisin && !(CH.ami && CH.ami.g === CH.voisin); // parler passe avant « terminer la chasse »
 const agirCamp = () => CH.carte && motoPrete() ? (appelMoto(), null) : CH.pres ? (agirLieu(CH.pres), null) : CH.carc ? (examine(CH.carc), null) : peutRentrer() && !presHabitant() ? finChasse(true) : CH.voisin ? (aborde(), null) : CH.auMoteur ? (rouler(), null) : null;
 function pleinCamp() {

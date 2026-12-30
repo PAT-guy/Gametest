@@ -1,7 +1,7 @@
 // ================= Finir une mission : toujours savoir où aller, et un vrai bouton pour terminer =================
 const CAMP_FIN = 14; // tout le camp, pas seulement son milieu
 const distCamp = () => Math.hypot(CH.h.x - CH.camp.x, CH.h.z - CH.camp.z);
-const missionFinie = () => !!CH && CH.h.alive && !CH.fini && (CH.rempli || !CH.C.cible && !CH.C.lieux && !CH.C.siege && (CH.journal.length > 0 || time > 90));
+const missionFinie = () => !!CH && CH.h.alive && !CH.fini && (CH.rempli || !CH.C.cible && !CH.C.lieux && !CH.C.siege && !CH.C.escorte && (CH.journal.length > 0 || time > 90));
 const peutTerminer = () => missionFinie() && distCamp() < CAMP_FIN && !CH.depece && !CH.burin;
 function termineMission() { if (phase !== 'chasse' || !CH || !peutTerminer()) return false; const r = finChasse(true); montreFin(r); return true; }
 const FINB = document.createElement('button'); FINB.id = 'finMission'; FINB.className = 'pxb'; $('chasse').append(FINB);

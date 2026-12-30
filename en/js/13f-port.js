@@ -75,7 +75,7 @@ function initPort() {
   if (p) { const m = makeMesh('kurwa'); m.userData.mat.userData.tag.value = 1; scene.add(m); campObj.push(m); CH.auto = { m, camp: p, loin: false }; gare(p[0], p[1]); }
 }
 function gare(x, z) { // pose le 4x4 et Guylain à côté
-  const A = CH.auto; A.x = x; A.z = z; A.m.position.set(x, floorY(x, z), z); A.m.rotation.y = Math.atan2(CH.camp.x - x, CH.camp.z - z) + 1.3; const g = CH.gens.find(g => g.k === 'guylain'); if (!g) return; const a = A.m.rotation.y - 1.57; g.x = x + Math.sin(a) * 2.9; g.z = z + Math.cos(a) * 2.9; g.base = a; g.m.position.set(g.x, floorY(g.x, g.z), g.z);
+  const A = CH.auto; A.x = x; A.z = z; A.m.position.set(x, floorY(x, z), z); A.m.rotation.y = Math.atan2(CH.camp.x - x, CH.camp.z - z) + 1.3; const g = CH.gens.find(g => g.k === 'guylain'); if (!g || CH.ami && CH.ami.g === g && CH.ami.parti) return; const a = A.m.rotation.y - 1.57; g.x = x + Math.sin(a) * 2.9; g.z = z + Math.cos(a) * 2.9; g.base = a; g.m.position.set(g.x, floorY(g.x, g.z), g.z);
 }
 const destination = () => CH.auto.loin ? { nom: "the camp" } : (l => l && { l, nom: LIEUX[l.k].nom.toLowerCase() })(CH.lieux.find(l => !l.fait && l.k === 'cairn') || CH.lieux.find(l => !l.fait && l.k === 'os')) || { nom: "a ride" };
 function depose(x, z, r) { const p = placeLibre(i => { const a = rnd(6.28), d = r + i * 0.02, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; return (CH.solides || []).some(q => Math.hypot(q.x - X, q.z - Z) < q.r) ? [999, 0] : [X, Z]; }, 0.7, 300); if (p) { CH.h.x = p[0]; CH.h.z = p[1]; CH.h.y = floorY(p[0], p[1]); CH.esq = 0; } return !!p; }
