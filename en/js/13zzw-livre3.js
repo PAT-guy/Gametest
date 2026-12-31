@@ -24,7 +24,7 @@ compter = (de => function (u, capt) {
   if (menu && !plein) {
     if (!capt && u.b.tete && CH.C.cible[u.type]) say("Jonah: \"A bullet in the head. I don't serve jigsaws.\" That one doesn't count.", 6);
     const F = CH.fait, n = Object.entries(CH.C.cible).reduce((s, [t, q]) => s + Math.min(q, F[t] || 0), 0);
-    if (!CH.gouteur && n >= 2 && !F.pachycephalosaurus && !CH.rempli) { CH.gouteur = true; CH.C = Object.assign({}, CH.C, { cible: { gallimimus: 2, parasaurolophus: 1, oviraptor: 2 } }); later(3, () => { if (CH) parle('jonah', "I tasted the first one. Change of menu: no more pachycephalosaurus, two oviraptors. Don't ask what the taste reminded me of.", 9); }); }
+    if (!CH.gouteur && n >= 2 && !F.pachycephalosaurus && !CH.rempli) { CH.gouteur = true; CH.C = Object.assign({}, CH.C, { cible: { gallimimus: 2, parasaurolophus: 1, oviraptor: 2 } }); later(3, () => { if (CH) parle('jonah', "I tasted the first one. Change of menu, no more thick skull, two oviraptors. Don't argue.", 9); }); }
     if (CH.rempli && CH.nuit < 0.6) { CH.bonus += 400; later(4, () => { if (CH) say("Served before nightfall: 400 points in tips.", 5); }); }
   }
   if (CH.C === CONTRATS.cuvee && capt && u.type === 'spinosaurus') posEtiquettes(u);
@@ -52,18 +52,18 @@ function stepCortege(dt) {
     let pas = CORBILLARD.v * dt, x = A.x, z = A.z, dx = 0, dz = 0;
     while (pas > 0 && K.i < K.p.length) { const q = K.p[K.i], d = Math.hypot(q.x - x, q.z - z); if (d <= pas) { x = q.x; z = q.z; pas -= d; K.fait += d; K.i++; } else { dx = (q.x - x) / d; dz = (q.z - z) / d; x += dx * pas; z += dz * pas; K.fait += pas; pas = 0; } }
     gare(x, z); if (dx || dz) A.m.rotation.y = Math.atan2(dx, dz);
-  } else if (!gene && time > (K.attendT || 0)) { K.attendT = time + 18; parle('guylain', "Stay by the hearse! You don't leave the dead on their own.", 5); }
+  } else if (!gene && time > (K.attendT || 0)) { K.attendT = time + 18; parle('guylain', "Stay close! You don't leave the dead alone, they get bored!", 5); }
   const k = K.fait / K.total;
   if (K.vague < [0.22, 0.62].length && k > [0.22, 0.62][K.vague]) {
     const a0 = rnd(6.28), n = K.vague ? 4 : 3; K.vague++;
     for (let i = 0; i < n; i++) { const q = placeLibre(t => { const a = a0 + rnd(-0.4, 0.4) * (1 + t * 0.02), d = 30 + rnd(8) - t * 0.02; return [A.x + Math.sin(a) * d, A.z + Math.cos(a) * d]; }, 0.8, 400); if (q) { const u = ajouteBete('raptor', q[0], q[1], 'deuil' + K.vague); K.L.push(u); } }
-    parle(K.vague === 1 ? 'lucas' : 'paulin', K.vague === 1 ? "... Raptors. They weren't invited." : "Them again! They're here for the buffet, and the buffet is us!", 5); snd('alerte');
+    parle(K.vague === 1 ? 'lucas' : 'paulin', K.vague === 1 ? "... Raptors. They weren't invited." : "Them again! They haven't bought a ticket!", 5); snd('alerte');
   }
   for (const u of K.L) { const d = Math.hypot(u.x - A.x, u.z - A.z), st = u.b.st;
     if (st === 'calme' || st === 'guet' || st === 'mange' || st === 'repos') { u.b.gx = A.x; u.b.gz = A.z; etat(u, 'cherche', 10); u.b.vite = time + 10; }
     if (d < 6) { K.pv = Math.max(0, K.pv - dt * 3); if (time > (K.tapeT || 0)) { K.tapeT = time + 1.4; snd('tole', A.x, A.z, 0.8); A.choc = 0.4; } } }
   if (K.pv <= 0 && !K.casse) { K.casse = true; CH.bonus -= 200; parle('guylain', "They've gutted the Kurwa! The bottles! Not the bike, the BOTTLES! 200 points out of my pocket, well, out of yours.", 8); }
-  if (K.i >= K.p.length) { CH.rempli = true; const p = Math.round(4 * K.pv); CH.bonus += p; snd('renfort'); say(`The convoy is at the pass. Hearse at ${Math.round(K.pv)}%, bonus of ${p} points. Head back to camp.`, 7); later(3, () => { if (CH) parle('paulin', "\"I've seen things you people wouldn't believe.\" Motorbikes, mostly. Well, that's what she would have said.", 8); }); }
+  if (K.i >= K.p.length) { CH.rempli = true; const p = Math.round(4 * K.pv); CH.bonus += p; snd('renfort'); say(`The convoy is at the pass. Hearse at ${Math.round(K.pv)}%, bonus of ${p} points. Head back to camp.`, 7); later(3, () => { if (CH) parle('paulin', "\"A great disturbance in the Force.\" There. I got it in anyway.", 8); }); }
 }
 rouler = (de => function () { if (CH.cortege && !CH.rempli) { parle('guylain', "Not now. We're going at walking pace, it's a funeral.", 4); return; } return de(); })(rouler);
 drawChasse = (de => function (dt) {
@@ -86,9 +86,9 @@ function posEtiquettes(u) {
   later(3.5, () => { if (CH) parle('adrien', "It's asleep. Before you head back, stick a label on the vintage. Mine is the red one, just saying.", 8); });
 }
 const FINS_CUVEE = {
-  etiqPib: { titre: "The champagne of the millennium", p: "PIB named the vintage \"Spino Brut\". It has a nose of silt and a fishy finish. He is very proud.", t: [['pib', "That's not champagne. There are no bubbles. There is one. It comes from the spinosaurus."], ['adrien', "I'm not speaking to you until the next glass."], ['pib', "Shall I pour you one?"], ['adrien', "Yes."]] },
-  etiqAdrien: { titre: "Adrien's reserve", p: "Adrien got a medal. He made it himself out of a cork.", t: [['adrien', "Twelve years in the cellar, three weeks in a spinosaurus's mouth. Did it good."], ['jonah', "Tastes like vinegar."], ['adrien', "That's what I said. Good."], ['pib', "Traitor."]] },
-  personne: { titre: "No label", p: "Guylain settled the matter before the debate was over. All that's left is the glass, barely.", t: [['guylain', "Bwarhh! No label? Then it's nobody's. And what's nobody's..."], ['lucas', "Guylain. No."], ['guylain', "Too late. It was good. Well, it was there."], ['adrien', "Twelve years."], ['guylain', "Eleven seconds."]] },
+  etiqPib: { titre: "The champagne of the millennium", p: "PIB named the vintage \"Spino Brut\". It has a nose of silt and a fishy finish. He is very proud.", t: [['pib', 'Champagne.'], ['adrien', "There are no bubbles."], ['pib', "There's one. It came from him."], ['adrien', "I'm not speaking to you."], ['pib', "Pour you one?"], ['adrien', "... Yes."]] },
+  etiqAdrien: { titre: "Adrien's reserve", p: "Adrien got a medal. He made it himself out of a cork.", t: [['adrien', "Twelve years in the cellar, three weeks in a mouth. Rounded it off."], ['jonah', "Smells of old spino."], ['adrien', "It's called animal notes."], ['jonah', "I really don't care for animal notes. Top me up."], ['pib', "Traitor."]] },
+  personne: { titre: "No label", p: "Guylain settled the matter before the debate was over. All that's left is the glass, barely.", t: [['guylain', "No label? Then it's nobody's! And what's nobody's..."], ['lucas', "Guylain. No."], ['guylain', "Too late. It was good. Well, it was there."], ['adrien', "Twelve years."], ['guylain', "Eleven seconds. Vote well."]] },
 };
 
 CHAPITRES.push(
@@ -97,16 +97,16 @@ CHAPITRES.push(
     debut: debutSuccession, radio: { debut: ['adrien', "Monocle, dentures, will. I made a list, tick them off as you go."], nuit: ['lucas', "For Batman, all I need is a night like this. And someone to punch."], fini: ['adrien', "That's the lot. Head back, the stamp's out."] },
     apres: [['adrien', "It's official. He leaves everything to whoever proves he's dead."], ['paulin', "The one who stamped? How much is that in ticket sales?"], ['jonah', "And who's holding the stamp? I'm saying nothing. Big stamps don't interest me in the slightest."], ['damien', "Brittany's not bad in summer."], ['gaspard', "... The headtorch suits you."], ['guylain', "... Bwarhh. Vote well."], ['paulin', "I'll file the will with my Lego. Between the Falcon and the invoices."]] },
   { titre: "The Christmas Eve menu", carte: 'vallee', contrat: 'reveillon', but: "Bring back the beasts on the menu, with no bullet in any head. Before nightfall, Jonah pays a tip.",
-    avant: [['jonah', "Tonight I'm cooking a dish like grandma."], ['paulin', "And your grandma, what became of her?"], ['jonah', "A dish."], ['jonah', "I want the head whole. Two gallimimus, one parasaurolophus, one pachycephalosaurus. The menu may change."], ['guylain', "I'll take the leg and see to the wine. Mostly the wine."]],
-    radio: { debut: ['jonah', "The oven's heating. It's waiting. So am I. Don't keep either of us waiting."], fini: ['jonah', "That's the lot. Come back, and wash your hands. Not for your sake, for the dish."] },
-    apres: [['jonah', "Dinner is served."], ['paulin', "It's delicious. What's that little taste?"], ['jonah', "Nostalgia."], ['damien', "Slurp. There's a wedding ring on my plate."], ['jonah', "Then you got the lucky charm. You're the king. Or the widower."]] },
+    avant: [['jonah', "Tonight I'm cooking like granny."], ['paulin', "What happened to your granny?"], ['jonah', "A dish."], ['adrien', "Writing that down. Christmas Eve, nine places, ten points a head, and I do the wine."], ['paulin', "Ten points? What's the club's cut?"], ['jonah', "I want the heads whole. Big firm heads are really not my thing."], ['pib', "And after dessert, we dance zouk."], ['jonah', "Oh no. Not up close. ... How close?"], ['damien', "I've got an umbrella."], ['guylain', "I've got the leg of lamb! And the Action folding table, holds four kilos!"]],
+    radio: { debut: ['jonah', "Not in the head, yeah? I'm not serving granny a jigsaw."], fini: ['adrien', "That's the lot. Come back, I've opened one. Tasted it. Opened another."] },
+    apres: [['jonah', "Dinner's up. Anyone who complains does the dishes."], ['paulin', "This is lovely. What's that little taste?"], ['jonah', "Nostalgia."], ['damien', "There's a wedding ring on my plate."], ['jonah', "You got the lucky charm! You're the king. Or the widower."], ['lucas', "... Any pasta left?"]] },
   { titre: "The motorbike's funeral", carte: 'meandres', contrat: 'corbillard', but: "Escort the Kurwa, serving as hearse, to the pass. Stay close: it won't move without you.",
-    avant: [['lucas', "She's dead. The bike. For good this time."], ['guylain', "I'll drive her up to the pass in the Kurwa. She'll be fine among the bottles."], ['paulin', "I've prepared a eulogy. It's entirely original."], ['lucas', "It's a speech from a film."], ['paulin', "From a very good film."]],
-    debut: debutCorbillard, radio: { debut: ['guylain', "I'm crawling along. Walk beside me and look sad, it counts towards your score. No, it doesn't."], nuit: ['lucas', "She was afraid of the dark. Well, the headlight was afraid of the dark."], fini: ['lucas', "Thanks. ... Really."] },
-    apres: [['lucas', "She rests at the pass, facing the harbour."], ['damien', "I forged the cross from her exhaust pipe. It's still smoking a bit."], ['guylain', "We drank to her health."], ['lucas', "She's dead."], ['guylain', "Then to ours. There's less of it left."]] },
+    avant: [['lucas', "The bike's dead."], ['guylain', "Dead dead? Last time she was only coughing."], ['lucas', "Dead. I want her up at the pass."], ['guylain', "In the Kurwa! Between the crates, she'll feel right at home!"], ['adrien', "I'll organise. Departure, speech, drink. In that order."], ['paulin', "I wrote something. It starts with \"A long time ago\"."], ['lucas', "No."], ['gaspard', "Guylain. Are you driving with your sleeves rolled up? ... Just asking."], ['guylain', "... Bwarhh. Let's go."]],
+    debut: debutCorbillard, radio: { debut: ['guylain', "Crawling along! Look sad! Sadder! There, not that much."], nuit: ['lucas', "Riding at night she made this noise... Batman would have liked it."], fini: ['lucas', "Thanks. Really."] },
+    apres: [['lucas', "There. She can see the harbour from here."], ['damien', "I forged a cross. Shaped like a fish."], ['adrien', "A toast."], ['lucas', "Could you try it with water, just once."], ['guylain', "Lucas. A funeral with water is a shipwreck."], ['lucas', "... I'll get my guitar."]] },
   { titre: "The vintage of the millennium", carte: 'marais', contrat: 'cuvee', arme: 'aiguille', vivant: true, but: "Put the spinosaurus in the cellar to sleep with fourteen darts at most, then choose the vintage's label.",
-    avant: [['pib', "A spinosaurus has lain down in my cellar."], ['adrien', "My cellar."], ['pib', "There are twelve years of work behind it. Under it, now."], ['adrien', "Fourteen darts. Every wasted dart ends up in a bottle."], ['jonah', "If it dies, I have the recipe. If it lives, I have it too, only longer."]],
-    debut: debutCuvee, radio: { debut: ['pib', "Gently. Its head is on the good year."], nuit: ['adrien', "♪ For he's a jolly good fellow ♪ ... No, not him, not yet."], fini: ['paulin', "It's asleep! It snores in time, it's practically a song."] },
+    avant: [['pib', "There's a spinosaurus lying in my cellar."], ['adrien', "My cellar."], ['pib', "On top of twelve years' work."], ['adrien', "Twelve years of MY work. I have the ledger."], ['paulin', "If we run tours, three points entry, we're rich before he wakes."], ['adrien', "Fourteen darts. Not one more, every miss ends up in a bottle."], ['jonah', "And if he dies, what do I do with something that big? ... No reason, just asking."], ['guylain', "A spino! Did you know it fished? It FISHED! Oh I'm so happy."]],
+    debut: debutCuvee, radio: { debut: ['pib', "Gently. His head's on the good year."], nuit: ['damien', "Are there pancakes?"], fini: ['paulin', "He's asleep! Sounds like Darth Vader breathing."] },
     fin() { return FINS_CUVEE[CH.cuvee] || FINS_CUVEE.personne; }, apres: [] },
 );
 CHRONIQUES.push(
