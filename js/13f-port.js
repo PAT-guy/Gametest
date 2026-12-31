@@ -170,7 +170,7 @@ const SUITE = { // quatre répliques de plus par habitant pour le livre deux
 };
 for (const k in SUITE) REPLIQUES[k].push(...SUITE[k]);
 CHRONIQUES.push(
-  ['Le Kurwa', 'Un 4x4 vert, cabossé de tous les côtés, qui ne démarre que si on l\'insulte en polonais. Guylain part à l\'aube avec un fusil et revient à la nuit avec de la viande pour les gars, et des bouteilles dont personne ne connaît la source. Vauquelin a cherché. Elle a trouvé la cave du gouverneur, vide aux deux tiers.'],
+  ['Le Kurwa', 'Un 4x4 vert, cabossé de tous les côtés, qui ne démarre que si on l\'insulte en polonais. Guylain part à l\'aube avec un fusil et revient à la nuit avec de la viande pour les gars, et des bouteilles dont personne ne connaît la source. Vauquelin a cherché. Il a trouvé la cave du gouverneur, vide aux deux tiers.'],
   ['Le marc', 'Damien récupère le marc de café de tout le port. Il s\'en enduit au réveil, debout derrière la forge, en chantant. On a ri pendant un an. Puis Lucas a remarqué que les raptors passaient à côté de lui sans tourner la tête. Depuis, on rit moins, et les chasseurs font la queue.'],
   ['Le pari de Paulin', 'Paulin a toujours dit qu\'il ne venait manger chez Guylain que pour l\'alcool. Lucas a parié qu\'il viendrait un soir sans. Il a attendu quatre mois. L\'enjeu était un silence d\'une journée entière, que Lucas a gagné et que personne n\'a vu de différent.'],
   ['Les bouteilles', 'Lucas les a alignées derrière la forge, puis il a invité les gars à regarder. Personne n\'a ri. Le lendemain, Damien en a fait un vitrail pour la mairie, vert et brun, un peu collant. Le matin, le soleil passe au travers et tout le monde a l\'air en forme.'],
